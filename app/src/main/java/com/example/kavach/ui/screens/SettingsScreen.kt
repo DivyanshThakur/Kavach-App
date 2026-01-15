@@ -46,6 +46,9 @@ fun SettingsScreen() {
         var isBlockingEnabled by remember {
                 mutableStateOf(KavachPreferences.isBlockingEnabled(context))
         }
+        var isDevOptionsBlockEnabled by remember {
+                mutableStateOf(KavachPreferences.isDeveloperOptionsBlockEnabled(context))
+        }
 
         // Permission Checkers
         val isAccessibilityEnabled =
@@ -180,6 +183,71 @@ fun SettingsScreen() {
                                                 }
                                                 isBlockingEnabled = enabled
                                                 KavachPreferences.setBlockingEnabled(
+                                                        context,
+                                                        enabled
+                                                )
+                                        },
+                                        colors =
+                                                SwitchDefaults.colors(
+                                                        checkedThumbColor = Color.White,
+                                                        checkedTrackColor = Color(0xFF8e2de2),
+                                                        uncheckedThumbColor =
+                                                                Color.White.copy(alpha = 0.7f),
+                                                        uncheckedTrackColor =
+                                                                Color.White.copy(alpha = 0.2f),
+                                                        disabledCheckedThumbColor = Color.Gray,
+                                                        disabledCheckedTrackColor = Color.DarkGray,
+                                                        disabledUncheckedThumbColor = Color.Gray,
+                                                        disabledUncheckedTrackColor =
+                                                                Color.DarkGray.copy(alpha = 0.5f)
+                                                )
+                                )
+                        }
+                }
+
+                // Block Developer Options Card
+                Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors =
+                                CardDefaults.cardColors(
+                                        containerColor = Color.White.copy(alpha = 0.08f)
+                                ),
+                        shape = RoundedCornerShape(16.dp)
+                ) {
+                        Row(
+                                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                                text = "Block Developer Options",
+                                                fontSize = 18.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color.White
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                                text =
+                                                        if (isDevOptionsBlockEnabled)
+                                                                "Access blocked"
+                                                        else "Access allowed",
+                                                fontSize = 14.sp,
+                                                color =
+                                                        if (isDevOptionsBlockEnabled)
+                                                                Color(0xFF4ade80)
+                                                        else Color.White.copy(alpha = 0.5f)
+                                        )
+                                }
+                                Switch(
+                                        checked = isDevOptionsBlockEnabled,
+                                        enabled = !isLocked, // Disable switch if locked
+                                        onCheckedChange = { enabled ->
+                                                haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress
+                                                )
+                                                isDevOptionsBlockEnabled = enabled
+                                                KavachPreferences.setDeveloperOptionsBlockEnabled(
                                                         context,
                                                         enabled
                                                 )

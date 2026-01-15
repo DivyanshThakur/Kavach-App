@@ -163,7 +163,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     showOverlay()
   }
 
-  private fun showOverlay() {
+  private fun showOverlay(
+          message: String = "Don't leave your\nsafe zone",
+          subMessage: String = "Power actions are blocked by Kavach"
+  ) {
     if (overlayView != null) return // Already showing
 
     android.widget.Toast.makeText(this, "Logic: Showing Overlay", android.widget.Toast.LENGTH_SHORT)
@@ -178,7 +181,12 @@ class PowerMenuAccessibilityService : AccessibilityService() {
               setContent {
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val delayMs = remember { KavachPreferences.getBlockDelay(context) }
-                BlockingScreen(delayMs = delayMs, onClose = { dismissOverlayAndPowerMenu() })
+                BlockingScreen(
+                        delayMs = delayMs,
+                        onClose = { dismissOverlayAndPowerMenu() },
+                        message = message,
+                        subMessage = subMessage
+                )
               }
             }
 
@@ -243,6 +251,22 @@ class PowerMenuAccessibilityService : AccessibilityService() {
       Log.d(TAG, "PROTECTION: User detected in Settings > Kavach - redirecting")
       performGlobalAction(GLOBAL_ACTION_BACK)
       performGlobalAction(GLOBAL_ACTION_HOME)
+      return
+    }
+
+    // Check for Developer Options
+    if (text.contains("Developer options", ignoreCase = true) ||
+                    contentDesc.contains("Developer options", ignoreCase = true)
+    ) {
+      if (KavachPreferences.isBlockingEnabled(this) &&
+                      KavachPreferences.isDeveloperOptionsBlockEnabled(this)
+      ) {
+        Log.d(TAG, "PROTECTION: User detected in Developer Options - blocking")
+        showOverlay(
+                message = "Restricted Area",
+                subMessage = "Developer Options are blocked by Kavach"
+        )
+      }
     }
   }
 

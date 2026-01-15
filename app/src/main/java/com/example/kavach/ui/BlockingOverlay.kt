@@ -22,11 +22,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
-fun BlockingScreen(delayMs: Long, onClose: () -> Unit) {
+fun BlockingScreen(
+        delayMs: Long,
+        onClose: () -> Unit,
+        message: String = "Don't leave your\nsafe zone",
+        subMessage: String = "Power actions are blocked by Kavach"
+) {
         var timeLeft by remember { mutableLongStateOf(delayMs / 1000) }
         var isCloseButtonVisible by remember { mutableStateOf(false) }
 
-        // Animation states
+        // ... (Animation states unchanged)
         val pulseScale = remember { Animatable(1f) }
         val pulseAlpha = remember { Animatable(0.5f) }
 
@@ -98,7 +103,7 @@ fun BlockingScreen(delayMs: Long, onClose: () -> Unit) {
 
                         // Main message
                         Text(
-                                text = "Don't leave your\nsafe zone",
+                                text = message,
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
@@ -110,7 +115,7 @@ fun BlockingScreen(delayMs: Long, onClose: () -> Unit) {
 
                         // Sub message
                         Text(
-                                text = "Power actions are blocked by Kavach",
+                                text = subMessage,
                                 fontSize = 14.sp,
                                 color = Color.White.copy(alpha = 0.6f),
                                 textAlign = TextAlign.Center

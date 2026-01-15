@@ -20,6 +20,16 @@ object KavachPreferences {
     getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCKING_ENABLED, enabled) }
   }
 
+  private const val KEY_BLOCK_DEV_OPTIONS = "block_dev_options"
+
+  fun isDeveloperOptionsBlockEnabled(context: Context): Boolean {
+    return getPrefs(context).getBoolean(KEY_BLOCK_DEV_OPTIONS, false)
+  }
+
+  fun setDeveloperOptionsBlockEnabled(context: Context, enabled: Boolean) {
+    getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCK_DEV_OPTIONS, enabled) }
+  }
+
   private const val KEY_BLOCK_DELAY = "block_delay"
 
   fun getBlockDelay(context: Context): Long {
