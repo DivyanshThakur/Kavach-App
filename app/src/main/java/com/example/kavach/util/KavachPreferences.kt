@@ -19,4 +19,37 @@ object KavachPreferences {
   fun setBlockingEnabled(context: Context, enabled: Boolean) {
     getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCKING_ENABLED, enabled) }
   }
+
+  private const val KEY_BLOCK_DELAY = "block_delay"
+
+  fun getBlockDelay(context: Context): Long {
+    return getPrefs(context).getLong(KEY_BLOCK_DELAY, 3000L)
+  }
+
+  fun setBlockDelay(context: Context, delayMs: Long) {
+    getPrefs(context).edit(commit = true) { putLong(KEY_BLOCK_DELAY, delayMs) }
+  }
+
+  private const val KEY_LOCK_END_TIMESTAMP = "lock_end_timestamp"
+  private const val KEY_STREAK_START_TIMESTAMP = "streak_start_timestamp"
+
+  fun getLockEndTime(context: Context): Long {
+    return getPrefs(context).getLong(KEY_LOCK_END_TIMESTAMP, 0L)
+  }
+
+  fun setLockEndTime(context: Context, timestamp: Long) {
+    getPrefs(context).edit(commit = true) { putLong(KEY_LOCK_END_TIMESTAMP, timestamp) }
+  }
+
+  fun getStreakStartTime(context: Context): Long {
+    return getPrefs(context).getLong(KEY_STREAK_START_TIMESTAMP, 0L)
+  }
+
+  fun setStreakStartTime(context: Context, timestamp: Long) {
+    getPrefs(context).edit(commit = true) { putLong(KEY_STREAK_START_TIMESTAMP, timestamp) }
+  }
+
+  fun isLocked(context: Context): Boolean {
+    return System.currentTimeMillis() < getLockEndTime(context)
+  }
 }

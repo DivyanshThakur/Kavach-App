@@ -7,6 +7,7 @@ import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
@@ -158,7 +159,11 @@ class PowerMenuAccessibilityService : AccessibilityService() {
             ComposeView(this).apply {
               setViewTreeLifecycleOwner(lifecycleOwner)
               setViewTreeSavedStateRegistryOwner(lifecycleOwner)
-              setContent { BlockingScreen(onClose = { dismissOverlayAndPowerMenu() }) }
+              setContent {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val delayMs = remember { KavachPreferences.getBlockDelay(context) }
+                BlockingScreen(delayMs = delayMs, onClose = { dismissOverlayAndPowerMenu() })
+              }
             }
 
     val params =
