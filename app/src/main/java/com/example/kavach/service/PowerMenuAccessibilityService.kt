@@ -61,6 +61,22 @@ class PowerMenuAccessibilityService : AccessibilityService() {
             )
             .show()
 
+    // Redirect user back to Kavach app with a slight delay to ensure service is fully bound
+    // and to bypass potential immediate background restrictions.
+    android.os.Handler(android.os.Looper.getMainLooper())
+            .postDelayed(
+                    {
+                      val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+                      if (launchIntent != null) {
+                        launchIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                        launchIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                        launchIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        startActivity(launchIntent)
+                      }
+                    },
+                    500
+            )
+
     // Configure service for optimal detection
     serviceInfo =
             serviceInfo.apply {
