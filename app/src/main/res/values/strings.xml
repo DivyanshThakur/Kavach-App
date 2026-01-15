@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Kavach</string>
+    <string name="accessibility_service_description">Kavach monitors for power menu to protect your device from unauthorized shutdown or restart. Enable this to activate power action blocking.</string>
+</resources>
