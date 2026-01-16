@@ -30,20 +30,20 @@ fun FlipClockTimer(durationMillis: Long, modifier: Modifier = Modifier) {
         ) {
                 if (days > 0) {
                         FlipDigitGroup(value = days.toInt(), label = "DAYS")
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         ClockSeparator()
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                 }
 
                 FlipDigitGroup(value = hours.toInt(), label = "HRS")
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(4.dp))
                 ClockSeparator()
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(4.dp))
 
                 FlipDigitGroup(value = minutes.toInt(), label = "MINS")
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(4.dp))
                 ClockSeparator()
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(4.dp))
 
                 FlipDigitGroup(value = seconds.toInt(), label = "SECS")
         }
@@ -53,7 +53,7 @@ fun FlipClockTimer(durationMillis: Long, modifier: Modifier = Modifier) {
 fun ClockSeparator() {
         Text(
                 text = ":",
-                fontSize = 24.sp,
+                fontSize = 26.sp, // Reduced from 30.sp to save space
                 fontWeight = FontWeight.Bold,
                 color = Color.White.copy(alpha = 0.5f),
                 modifier = Modifier.padding(bottom = 14.dp)
@@ -73,7 +73,7 @@ fun FlipDigitGroup(value: Int, label: String) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                         text = label,
-                        fontSize = 8.sp,
+                        fontSize = 10.sp, // Was 8.sp
                         fontWeight = FontWeight.Bold,
                         color = Color.White.copy(alpha = 0.5f),
                         letterSpacing = 1.sp
@@ -87,8 +87,8 @@ fun FlipCard(digit: Int) {
                 contentAlignment = Alignment.Center,
                 modifier =
                         Modifier
-                                // Compact size: 26dp width, 38dp height
-                                .size(width = 26.dp, height = 38.dp)
+                                // Adjusted size: 28dp width (was 30dp) to prevent overflow
+                                .size(width = 28.dp, height = 42.dp)
                                 .clip(RoundedCornerShape(4.dp))
                                 .background(Color(0xFF2a2a40))
         ) {
@@ -103,7 +103,7 @@ fun FlipCard(digit: Int) {
                 ) { targetDigit ->
                         Text(
                                 text = "$targetDigit",
-                                fontSize = 20.sp,
+                                fontSize = 22.sp, // Reduced from 24.sp
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                         )

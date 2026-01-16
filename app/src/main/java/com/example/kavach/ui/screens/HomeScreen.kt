@@ -295,7 +295,8 @@ fun HomeScreen() {
                                         }
                                         showLockDialog = false
                                 },
-                                isExtending = isLocked
+                                isExtending = isLocked,
+                                currentLockEndTime = lockEndTime
                         )
                 }
 
@@ -357,9 +358,10 @@ fun LockStatusOverlay(
                                 FlipClockTimer(
                                         durationMillis = timeLeft,
                                         modifier =
-                                                Modifier.scale(
-                                                        0.8f
-                                                ) // Scale it down a bit for the dialog
+                                                Modifier.wrapContentWidth(unbounded = true)
+                                                        .scale(
+                                                                0.8f
+                                                        ) // Scale it down a bit for the dialog
                                 )
                         }
                 },

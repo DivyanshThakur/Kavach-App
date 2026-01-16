@@ -31,7 +31,8 @@ import kotlin.math.roundToInt
 fun LockDurationDialog(
         onDismiss: () -> Unit,
         onDurationSelected: (Long) -> Unit,
-        isExtending: Boolean = false
+        isExtending: Boolean = false,
+        currentLockEndTime: Long = 0L
 ) {
   val haptic = LocalHapticFeedback.current
   var selectedTab by remember { mutableIntStateOf(0) } // 0 = Slider, 1 = DatePicker
@@ -60,15 +61,19 @@ fun LockDurationDialog(
 
   // Date Picker State
   val now = System.currentTimeMillis()
+  // If extending, start valid dates from the lock end time, otherwise from now
+  val minValidDate = if (isExtending && currentLockEndTime > now) currentLockEndTime else now
   val maxDate = now + TimeUnit.DAYS.toMillis(100)
 
   val datePickerState =
           rememberDatePickerState(
-                  initialSelectedDateMillis = now + TimeUnit.DAYS.toMillis(1),
+                  initialSelectedDateMillis = minValidDate + TimeUnit.DAYS.toMillis(1),
                   selectableDates =
                           object : SelectableDates {
                             override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                              return utcTimeMillis >= (now - TimeUnit.DAYS.toMillis(1)) &&
+                              // Allow selecting the day if it's after the minimum valid date (minus
+                              // one day for timezone/midnight buffer)
+                              return utcTimeMillis >= (minValidDate - TimeUnit.DAYS.toMillis(1)) &&
                                       utcTimeMillis <= maxDate
                             }
                           }
@@ -215,8 +220,18 @@ fun LockDurationDialog(
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             val selected = datePickerState.selectedDateMillis ?: return@Button
                             val now = System.currentTimeMillis()
-                            if (selected > now) {
-                              onDurationSelected(selected - now)
+
+                            val duration =
+                                    if (isExtending && currentLockEndTime > now) {
+                                      // Calculate duration needed to reach 'selected' from
+                                      // 'currentLockEndTime'
+                                      selected - currentLockEndTime
+                                    } else {
+                                      selected - now
+                                    }
+
+                            if (duration > 0) {
+                              onDurationSelected(duration)
                             }
                           },
                           enabled = (datePickerState.selectedDateMillis
