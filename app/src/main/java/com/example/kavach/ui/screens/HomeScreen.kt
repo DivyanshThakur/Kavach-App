@@ -448,10 +448,36 @@ fun LockStatusOverlay(
 @Composable
 fun PermissionRequirementDialog(onDismiss: () -> Unit) {
         val context = LocalContext.current
+
+        // Auto-refresh permission status to detect when user grants them
+        var refreshTrigger by remember { mutableIntStateOf(0) }
+
+        LaunchedEffect(Unit) {
+                while (true) {
+                        delay(500) // Check every 500ms
+                        refreshTrigger++
+                }
+        }
+
         // Determine which permissions are missing
-        val isAccessibilityEnabled = PermissionUtils.isAccessibilityServiceEnabled(context)
-        val isDeviceAdminEnabled = PermissionUtils.isDeviceAdminActive(context)
-        val isBatteryOptimizationDisabled = PermissionUtils.isBatteryOptimizationIgnored(context)
+        val isAccessibilityEnabled =
+                remember(refreshTrigger) { PermissionUtils.isAccessibilityServiceEnabled(context) }
+        val isDeviceAdminEnabled =
+                remember(refreshTrigger) { PermissionUtils.isDeviceAdminActive(context) }
+        val isBatteryOptimizationDisabled =
+                remember(refreshTrigger) { PermissionUtils.isBatteryOptimizationIgnored(context) }
+
+        // Auto-dismiss when all permissions are granted
+        LaunchedEffect(
+                isAccessibilityEnabled,
+                isDeviceAdminEnabled,
+                isBatteryOptimizationDisabled
+        ) {
+                if (isAccessibilityEnabled && isDeviceAdminEnabled && isBatteryOptimizationDisabled
+                ) {
+                        onDismiss()
+                }
+        }
 
         // Strict Order: Device Admin & Battery Optimization -> Accessibility Service
         val arePrerequisitesMet = isDeviceAdminEnabled && isBatteryOptimizationDisabled
@@ -642,7 +668,8 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                                                                                 .ACTION_ACCESSIBILITY_SETTINGS
                                                                 )
                                                         context.startActivity(intent)
-                                                        onDismiss()
+                                                        // Don't dismiss - dialog will auto-dismiss
+                                                        // when permission is granted
                                                 }
                                         )
                                         Spacer(modifier = Modifier.height(12.dp))
