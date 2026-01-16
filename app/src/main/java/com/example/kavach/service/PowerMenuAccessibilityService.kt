@@ -56,6 +56,28 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     private const val TEXT_KAVACH = "Kavach"
     private const val TEXT_DEV_OPTIONS = "Developer options"
 
+    // Family Filter - Incognito Detection
+    // Browsers
+    private const val PKG_CHROME = "com.android.chrome"
+    private val SUPPORTED_BROWSERS = setOf(PKG_CHROME)
+
+    // Known Browsers to Block (if not in supported list)
+    private val KNOWN_BROWSERS_PREFIXES =
+            listOf(
+                    "com.sec.android.app.sbrowser", // Samsung
+                    "com.opera.browser", // Opera
+                    "org.mozilla.firefox", // Firefox
+                    "com.microsoft.emmx", // Edge
+                    "com.duckduckgo.mobile.android", // DuckDuckGo
+                    "com.brave.browser", // Brave
+                    "com.vivaldi.browser", // Vivaldi
+                    "com.mi.globalbrowser" // Mi Browser
+            )
+
+    // Incognito Keywords
+    private val INCOGNITO_KEYWORDS =
+            listOf("Incognito", "You've gone Incognito", "Close all Incognito tabs")
+
     // Debounce mechanism
     private var lastTriggerTime = 0L
 
@@ -141,6 +163,11 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     if (packageName == PKG_INSTAGRAM) {
       handleInstagramProtection(event)
     }
+
+    // 5. Family Filter Protection
+    if (KavachPreferences.isFamilyFilterEnabled(this)) {
+      handleFamilyFilterProtection(event)
+    }
   }
 
   // ============================================================================
@@ -184,10 +211,16 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     // Check for Search / Explore
     if (KavachPreferences.isInstaSearchBlockEnabled(this)) {
-      val isSearchDetected =
-              containsAnyKeyword(text, contentDesc, listOf(TEXT_SEARCH, TEXT_EXPLORE))
-      if (isSearchDetected) {
-        Log.d(TAG, "BLOCKED: Instagram Search detected")
+      // Use stricter detection: Check if "Search" or "Explore" tab is SELECTED
+      // Just finding the text "Search" is too broad (e.g. search icon in Reels)
+      val isSearchTabSelected = isTabSelected(TEXT_SEARCH) || isTabSelected(TEXT_EXPLORE)
+
+      // Fallback: If tab detection fails, looking for large headers might be needed,
+      // but for now, rely on Tab Selection as it's the specific "Search Tab" we want to block.
+      // Alternatively, check if the text exists AND we are NOT in a Reel view (if we can tell).
+
+      if (isSearchTabSelected) {
+        Log.d(TAG, "BLOCKED: Instagram Search Tab detected")
         blockAndNavigateHome("Kavach: Search Blocked")
         return
       }
@@ -217,6 +250,52 @@ class PowerMenuAccessibilityService : AccessibilityService() {
                 subMessage = "Developer Options are blocked by Kavach"
         )
       }
+    }
+  }
+
+  private fun handleFamilyFilterProtection(event: AccessibilityEvent) {
+    val packageName = event.packageName?.toString() ?: return
+
+    // 1. Browser Whitelisting Strategy
+
+    // Is it a supported browser?
+    if (SUPPORTED_BROWSERS.contains(packageName)) {
+      // Proceed to check content
+      checkBrowserContent(event)
+      return
+    }
+
+    // Is it an unsupported known browser?
+    val isUnsupportedBrowser = KNOWN_BROWSERS_PREFIXES.any { packageName.startsWith(it) }
+    if (isUnsupportedBrowser) {
+      Log.d(TAG, "BLOCKED: Unsupported Browser detected: $packageName")
+      // Show overlay to explain why
+      showOverlay(
+              message = "Browser Restricted",
+              subMessage = "This browser is not supported by Kavach.\nPlease use Chrome."
+      )
+      // Also try to go home/back after a short delay or let overlay handle it
+      return
+    }
+  }
+
+  private fun checkBrowserContent(event: AccessibilityEvent) {
+    val text = getEventText(event)
+    val contentDesc = getEventContentDescription(event)
+
+    // Simple Keyword Detection for Incognito
+    val isIncognito = containsAnyKeyword(text, contentDesc, INCOGNITO_KEYWORDS)
+
+    if (isIncognito) {
+      Log.d(TAG, "BLOCKED: Chrome Incognito Mode detected")
+      // Instant Back
+      performGlobalAction(GLOBAL_ACTION_BACK)
+      android.widget.Toast.makeText(
+                      this,
+                      "Incognito Mode is Blocked",
+                      android.widget.Toast.LENGTH_SHORT
+              )
+              .show()
     }
   }
 
@@ -310,6 +389,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
                     PixelFormat.TRANSLUCENT
             )
     params.gravity = Gravity.CENTER
+    params.screenOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 
     try {
       windowManager?.addView(overlayView, params)

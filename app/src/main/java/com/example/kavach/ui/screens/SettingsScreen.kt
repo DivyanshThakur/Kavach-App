@@ -249,6 +249,70 @@ fun SettingsScreen() {
                         }
                 }
 
+                // Family Filter Card
+                Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors =
+                                CardDefaults.cardColors(
+                                        containerColor = Color.White.copy(alpha = 0.08f)
+                                ),
+                        shape = RoundedCornerShape(16.dp)
+                ) {
+                        Row(
+                                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                                text = "Block Unsupported Browser & Incognito",
+                                                fontSize = 18.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color.White
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                                text = "Enforce Chrome & block Incognito",
+                                                fontSize = 14.sp,
+                                                color = Color.White.copy(alpha = 0.5f)
+                                        )
+                                }
+                                var isFamilyFilterEnabled by remember {
+                                        mutableStateOf(
+                                                KavachPreferences.isFamilyFilterEnabled(context)
+                                        )
+                                }
+                                Switch(
+                                        checked = isFamilyFilterEnabled,
+                                        enabled = !isLocked || !isFamilyFilterEnabled,
+                                        onCheckedChange = { enabled ->
+                                                haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress
+                                                )
+                                                isFamilyFilterEnabled = enabled
+                                                KavachPreferences.setFamilyFilterEnabled(
+                                                        context,
+                                                        enabled
+                                                )
+                                        },
+                                        colors =
+                                                SwitchDefaults.colors(
+                                                        checkedThumbColor = Color.White,
+                                                        checkedTrackColor = Color(0xFF8e2de2),
+                                                        uncheckedThumbColor =
+                                                                Color.White.copy(alpha = 0.7f),
+                                                        uncheckedTrackColor =
+                                                                Color.White.copy(alpha = 0.2f),
+                                                        disabledCheckedThumbColor = Color.Gray,
+                                                        disabledCheckedTrackColor = Color.DarkGray,
+                                                        disabledUncheckedThumbColor = Color.Gray,
+                                                        disabledUncheckedTrackColor =
+                                                                Color.DarkGray.copy(alpha = 0.5f)
+                                                )
+                                )
+                        }
+                }
+
                 // App Specific Blocking Card
                 Card(
                         modifier = Modifier.fillMaxWidth(),

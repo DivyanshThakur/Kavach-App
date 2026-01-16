@@ -91,4 +91,15 @@ object KavachPreferences {
   fun setInstaSearchBlockEnabled(context: Context, enabled: Boolean) {
     getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCK_INSTA_SEARCH, enabled) }
   }
+
+  // Family Filter Preferences
+  private const val KEY_FAMILY_FILTER_ENABLED = "family_filter_enabled"
+
+  fun isFamilyFilterEnabled(context: Context): Boolean {
+    return getPrefs(context).getBoolean(KEY_FAMILY_FILTER_ENABLED, false)
+  }
+
+  fun setFamilyFilterEnabled(context: Context, enabled: Boolean) {
+    getPrefs(context).edit(commit = true) { putBoolean(KEY_FAMILY_FILTER_ENABLED, enabled) }
+  }
 }

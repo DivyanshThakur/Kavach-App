@@ -1,10 +1,13 @@
 package com.example.kavach.ui.screens
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Lock
@@ -19,6 +22,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -97,68 +101,134 @@ fun HomeScreen() {
                                                 )
                                 )
         ) {
-                Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxSize().padding(24.dp)
-                ) {
-                        Spacer(modifier = Modifier.height(32.dp))
+                val configuration = LocalConfiguration.current
+                val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-                        // Tracker - REMOVED (Moved inside Button)
-                        if (!isLocked) {
-                                Text(
-                                        text = "Kavach is Ready",
-                                        color = Color.White.copy(alpha = 0.6f),
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Medium
-                                )
+                // Button Logic
+                val onButtonClick: () -> Unit = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (isLocked) {
+                                showStatusOverlay = true
+                        } else {
+                                if (KavachPreferences.isBlockingEnabled(context)) {
+                                        checkPermissionsAndShowDialog()
+                                } else {
+                                        showBlockingRequirementDialog = true
+                                }
                         }
+                }
 
-                        Spacer(modifier = Modifier.weight(1f))
+                if (isLandscape) {
+                        // Landscape Layout
+                        Row(
+                                modifier = Modifier.fillMaxSize().padding(24.dp),
+                                verticalAlignment = Alignment.CenterVertically, // Center vertically
+                                horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                                // Left Side: Status Info
+                                Column(
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center,
+                                        modifier = Modifier.weight(1f)
+                                ) {
+                                        if (!isLocked) {
+                                                Text(
+                                                        text = "Kavach is Ready",
+                                                        color = Color.White.copy(alpha = 0.6f),
+                                                        fontSize = 16.sp,
+                                                        fontWeight = FontWeight.Medium
+                                                )
+                                                Spacer(modifier = Modifier.height(16.dp))
+                                        }
 
-                        // Big Circular Button
-                        BigPowerButton(
-                                isLocked = isLocked,
-                                streakStartTime = streakStartTime,
-                                currentTime = currentTime,
-                                onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         if (isLocked) {
-                                                showStatusOverlay = true
+                                                Text(
+                                                        text = "Kavach Activated",
+                                                        color = Color(0xFF4ade80),
+                                                        fontSize = 18.sp,
+                                                        fontWeight = FontWeight.SemiBold
+                                                )
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Text(
+                                                        text =
+                                                                "Settings are locked until timer ends",
+                                                        color = Color.White.copy(alpha = 0.5f),
+                                                        fontSize = 14.sp,
+                                                        textAlign = TextAlign.Center
+                                                )
                                         } else {
-                                                // Check if Blocking is Enabled
-                                                if (KavachPreferences.isBlockingEnabled(context)) {
-                                                        checkPermissionsAndShowDialog()
-                                                } else {
-                                                        showBlockingRequirementDialog = true
-                                                }
+                                                Text(
+                                                        text = "Tap to Activate Kavach",
+                                                        color = Color.White.copy(alpha = 0.5f),
+                                                        fontSize = 14.sp
+                                                )
                                         }
                                 }
-                        )
 
-                        Spacer(modifier = Modifier.weight(1f))
-
-                        if (isLocked) {
-                                Text(
-                                        text = "Kavach Activated",
-                                        color = Color(0xFF4ade80),
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                        text = "Settings are locked until timer ends",
-                                        color = Color.White.copy(alpha = 0.5f),
-                                        fontSize = 14.sp
-                                )
-                        } else {
-                                Text(
-                                        text = "Tap to Activate Kavach",
-                                        color = Color.White.copy(alpha = 0.5f),
-                                        fontSize = 14.sp
-                                )
+                                // Right Side: Button
+                                Box(
+                                        modifier = Modifier.weight(1f),
+                                        contentAlignment = Alignment.Center
+                                ) {
+                                        BigPowerButton(
+                                                isLocked = isLocked,
+                                                streakStartTime = streakStartTime,
+                                                currentTime = currentTime,
+                                                onClick = onButtonClick
+                                        )
+                                }
                         }
+                } else {
+                        // Portrait Layout
+                        Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.fillMaxSize().padding(24.dp)
+                        ) {
+                                Spacer(modifier = Modifier.height(32.dp))
 
-                        Spacer(modifier = Modifier.height(32.dp))
+                                if (!isLocked) {
+                                        Text(
+                                                text = "Kavach is Ready",
+                                                color = Color.White.copy(alpha = 0.6f),
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Medium
+                                        )
+                                }
+
+                                Spacer(modifier = Modifier.weight(1f))
+
+                                BigPowerButton(
+                                        isLocked = isLocked,
+                                        streakStartTime = streakStartTime,
+                                        currentTime = currentTime,
+                                        onClick = onButtonClick
+                                )
+
+                                Spacer(modifier = Modifier.weight(1f))
+
+                                if (isLocked) {
+                                        Text(
+                                                text = "Kavach Activated",
+                                                color = Color(0xFF4ade80),
+                                                fontSize = 18.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                                text = "Settings are locked until timer ends",
+                                                color = Color.White.copy(alpha = 0.5f),
+                                                fontSize = 14.sp
+                                        )
+                                } else {
+                                        Text(
+                                                text = "Tap to Activate Kavach",
+                                                color = Color.White.copy(alpha = 0.5f),
+                                                fontSize = 14.sp
+                                        )
+                                }
+
+                                Spacer(modifier = Modifier.height(32.dp))
+                        }
                 }
 
                 // Overlays
@@ -416,7 +486,7 @@ fun LockDurationDialog(
                         )
                 },
                 text = {
-                        Column {
+                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                                 TabRow(
                                         selectedTabIndex = selectedTab,
                                         containerColor = Color.Transparent,
@@ -866,7 +936,7 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                 icon = { Icon(Icons.Default.Warning, null, tint = Color(0xFFf59e0b)) },
                 title = { Text("Permissions Required", color = Color.White) },
                 text = {
-                        Column {
+                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                                 Text(
                                         "To use Kavach, please grant the following permissions:",
                                         color = Color.White.copy(alpha = 0.8f)
