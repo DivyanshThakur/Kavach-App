@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.kavach.ui.navigation.BottomNavItem
+import com.example.kavach.ui.screens.CalmScreen
 import com.example.kavach.ui.screens.HomeScreen
 import com.example.kavach.ui.screens.SettingsScreen
 import com.example.kavach.ui.theme.KavachTheme
@@ -35,14 +36,14 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MainScreen() {
-        val pagerState = rememberPagerState(pageCount = { 2 })
+        val pagerState = rememberPagerState(pageCount = { 3 })
         val scope = rememberCoroutineScope()
         val haptic = LocalHapticFeedback.current
 
-        val items = listOf(BottomNavItem.Home, BottomNavItem.Settings)
+        val items = listOf(BottomNavItem.Home, BottomNavItem.Calm, BottomNavItem.Settings)
 
-        // Handle back press -> If on Settings, go to Home
-        BackHandler(enabled = pagerState.currentPage == 1) {
+        // Handle back press -> If not on Home, go to Home
+        BackHandler(enabled = pagerState.currentPage != 0) {
                 scope.launch { pagerState.animateScrollToPage(0) }
         }
 
@@ -98,7 +99,8 @@ fun MainScreen() {
                 ) { page ->
                         when (page) {
                                 0 -> HomeScreen()
-                                1 -> SettingsScreen()
+                                1 -> CalmScreen()
+                                2 -> SettingsScreen()
                         }
                 }
         }
