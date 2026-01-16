@@ -2,7 +2,6 @@ package com.example.kavach.service
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
-import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -20,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.example.kavach.data.BlockedAppConstants
 import com.example.kavach.ui.BlockingScreen
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.OverlayLifecycleOwner
@@ -213,6 +213,20 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // 5. Family Filter Protection
     if (KavachPreferences.isFamilyFilterEnabled(this)) {
       handleFamilyFilterProtection(event)
+    }
+
+    // 6. Distracting Apps Protection
+    if (KavachPreferences.isDistractingAppsBlockEnabled(this)) {
+      handleDistractingAppsProtection(event)
+    }
+  }
+
+  private fun handleDistractingAppsProtection(event: AccessibilityEvent) {
+    val packageName = event.packageName?.toString() ?: return
+
+    if (BlockedAppConstants.BLOCKED_PACKAGES.contains(packageName)) {
+      Log.d(TAG, "BLOCKED: Distracting App detected: $packageName")
+      showOverlay(message = "Restricted App", subMessage = "This app is blocked by Kavach")
     }
   }
 

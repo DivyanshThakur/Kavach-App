@@ -113,4 +113,15 @@ object KavachPreferences {
   fun setBatteryOptimizationEnabled(context: Context, enabled: Boolean) {
     getPrefs(context).edit(commit = true) { putBoolean(KEY_BATTERY_OPTIMIZATION_ENABLED, enabled) }
   }
+
+  // Distracting Apps Blocking Preferences
+  private const val KEY_BLOCK_DISTRACTING_APPS = "block_distracting_apps"
+
+  fun isDistractingAppsBlockEnabled(context: Context): Boolean {
+    return getPrefs(context).getBoolean(KEY_BLOCK_DISTRACTING_APPS, false)
+  }
+
+  fun setDistractingAppsBlockEnabled(context: Context, enabled: Boolean) {
+    getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCK_DISTRACTING_APPS, enabled) }
+  }
 }

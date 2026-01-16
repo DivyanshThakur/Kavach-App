@@ -379,6 +379,72 @@ fun SettingsScreen() {
                         }
                 }
 
+                // Distracting Apps Blocking Card
+                Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors =
+                                CardDefaults.cardColors(
+                                        containerColor = Color.White.copy(alpha = 0.08f)
+                                ),
+                        shape = RoundedCornerShape(16.dp)
+                ) {
+                        Row(
+                                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                                text = "Block Distracting Apps",
+                                                fontSize = 18.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color.White
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                                text = "Block social, shopping & video apps",
+                                                fontSize = 14.sp,
+                                                color = Color.White.copy(alpha = 0.5f)
+                                        )
+                                }
+                                var isDistractingAppsBlockEnabled by remember {
+                                        mutableStateOf(
+                                                KavachPreferences.isDistractingAppsBlockEnabled(
+                                                        context
+                                                )
+                                        )
+                                }
+                                Switch(
+                                        checked = isDistractingAppsBlockEnabled,
+                                        enabled = !isLocked || !isDistractingAppsBlockEnabled,
+                                        onCheckedChange = { enabled ->
+                                                haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress
+                                                )
+                                                isDistractingAppsBlockEnabled = enabled
+                                                KavachPreferences.setDistractingAppsBlockEnabled(
+                                                        context,
+                                                        enabled
+                                                )
+                                        },
+                                        colors =
+                                                SwitchDefaults.colors(
+                                                        checkedThumbColor = Color.White,
+                                                        checkedTrackColor = Color(0xFF8e2de2),
+                                                        uncheckedThumbColor =
+                                                                Color.White.copy(alpha = 0.7f),
+                                                        uncheckedTrackColor =
+                                                                Color.White.copy(alpha = 0.2f),
+                                                        disabledCheckedThumbColor = Color.Gray,
+                                                        disabledCheckedTrackColor = Color.DarkGray,
+                                                        disabledUncheckedThumbColor = Color.Gray,
+                                                        disabledUncheckedTrackColor =
+                                                                Color.DarkGray.copy(alpha = 0.5f)
+                                                )
+                                )
+                        }
+                }
+
                 // App Specific Blocking Card
                 Card(
                         modifier = Modifier.fillMaxWidth(),

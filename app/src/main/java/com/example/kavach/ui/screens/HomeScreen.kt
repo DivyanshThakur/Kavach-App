@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.kavach.ui.components.FlipClockTimer
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.PermissionUtils
 import java.time.Instant
@@ -170,12 +172,32 @@ fun HomeScreen() {
                                         modifier = Modifier.weight(1f),
                                         contentAlignment = Alignment.Center
                                 ) {
-                                        BigPowerButton(
-                                                isLocked = isLocked,
-                                                streakStartTime = streakStartTime,
-                                                currentTime = currentTime,
-                                                onClick = onButtonClick
-                                        )
+                                        Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.Center
+                                        ) {
+                                                if (isLocked) {
+                                                        FlipClockTimer(
+                                                                durationMillis =
+                                                                        if (isLocked)
+                                                                                currentTime -
+                                                                                        streakStartTime
+                                                                        else 0L
+                                                        )
+                                                        Spacer(modifier = Modifier.height(32.dp))
+                                                }
+
+                                                BigPowerButton(
+                                                        isLocked = isLocked,
+                                                        streakStartTime =
+                                                                streakStartTime, // Keep passing for
+                                                        // now if needed or
+                                                        // remove from
+                                                        // signature later
+                                                        currentTime = currentTime,
+                                                        onClick = onButtonClick
+                                                )
+                                        }
                                 }
                         }
                 } else {
@@ -196,6 +218,15 @@ fun HomeScreen() {
                                 }
 
                                 Spacer(modifier = Modifier.weight(1f))
+
+                                if (isLocked) {
+                                        FlipClockTimer(
+                                                durationMillis =
+                                                        if (isLocked) currentTime - streakStartTime
+                                                        else 0L
+                                        )
+                                        Spacer(modifier = Modifier.height(32.dp))
+                                }
 
                                 BigPowerButton(
                                         isLocked = isLocked,
@@ -292,12 +323,13 @@ fun BigPowerButton(
         isLocked: Boolean,
         onClick: () -> Unit,
         streakStartTime: Long = 0L,
-        currentTime: Long = 0L
+        currentTime: Long = 0L,
+        modifier: Modifier = Modifier
 ) {
         Box(
                 contentAlignment = Alignment.Center,
                 modifier =
-                        Modifier.size(240.dp)
+                        modifier.size(240.dp)
                                 .shadow(
                                         elevation = if (isLocked) 32.dp else 16.dp,
                                         shape = CircleShape,
@@ -336,86 +368,22 @@ fun BigPowerButton(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (isLocked) {
-                                // Timer Logic inside the button
-                                val durationMs = currentTime - streakStartTime
-                                val days = TimeUnit.MILLISECONDS.toDays(durationMs)
-                                val hours = TimeUnit.MILLISECONDS.toHours(durationMs) % 24
-                                val minutes = TimeUnit.MILLISECONDS.toMinutes(durationMs) % 60
-                                val seconds = TimeUnit.MILLISECONDS.toSeconds(durationMs) % 60
-
                                 Icon(
                                         imageVector = Icons.Default.Lock,
                                         contentDescription = null,
                                         tint = Color(0xFF4ade80),
-                                        modifier = Modifier.size(32.dp)
+                                        modifier = Modifier.size(48.dp)
                                 )
 
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(16.dp))
 
                                 Text(
                                         text = "PROTECTED",
                                         color = Color(0xFF4ade80),
-                                        fontSize = 12.sp,
+                                        fontSize = 16.sp,
                                         fontWeight = FontWeight.Bold,
                                         letterSpacing = 2.sp
                                 )
-
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                Row(verticalAlignment = Alignment.Bottom) {
-                                        if (days > 0) {
-                                                Text(
-                                                        text = "$days",
-                                                        fontSize = 24.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = Color.White
-                                                )
-                                                Text(
-                                                        text = "d ",
-                                                        fontSize = 14.sp,
-                                                        color = Color.White.copy(alpha = 0.7f),
-                                                        modifier = Modifier.padding(bottom = 3.dp)
-                                                )
-                                        }
-                                        Text(
-                                                text = "$hours",
-                                                fontSize = 24.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color.White
-                                        )
-                                        Text(
-                                                text = "h ",
-                                                fontSize = 14.sp,
-                                                color = Color.White.copy(alpha = 0.7f),
-                                                modifier = Modifier.padding(bottom = 3.dp)
-                                        )
-
-                                        Text(
-                                                text = "$minutes",
-                                                fontSize = 24.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color.White
-                                        )
-                                        Text(
-                                                text = "m ",
-                                                fontSize = 14.sp,
-                                                color = Color.White.copy(alpha = 0.7f),
-                                                modifier = Modifier.padding(bottom = 3.dp)
-                                        )
-
-                                        Text(
-                                                text = "$seconds",
-                                                fontSize = 24.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = Color.White
-                                        )
-                                        Text(
-                                                text = "s",
-                                                fontSize = 14.sp,
-                                                color = Color.White.copy(alpha = 0.7f),
-                                                modifier = Modifier.padding(bottom = 3.dp)
-                                        )
-                                }
                         } else {
                                 Icon(
                                         imageVector = Icons.Default.PowerSettingsNew,
@@ -470,10 +438,27 @@ fun LockDurationDialog(
         }
 
         // Date Picker State
+        val now = System.currentTimeMillis()
+        val maxDate = now + TimeUnit.DAYS.toMillis(100)
+        // Restrict dates to [Today, Today + 100 days]
+        // Note: isSelectableDate uses UTC start of day. using now - 1 day buffer to ensure 'today'
+        // is reachable in different TZs if needed,
+        // though strictly we just want to avoid far past.
+        // But since we want "dates till today" disabled (meaning past), and "dates after 100 days"
+        // disabled.
         val datePickerState =
                 rememberDatePickerState(
-                        initialSelectedDateMillis =
-                                System.currentTimeMillis() + TimeUnit.DAYS.toMillis(1)
+                        initialSelectedDateMillis = now + TimeUnit.DAYS.toMillis(1),
+                        selectableDates =
+                                object : SelectableDates {
+                                        override fun isSelectableDate(
+                                                utcTimeMillis: Long
+                                        ): Boolean {
+                                                return utcTimeMillis >=
+                                                        (now - TimeUnit.DAYS.toMillis(1)) &&
+                                                        utcTimeMillis <= maxDate
+                                        }
+                                }
                 )
 
         AlertDialog(
@@ -591,7 +576,8 @@ fun LockDurationDialog(
                                                         Text(
                                                                 "Confirm Lock",
                                                                 fontSize = 16.sp,
-                                                                fontWeight = FontWeight.Bold
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = Color.White
                                                         )
                                                 }
                                         }
@@ -707,7 +693,8 @@ fun LockDurationDialog(
                                                         Text(
                                                                 "Confirm Date",
                                                                 fontSize = 16.sp,
-                                                                fontWeight = FontWeight.Bold
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = Color.White
                                                         )
                                                 }
 
@@ -885,12 +872,12 @@ fun LockStatusOverlay(
                                 )
                                 Spacer(modifier = Modifier.height(24.dp))
                                 // Countdown
-                                Text(
-                                        text =
-                                                "${if (days > 0) "$days d " else ""} $hours h $minutes m $seconds s",
-                                        color = Color(0xFFef4444),
-                                        fontSize = 28.sp,
-                                        fontWeight = FontWeight.Bold
+                                FlipClockTimer(
+                                        durationMillis = timeLeft,
+                                        modifier =
+                                                Modifier.scale(
+                                                        0.8f
+                                                ) // Scale it down a bit for the dialog
                                 )
                         }
                 },
