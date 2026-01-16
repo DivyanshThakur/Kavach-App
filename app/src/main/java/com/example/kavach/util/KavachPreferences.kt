@@ -13,7 +13,7 @@ object KavachPreferences {
   }
 
   fun isBlockingEnabled(context: Context): Boolean {
-    return getPrefs(context).getBoolean(KEY_BLOCKING_ENABLED, false)
+    return getPrefs(context).getBoolean(KEY_BLOCKING_ENABLED, true)
   }
 
   fun setBlockingEnabled(context: Context, enabled: Boolean) {
