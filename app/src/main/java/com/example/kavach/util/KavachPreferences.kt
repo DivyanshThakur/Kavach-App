@@ -103,7 +103,7 @@ object KavachPreferences {
     getPrefs(context).edit(commit = true) { putBoolean(KEY_FAMILY_FILTER_ENABLED, enabled) }
   }
 
-  // Battery Optimization Preferences
+  // Force Charging Preferences (Previously Battery Optimization)
   private const val KEY_BATTERY_OPTIMIZATION_ENABLED = "battery_optimization_enabled"
 
   fun isBatteryOptimizationEnabled(context: Context): Boolean {
@@ -123,5 +123,23 @@ object KavachPreferences {
 
   fun setDistractingAppsBlockEnabled(context: Context, enabled: Boolean) {
     getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCK_DISTRACTING_APPS, enabled) }
+  }
+  // Custom Blocked Apps Preferences
+  private const val KEY_CUSTOM_BLOCKED_APPS = "custom_blocked_apps"
+
+  fun getCustomBlockedApps(context: Context): Set<String> {
+    return getPrefs(context).getStringSet(KEY_CUSTOM_BLOCKED_APPS, emptySet()) ?: emptySet()
+  }
+
+  fun addCustomBlockedApp(context: Context, packageName: String) {
+    val current = getCustomBlockedApps(context).toMutableSet()
+    current.add(packageName)
+    getPrefs(context).edit(commit = true) { putStringSet(KEY_CUSTOM_BLOCKED_APPS, current) }
+  }
+
+  fun removeCustomBlockedApp(context: Context, packageName: String) {
+    val current = getCustomBlockedApps(context).toMutableSet()
+    current.remove(packageName)
+    getPrefs(context).edit(commit = true) { putStringSet(KEY_CUSTOM_BLOCKED_APPS, current) }
   }
 }

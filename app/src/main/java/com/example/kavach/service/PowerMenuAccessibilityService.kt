@@ -234,7 +234,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   private fun handleDistractingAppsProtection(event: AccessibilityEvent) {
     val packageName = event.packageName?.toString() ?: return
 
-    if (BlockedAppConstants.BLOCKED_PACKAGES.contains(packageName)) {
+    val blockedApps =
+            BlockedAppConstants.BLOCKED_PACKAGES + KavachPreferences.getCustomBlockedApps(this)
+
+    if (blockedApps.contains(packageName)) {
       Log.d(TAG, "BLOCKED: Distracting App detected: $packageName")
       showOverlay(message = "Restricted App", subMessage = "This app is blocked by Kavach")
     }

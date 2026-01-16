@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -70,7 +69,6 @@ fun HomeScreen() {
         var showStatusOverlay by remember { mutableStateOf(false) }
 
         var showPermissionDialog by remember { mutableStateOf(false) }
-        var showBlockingRequirementDialog by remember { mutableStateOf(false) }
 
         // Check permissions
         fun checkPermissionsAndShowDialog() {
@@ -107,11 +105,7 @@ fun HomeScreen() {
                         if (isLocked) {
                                 showStatusOverlay = true
                         } else {
-                                if (KavachPreferences.isBlockingEnabled(context)) {
-                                        checkPermissionsAndShowDialog()
-                                } else {
-                                        showBlockingRequirementDialog = true
-                                }
+                                checkPermissionsAndShowDialog()
                         }
                 }
 
@@ -172,6 +166,16 @@ fun HomeScreen() {
                                                 verticalArrangement = Arrangement.Center
                                         ) {
                                                 if (isLocked) {
+                                                        Text(
+                                                                text = "Time Protected",
+                                                                color =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.7f
+                                                                        ),
+                                                                fontSize = 14.sp,
+                                                                fontWeight = FontWeight.Medium
+                                                        )
+                                                        Spacer(modifier = Modifier.height(8.dp))
                                                         FlipClockTimer(
                                                                 durationMillis =
                                                                         if (isLocked)
@@ -215,6 +219,13 @@ fun HomeScreen() {
                                 Spacer(modifier = Modifier.weight(1f))
 
                                 if (isLocked) {
+                                        Text(
+                                                text = "Time Protected",
+                                                color = Color.White.copy(alpha = 0.7f),
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Medium
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
                                         FlipClockTimer(
                                                 durationMillis =
                                                         if (isLocked) currentTime - streakStartTime
@@ -260,22 +271,6 @@ fun HomeScreen() {
                 // Overlays
                 if (showPermissionDialog) {
                         PermissionRequirementDialog(onDismiss = { showPermissionDialog = false })
-                }
-
-                if (showBlockingRequirementDialog) {
-                        BlockingRequirementDialog(
-                                onDismiss = { showBlockingRequirementDialog = false },
-                                onGoToSettings = {
-                                        // User needs to go to settings tab to enable it
-                                        // Since we are on Home Screen, we just dismiss and maybe
-                                        // show a toast
-                                        // or ideally, we could navigate if we had the controller
-                                        // here.
-                                        // For now, simple dismissal and toast or just simple
-                                        // dismissal.
-                                        showBlockingRequirementDialog = false
-                                }
-                        )
                 }
 
                 if (showLockDialog) {
@@ -560,51 +555,6 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                                         modifier = Modifier.fillMaxWidth()
                                 ) { Text("Close", color = Color.White.copy(alpha = 0.6f)) }
                         }
-                }
-        )
-}
-
-@Composable
-fun BlockingRequirementDialog(onDismiss: () -> Unit, onGoToSettings: () -> Unit) {
-        val haptic = LocalHapticFeedback.current
-        AlertDialog(
-                onDismissRequest = onDismiss,
-                containerColor = Color(0xFF16213e),
-                icon = {
-                        Icon(
-                                Icons.Default.Warning,
-                                contentDescription = null,
-                                tint = Color(0xFFfbbf24),
-                                modifier = Modifier.size(48.dp)
-                        )
-                },
-                title = {
-                        Text(
-                                "Protection Required",
-                                color = Color.White,
-                                textAlign = TextAlign.Center
-                        )
-                },
-                text = {
-                        Text(
-                                "You must enable 'Block Phone Reboot' in Settings before activating Kavach.",
-                                color = Color.White.copy(alpha = 0.7f),
-                                textAlign = TextAlign.Center
-                        )
-                },
-                confirmButton = {
-                        Button(
-                                onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onDismiss()
-                                },
-                                colors =
-                                        ButtonDefaults.buttonColors(
-                                                containerColor = Color(0xFF8e2de2)
-                                        ),
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp)
-                        ) { Text("I Understand", color = Color.White) }
                 }
         )
 }

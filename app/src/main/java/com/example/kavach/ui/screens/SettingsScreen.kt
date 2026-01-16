@@ -4,10 +4,12 @@ import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -329,14 +331,14 @@ fun SettingsScreen() {
                         ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                                text = "Battery Optimization",
+                                                text = "Force Phone Charging",
                                                 fontSize = 18.sp,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = Color.White
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                                text = "Block screen on low battery",
+                                                text = "Block phone usage until charged",
                                                 fontSize = 14.sp,
                                                 color = Color.White.copy(alpha = 0.5f)
                                         )
@@ -388,6 +390,11 @@ fun SettingsScreen() {
                                 ),
                         shape = RoundedCornerShape(16.dp)
                 ) {
+                        var isDistractingAppsBlockEnabled by remember {
+                                mutableStateOf(
+                                        KavachPreferences.isDistractingAppsBlockEnabled(context)
+                                )
+                        }
                         Row(
                                 modifier = Modifier.fillMaxWidth().padding(20.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -402,16 +409,9 @@ fun SettingsScreen() {
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                                text = "Block social, shopping & video apps",
+                                                text = "Block unwanted apps",
                                                 fontSize = 14.sp,
                                                 color = Color.White.copy(alpha = 0.5f)
-                                        )
-                                }
-                                var isDistractingAppsBlockEnabled by remember {
-                                        mutableStateOf(
-                                                KavachPreferences.isDistractingAppsBlockEnabled(
-                                                        context
-                                                )
                                         )
                                 }
                                 Switch(
@@ -442,6 +442,50 @@ fun SettingsScreen() {
                                                                 Color.DarkGray.copy(alpha = 0.5f)
                                                 )
                                 )
+                        }
+
+                        // Custom Apps Blocked (Nested)
+                        HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 12.dp, horizontal = 20.dp),
+                                color = Color.White.copy(alpha = 0.1f)
+                        )
+
+                        val showAppSelectionDialog = remember { mutableStateOf(false) }
+
+                        Row(
+                                modifier =
+                                        Modifier.fillMaxWidth()
+                                                .clickable { showAppSelectionDialog.value = true }
+                                                .padding(vertical = 8.dp, horizontal = 20.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                                text = "Block Specific Apps",
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = Color.White
+                                        )
+                                        Text(
+                                                text = "Add custom apps to block list",
+                                                fontSize = 12.sp,
+                                                color = Color.White.copy(alpha = 0.5f)
+                                        )
+                                }
+                                Icon(
+                                        Icons.Default.ArrowForward,
+                                        contentDescription = "Open",
+                                        tint = Color.White.copy(alpha = 0.7f)
+                                )
+                        }
+
+                        if (showAppSelectionDialog.value) {
+                                com.example.kavach.ui.components.AppSelectionDialog(
+                                        onDismiss = { showAppSelectionDialog.value = false },
+                                        isBlockingEnabled = isLocked // Pass isLocked instead of
+                                        // isBlockingEnabled
+                                        )
                         }
                 }
 
