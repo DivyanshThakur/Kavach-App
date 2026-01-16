@@ -125,13 +125,21 @@ fun CalmScreen() {
         fun stopMeditation() {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 isMeditating = false
-                if (elapsedTime > 1000) { // Only save sessions > 1 second
+                if (elapsedTime > 60000) { // Only save sessions > 1 minute
                         KavachPreferences.addMeditationSession(
                                 context,
                                 meditationStartTime,
                                 elapsedTime
                         )
                         history = KavachPreferences.getMeditationHistory(context)
+                } else if (elapsedTime > 0) {
+                        // Notify user that session was too short
+                        android.widget.Toast.makeText(
+                                        context,
+                                        "Sessions under 1 minute are not saved",
+                                        android.widget.Toast.LENGTH_SHORT
+                                )
+                                .show()
                 }
                 elapsedTime = 0L
         }
@@ -208,7 +216,9 @@ fun CalmScreen() {
                 } else {
                         // Portrait Layout
                         Column(
-                                modifier = Modifier.fillMaxSize().padding(24.dp),
+                                modifier =
+                                        Modifier.fillMaxSize()
+                                                .padding(start = 24.dp, end = 24.dp, top = 24.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                                 Spacer(modifier = Modifier.height(16.dp))
@@ -221,7 +231,7 @@ fun CalmScreen() {
                                         fontWeight = FontWeight.Bold
                                 )
 
-                                Spacer(modifier = Modifier.height(8.dp))
+                                Spacer(modifier = Modifier.height(12.dp))
 
                                 Text(
                                         text =
@@ -231,7 +241,7 @@ fun CalmScreen() {
                                         fontSize = 14.sp
                                 )
 
-                                Spacer(modifier = Modifier.height(32.dp))
+                                Spacer(modifier = Modifier.height(20.dp))
 
                                 // Duration Selector (only when not meditating)
                                 if (!isMeditating) {
@@ -254,7 +264,7 @@ fun CalmScreen() {
                                         }
                                 )
 
-                                Spacer(modifier = Modifier.height(32.dp))
+                                Spacer(modifier = Modifier.height(24.dp))
 
                                 // History Section
                                 HistorySection(
@@ -398,12 +408,12 @@ private fun MeditationButton(
                 contentAlignment = Alignment.Center,
                 modifier =
                         Modifier.scale(scale * if (isMeditating) breathingScale else 1f)
-                                .size(260.dp)
+                                .size(200.dp)
         ) {
                 // Outer Glow
                 Box(
                         modifier =
-                                Modifier.size(260.dp)
+                                Modifier.size(200.dp)
                                         .scale(if (isMeditating) 1f else pulseAlpha)
                                         .clip(CircleShape)
                                         .background(
@@ -745,7 +755,7 @@ private fun HistorySection(
                         }
                 } else {
                         LazyColumn(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().weight(1f),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) { items(history) { session -> SessionCard(session) } }
                 }

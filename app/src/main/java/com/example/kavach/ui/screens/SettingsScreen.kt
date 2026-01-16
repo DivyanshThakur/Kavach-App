@@ -92,6 +92,8 @@ fun SettingsScreen() {
                                 .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
+                Spacer(modifier = Modifier.height(8.dp))
+
                 Column {
                         Text(
                                 text = "Settings",
