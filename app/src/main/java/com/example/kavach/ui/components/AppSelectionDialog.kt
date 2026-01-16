@@ -33,6 +33,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.drawable.toBitmap
 import com.example.kavach.util.KavachPreferences
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 data class AppInfo(val name: String, val packageName: String, val icon: Drawable)
@@ -151,26 +152,30 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
 
       Spacer(modifier = Modifier.height(16.dp))
 
+      // Pager State
+      val pagerState = androidx.compose.foundation.pager.rememberPagerState(pageCount = { 2 })
+      val scope = rememberCoroutineScope()
+
       // Tabs
       TabRow(
-              selectedTabIndex = selectedTab,
+              selectedTabIndex = pagerState.currentPage,
               containerColor = Color.Transparent,
               contentColor = Color.White,
               indicator = { tabPositions ->
                 TabRowDefaults.SecondaryIndicator(
-                        Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                        Modifier.tabIndicatorOffset(tabPositions[pagerState.currentPage]),
                         color = Color(0xFF8e2de2)
                 )
               }
       ) {
         Tab(
-                selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
+                selected = pagerState.currentPage == 0,
+                onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
                 text = { Text("Installed Apps") }
         )
         Tab(
-                selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
+                selected = pagerState.currentPage == 1,
+                onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
                 text = { Text("Blocked Apps (${blockedPackageNames.size})") }
         )
       }
@@ -198,70 +203,86 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
 
       Spacer(modifier = Modifier.height(16.dp))
 
-      // Content
+      // Content with HorizontalPager
       if (isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
           CircularProgressIndicator(color = Color(0xFF8e2de2))
         }
       } else {
-        LazyColumn(
+        androidx.compose.foundation.pager.HorizontalPager(
+                state = pagerState,
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-          if (selectedTab == 0) {
-            // Installed Apps Tab
-            items(filteredInstalledApps) { app ->
-              AppItem(
-                      app = app,
-                      actionIcon =
-                              @Composable
-                              {
-                                Icon(Icons.Default.Add, null, tint = Color(0xFF4ade80))
-                              },
-                      onAction = {
-                        KavachPreferences.addCustomBlockedApp(context, app.packageName)
-                        blockedPackageNames = blockedPackageNames + app.packageName
-                        Toast.makeText(context, "Blocked ${app.name}", Toast.LENGTH_SHORT).show()
-                      }
-              )
+                userScrollEnabled = true
+        ) { page ->
+          when (page) {
+            0 -> {
+              // Installed Apps Tab
+              LazyColumn(
+                      modifier = Modifier.fillMaxSize(),
+                      verticalArrangement = Arrangement.spacedBy(8.dp)
+              ) {
+                items(filteredInstalledApps) { app ->
+                  AppItem(
+                          app = app,
+                          actionIcon =
+                                  @Composable
+                                  {
+                                    Icon(Icons.Default.Add, null, tint = Color(0xFF4ade80))
+                                  },
+                          onAction = {
+                            KavachPreferences.addCustomBlockedApp(context, app.packageName)
+                            blockedPackageNames = blockedPackageNames + app.packageName
+                            Toast.makeText(context, "Blocked ${app.name}", Toast.LENGTH_SHORT)
+                                    .show()
+                          }
+                  )
+                }
+              }
             }
-          } else {
-            // Blocked Apps Tab
-            items(blockedAppsList) { app ->
-              val canRemove = !isBlockingEnabled
+            1 -> {
+              // Blocked Apps Tab
+              LazyColumn(
+                      modifier = Modifier.fillMaxSize(),
+                      verticalArrangement = Arrangement.spacedBy(8.dp)
+              ) {
+                items(blockedAppsList) { app ->
+                  val canRemove = !isBlockingEnabled
 
-              AppItem(
-                      app = app,
-                      actionIcon =
-                              @Composable
-                              {
-                                if (canRemove) {
-                                  Icon(Icons.Default.Delete, null, tint = Color(0xFFef4444))
-                                } else {
-                                  Icon(Icons.Default.Lock, null, tint = Color.Gray)
-                                }
-                              },
-                      onAction = {
-                        if (canRemove) {
-                          KavachPreferences.removeCustomBlockedApp(context, app.packageName)
-                          blockedPackageNames = blockedPackageNames - app.packageName
-                          Toast.makeText(context, "Unblocked ${app.name}", Toast.LENGTH_SHORT)
-                                  .show()
-                        } else {
-                          Toast.makeText(
-                                          context,
-                                          "Disable protection to remove apps",
-                                          Toast.LENGTH_SHORT
-                                  )
-                                  .show()
-                        }
-                      }
-              )
-            }
-            if (blockedAppsList.isEmpty()) {
-              item {
-                Box(modifier = Modifier.fillParentMaxSize(), contentAlignment = Alignment.Center) {
-                  Text("No blocked apps found", color = Color.Gray)
+                  AppItem(
+                          app = app,
+                          actionIcon =
+                                  @Composable
+                                  {
+                                    if (canRemove) {
+                                      Icon(Icons.Default.Delete, null, tint = Color(0xFFef4444))
+                                    } else {
+                                      Icon(Icons.Default.Lock, null, tint = Color.Gray)
+                                    }
+                                  },
+                          onAction = {
+                            if (canRemove) {
+                              KavachPreferences.removeCustomBlockedApp(context, app.packageName)
+                              blockedPackageNames = blockedPackageNames - app.packageName
+                              Toast.makeText(context, "Unblocked ${app.name}", Toast.LENGTH_SHORT)
+                                      .show()
+                            } else {
+                              Toast.makeText(
+                                              context,
+                                              "Disable protection to remove apps",
+                                              Toast.LENGTH_SHORT
+                                      )
+                                      .show()
+                            }
+                          }
+                  )
+                }
+                if (blockedAppsList.isEmpty()) {
+                  item {
+                    Box(
+                            modifier = Modifier.fillParentMaxSize(),
+                            contentAlignment = Alignment.Center
+                    ) { Text("No blocked apps found", color = Color.Gray) }
+                  }
                 }
               }
             }

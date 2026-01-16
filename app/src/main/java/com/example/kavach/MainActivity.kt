@@ -1,6 +1,9 @@
 package com.example.kavach
 
+import android.os.Bundle
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -20,7 +23,15 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.kavach.ui.navigation.BottomNavItem
 import com.example.kavach.ui.screens.HomeScreen
 import com.example.kavach.ui.screens.SettingsScreen
+import com.example.kavach.ui.theme.KavachTheme
 import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+        override fun onCreate(savedInstanceState: Bundle?) {
+                super.onCreate(savedInstanceState)
+                setContent { KavachTheme { MainScreen() } }
+        }
+}
 
 @Composable
 fun MainScreen() {

@@ -80,7 +80,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
                     "com.duckduckgo.mobile.android", // DuckDuckGo
                     "com.brave.browser", // Brave
                     "com.vivaldi.browser", // Vivaldi
-                    "com.mi.globalbrowser" // Mi Browser
+                    "com.mi.globalbrowser", // Mi Browser
+                    "ai.perplexity.comet", // Comet AI Browser (Blocked)
             )
 
     // Incognito Keywords
@@ -234,6 +235,9 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   private fun handleDistractingAppsProtection(event: AccessibilityEvent) {
     val packageName = event.packageName?.toString() ?: return
 
+    // CRITICAL: Never block ourselves to prevent lockouts/crashes
+    if (packageName == this.packageName) return
+
     val blockedApps =
             BlockedAppConstants.BLOCKED_PACKAGES + KavachPreferences.getCustomBlockedApps(this)
 
@@ -381,6 +385,9 @@ class PowerMenuAccessibilityService : AccessibilityService() {
           event: AccessibilityEvent,
           packageName: String
   ): Boolean {
+    // CRITICAL: Ignore our own app. "Block Phone Reboot" text in settings triggers this!
+    if (packageName == this.packageName) return false
+
     // Broaden class check
     for (pattern in POWER_DIALOG_CLASSES) {
       if (className.contains(pattern, ignoreCase = true)) {
