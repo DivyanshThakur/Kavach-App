@@ -42,13 +42,18 @@ object KavachPreferences {
 
   private const val KEY_LOCK_END_TIMESTAMP = "lock_end_timestamp"
   private const val KEY_STREAK_START_TIMESTAMP = "streak_start_timestamp"
+  private const val KEY_NOTIFICATION_SHOWN = "notification_shown"
 
   fun getLockEndTime(context: Context): Long {
     return getPrefs(context).getLong(KEY_LOCK_END_TIMESTAMP, 0L)
   }
 
   fun setLockEndTime(context: Context, timestamp: Long) {
-    getPrefs(context).edit(commit = true) { putLong(KEY_LOCK_END_TIMESTAMP, timestamp) }
+    getPrefs(context).edit(commit = true) {
+      putLong(KEY_LOCK_END_TIMESTAMP, timestamp)
+      // Reset notification flag for new lock session
+      putBoolean(KEY_NOTIFICATION_SHOWN, false)
+    }
   }
 
   fun getStreakStartTime(context: Context): Long {
@@ -178,5 +183,14 @@ object KavachPreferences {
 
   fun clearMeditationHistory(context: Context) {
     getPrefs(context).edit(commit = true) { putString(KEY_MEDITATION_HISTORY, "[]") }
+  }
+
+  // Timer Notification Tracking
+  fun isTimerNotificationShown(context: Context): Boolean {
+    return getPrefs(context).getBoolean(KEY_NOTIFICATION_SHOWN, false)
+  }
+
+  fun setTimerNotificationShown(context: Context, shown: Boolean) {
+    getPrefs(context).edit(commit = true) { putBoolean(KEY_NOTIFICATION_SHOWN, shown) }
   }
 }

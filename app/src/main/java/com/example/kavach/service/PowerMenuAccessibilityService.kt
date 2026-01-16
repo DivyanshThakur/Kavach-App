@@ -23,6 +23,7 @@ import com.example.kavach.data.BlockedAppConstants
 import com.example.kavach.ui.BlockingScreen
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.OverlayLifecycleOwner
+import com.example.kavach.util.TimerNotificationManager
 
 class PowerMenuAccessibilityService : AccessibilityService() {
 
@@ -109,6 +110,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   private var lastBatteryLevel = -1
   private var isCharging = false
 
+  // Timer Monitoring
+  private var timerMonitorHandler: android.os.Handler? = null
+  private val timerCheckInterval = 10000L // Check every 10 seconds
+
   private inner class BatteryReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
       if (intent.action == Intent.ACTION_BATTERY_CHANGED) {
@@ -146,6 +151,9 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // Register Battery Receiver
     batteryReceiver = BatteryReceiver()
     registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+
+    // Start Timer Monitoring
+    startTimerMonitoring()
   }
 
   private fun setupOverlayLifecycle() {
@@ -495,6 +503,55 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   }
 
   // ============================================================================
+  // Timer Monitoring
+  // ============================================================================
+
+  private fun startTimerMonitoring() {
+    timerMonitorHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    scheduleTimerCheck()
+  }
+
+  private fun scheduleTimerCheck() {
+    timerMonitorHandler?.postDelayed(
+            {
+              checkTimerThreshold()
+              scheduleTimerCheck() // Schedule next check
+            },
+            timerCheckInterval
+    )
+  }
+
+  private fun checkTimerThreshold() {
+    // Only check if we're in a locked state
+    if (!KavachPreferences.isLocked(this)) {
+      return
+    }
+
+    // Check if notification already shown for this session
+    if (KavachPreferences.isTimerNotificationShown(this)) {
+      return
+    }
+
+    val lockEndTime = KavachPreferences.getLockEndTime(this)
+    val streakStartTime = KavachPreferences.getStreakStartTime(this)
+    val currentTime = System.currentTimeMillis()
+
+    // Calculate total lock duration and elapsed time
+    val totalDuration = lockEndTime - streakStartTime
+    val elapsedTime = currentTime - streakStartTime
+    val remainingTime = lockEndTime - currentTime
+
+    // Check if we're at 10% or less remaining (90% elapsed)
+    val percentageElapsed = (elapsedTime.toFloat() / totalDuration.toFloat()) * 100
+
+    if (percentageElapsed >= 90.0f && remainingTime > 0) {
+      Log.d(TAG, "Timer at 10% threshold: showing notification")
+      TimerNotificationManager.showTimerWarning(this, remainingTime)
+      KavachPreferences.setTimerNotificationShown(this, true)
+    }
+  }
+
+  // ============================================================================
   // Overlay Management
   // ============================================================================
 
@@ -686,6 +743,11 @@ class PowerMenuAccessibilityService : AccessibilityService() {
       }
       batteryReceiver = null
     }
+
+    // Stop Timer Monitoring
+    timerMonitorHandler?.removeCallbacksAndMessages(null)
+    timerMonitorHandler = null
+
     Log.d(TAG, "Kavach Accessibility Service destroyed")
   }
 

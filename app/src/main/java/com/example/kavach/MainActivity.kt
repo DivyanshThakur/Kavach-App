@@ -15,7 +15,10 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -25,17 +28,42 @@ import com.example.kavach.ui.screens.CalmScreen
 import com.example.kavach.ui.screens.HomeScreen
 import com.example.kavach.ui.screens.SettingsScreen
 import com.example.kavach.ui.theme.KavachTheme
+import com.example.kavach.util.TimerNotificationManager
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+        private var shouldShowExtendDialog by mutableStateOf(false)
+
         override fun onCreate(savedInstanceState: Bundle?) {
                 super.onCreate(savedInstanceState)
-                setContent { KavachTheme { MainScreen() } }
+                checkNotificationIntent(intent)
+                setContent {
+                        KavachTheme {
+                                MainScreen(shouldShowExtendDialog) {
+                                        shouldShowExtendDialog = false
+                                }
+                        }
+                }
+        }
+
+        override fun onNewIntent(intent: android.content.Intent) {
+                super.onNewIntent(intent)
+                checkNotificationIntent(intent)
+        }
+
+        private fun checkNotificationIntent(intent: android.content.Intent?) {
+                if (intent?.getBooleanExtra(
+                                TimerNotificationManager.EXTRA_SHOW_EXTEND_DIALOG,
+                                false
+                        ) == true
+                ) {
+                        shouldShowExtendDialog = true
+                }
         }
 }
 
 @Composable
-fun MainScreen() {
+fun MainScreen(showExtendDialog: Boolean = false, onExtendDialogHandled: () -> Unit = {}) {
         val pagerState = rememberPagerState(pageCount = { 3 })
         val scope = rememberCoroutineScope()
         val haptic = LocalHapticFeedback.current
@@ -98,7 +126,11 @@ fun MainScreen() {
                         userScrollEnabled = true
                 ) { page ->
                         when (page) {
-                                0 -> HomeScreen()
+                                0 ->
+                                        HomeScreen(
+                                                externalTriggerExtendDialog = showExtendDialog,
+                                                onExtendDialogShown = onExtendDialogHandled
+                                        )
                                 1 -> CalmScreen()
                                 2 -> SettingsScreen()
                         }

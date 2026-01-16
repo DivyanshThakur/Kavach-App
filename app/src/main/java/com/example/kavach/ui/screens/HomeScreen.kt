@@ -1,6 +1,10 @@
 package com.example.kavach.ui.screens
 
+import android.Manifest
 import android.content.res.Configuration
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,7 +45,7 @@ import com.example.kavach.util.PermissionUtils
 import kotlinx.coroutines.delay
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown: () -> Unit = {}) {
         val context = LocalContext.current
         val haptic = LocalHapticFeedback.current
         val currentTime by
@@ -75,6 +79,14 @@ fun HomeScreen() {
         var showStatusOverlay by remember { mutableStateOf(false) }
 
         var showPermissionDialog by remember { mutableStateOf(false) }
+
+        // Handle external trigger from notification
+        LaunchedEffect(externalTriggerExtendDialog) {
+                if (externalTriggerExtendDialog && isLocked) {
+                        showLockDialog = true
+                        onExtendDialogShown()
+                }
+        }
 
         // Check permissions
         fun checkPermissionsAndShowDialog() {
@@ -466,21 +478,42 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                 remember(refreshTrigger) { PermissionUtils.isDeviceAdminActive(context) }
         val isBatteryOptimizationDisabled =
                 remember(refreshTrigger) { PermissionUtils.isBatteryOptimizationIgnored(context) }
+        val isNotificationPermissionGranted =
+                remember(refreshTrigger) {
+                        PermissionUtils.isNotificationPermissionGranted(context)
+                }
 
         // Auto-dismiss when all permissions are granted
         LaunchedEffect(
                 isAccessibilityEnabled,
                 isDeviceAdminEnabled,
-                isBatteryOptimizationDisabled
+                isBatteryOptimizationDisabled,
+                isNotificationPermissionGranted
         ) {
-                if (isAccessibilityEnabled && isDeviceAdminEnabled && isBatteryOptimizationDisabled
+                if (isAccessibilityEnabled &&
+                                isDeviceAdminEnabled &&
+                                isBatteryOptimizationDisabled &&
+                                isNotificationPermissionGranted
                 ) {
                         onDismiss()
                 }
         }
 
-        // Strict Order: Device Admin & Battery Optimization -> Accessibility Service
-        val arePrerequisitesMet = isDeviceAdminEnabled && isBatteryOptimizationDisabled
+        // Strict Order: Device Admin & Battery Optimization & Notification -> Accessibility Service
+        val arePrerequisitesMet =
+                isDeviceAdminEnabled &&
+                        isBatteryOptimizationDisabled &&
+                        isNotificationPermissionGranted
+
+        // Notification permission launcher (Android 13+)
+        val notificationPermissionLauncher =
+                rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.RequestPermission()
+                ) { isGranted ->
+                        if (isGranted) {
+                                // Permission granted, dialog will auto-refresh and detect it
+                        }
+                }
 
         Dialog(onDismissRequest = onDismiss) {
                 Column(
@@ -571,6 +604,17 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                                                         isMissing = true
                                                 )
                                         }
+                                        if (!isNotificationPermissionGranted &&
+                                                        Build.VERSION.SDK_INT >=
+                                                                Build.VERSION_CODES.TIRAMISU
+                                        ) {
+                                                Spacer(modifier = Modifier.height(12.dp))
+                                                PermissionItem(
+                                                        text = "Notification Permission",
+                                                        subText = "Required for timer alerts",
+                                                        isMissing = true
+                                                )
+                                        }
                                 } else if (!isAccessibilityEnabled) {
                                         // Step 2: Final Activation
                                         PermissionItem(
@@ -654,6 +698,23 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                                                                                 }
                                                                 context.startActivity(intent)
                                                                 onDismiss()
+                                                        }
+                                                )
+                                                Spacer(modifier = Modifier.height(12.dp))
+                                        }
+
+                                        if (!isNotificationPermissionGranted &&
+                                                        Build.VERSION.SDK_INT >=
+                                                                Build.VERSION_CODES.TIRAMISU
+                                        ) {
+                                                KavachActionButton(
+                                                        text = "Allow Notifications",
+                                                        onClick = {
+                                                                notificationPermissionLauncher
+                                                                        .launch(
+                                                                                Manifest.permission
+                                                                                        .POST_NOTIFICATIONS
+                                                                        )
                                                         }
                                                 )
                                                 Spacer(modifier = Modifier.height(12.dp))
