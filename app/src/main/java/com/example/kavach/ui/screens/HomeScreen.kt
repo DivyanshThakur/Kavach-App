@@ -855,6 +855,10 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
         // Determine which permissions are missing
         val isAccessibilityEnabled = PermissionUtils.isAccessibilityServiceEnabled(context)
         val isDeviceAdminEnabled = PermissionUtils.isDeviceAdminActive(context)
+        val isBatteryOptimizationDisabled = PermissionUtils.isBatteryOptimizationIgnored(context)
+
+        // Strict Order: Device Admin & Battery Optimization -> Accessibility Service
+        val arePrerequisitesMet = isDeviceAdminEnabled && isBatteryOptimizationDisabled
 
         AlertDialog(
                 onDismissRequest = onDismiss,
@@ -864,15 +868,31 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                 text = {
                         Column {
                                 Text(
-                                        "To use Kavach, the following permissions are required:",
+                                        "To use Kavach, please grant the following permissions:",
                                         color = Color.White.copy(alpha = 0.8f)
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
-                                if (!isAccessibilityEnabled) {
-                                        Text("• Accessibility Service", color = Color(0xFFef4444))
-                                }
-                                if (!isDeviceAdminEnabled) {
-                                        Text("• Device Admin", color = Color(0xFFef4444))
+
+                                if (!arePrerequisitesMet) {
+                                        // Step 1: Initial Setup
+                                        if (!isDeviceAdminEnabled) {
+                                                Text(
+                                                        "• Device Admin (Prevent Uninstall)",
+                                                        color = Color(0xFFef4444)
+                                                )
+                                        }
+                                        if (!isBatteryOptimizationDisabled) {
+                                                Text(
+                                                        "• Ignore Battery Optimization (Keep Running)",
+                                                        color = Color(0xFFef4444)
+                                                )
+                                        }
+                                } else if (!isAccessibilityEnabled) {
+                                        // Step 2: Final Activation
+                                        Text(
+                                                "• Accessibility Service (Detect Power Menu)",
+                                                color = Color(0xFFef4444)
+                                        )
                                 }
                         }
                 },
@@ -881,8 +901,99 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                                // Specific Buttons
-                                if (!isAccessibilityEnabled) {
+                                // Specific Buttons based on flow
+                                if (!arePrerequisitesMet) {
+                                        if (!isDeviceAdminEnabled) {
+                                                Button(
+                                                        onClick = {
+                                                                val componentName =
+                                                                        android.content
+                                                                                .ComponentName(
+                                                                                        context,
+                                                                                        com.example
+                                                                                                        .kavach
+                                                                                                        .admin
+                                                                                                        .KavachDeviceAdminReceiver::class
+                                                                                                .java
+                                                                                )
+                                                                val intent =
+                                                                        android.content.Intent(
+                                                                                        android.app
+                                                                                                .admin
+                                                                                                .DevicePolicyManager
+                                                                                                .ACTION_ADD_DEVICE_ADMIN
+                                                                                )
+                                                                                .apply {
+                                                                                        putExtra(
+                                                                                                android.app
+                                                                                                        .admin
+                                                                                                        .DevicePolicyManager
+                                                                                                        .EXTRA_DEVICE_ADMIN,
+                                                                                                componentName
+                                                                                        )
+                                                                                        putExtra(
+                                                                                                android.app
+                                                                                                        .admin
+                                                                                                        .DevicePolicyManager
+                                                                                                        .EXTRA_ADD_EXPLANATION,
+                                                                                                "Kavach needs device admin access to protect your device."
+                                                                                        )
+                                                                                }
+                                                                context.startActivity(intent)
+                                                                onDismiss()
+                                                        },
+                                                        modifier =
+                                                                Modifier.fillMaxWidth()
+                                                                        .padding(bottom = 8.dp),
+                                                        colors =
+                                                                ButtonDefaults.buttonColors(
+                                                                        containerColor =
+                                                                                Color(0xFF8e2de2)
+                                                                )
+                                                ) {
+                                                        Text(
+                                                                "Enable Device Admin",
+                                                                color = Color.White
+                                                        )
+                                                }
+                                        }
+
+                                        if (!isBatteryOptimizationDisabled) {
+                                                Button(
+                                                        onClick = {
+                                                                val intent =
+                                                                        android.content.Intent(
+                                                                                        android.provider
+                                                                                                .Settings
+                                                                                                .ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+                                                                                )
+                                                                                .apply {
+                                                                                        data =
+                                                                                                android.net
+                                                                                                        .Uri
+                                                                                                        .parse(
+                                                                                                                "package:${context.packageName}"
+                                                                                                        )
+                                                                                }
+                                                                context.startActivity(intent)
+                                                                onDismiss()
+                                                        },
+                                                        modifier =
+                                                                Modifier.fillMaxWidth()
+                                                                        .padding(bottom = 8.dp),
+                                                        colors =
+                                                                ButtonDefaults.buttonColors(
+                                                                        containerColor =
+                                                                                Color(0xFF8e2de2)
+                                                                )
+                                                ) {
+                                                        Text(
+                                                                "Ignore Battery Optimization",
+                                                                color = Color.White
+                                                        )
+                                                }
+                                        }
+                                } else if (!isAccessibilityEnabled) {
                                         Button(
                                                 onClick = {
                                                         val intent =
@@ -901,51 +1012,6 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                                                                 containerColor = Color(0xFF8e2de2)
                                                         )
                                         ) { Text("Enable Accessibility", color = Color.White) }
-                                }
-
-                                if (!isDeviceAdminEnabled) {
-                                        Button(
-                                                onClick = {
-                                                        val componentName =
-                                                                android.content.ComponentName(
-                                                                        context,
-                                                                        com.example.kavach.admin
-                                                                                        .KavachDeviceAdminReceiver::class
-                                                                                .java
-                                                                )
-                                                        val intent =
-                                                                android.content.Intent(
-                                                                                android.app.admin
-                                                                                        .DevicePolicyManager
-                                                                                        .ACTION_ADD_DEVICE_ADMIN
-                                                                        )
-                                                                        .apply {
-                                                                                putExtra(
-                                                                                        android.app
-                                                                                                .admin
-                                                                                                .DevicePolicyManager
-                                                                                                .EXTRA_DEVICE_ADMIN,
-                                                                                        componentName
-                                                                                )
-                                                                                putExtra(
-                                                                                        android.app
-                                                                                                .admin
-                                                                                                .DevicePolicyManager
-                                                                                                .EXTRA_ADD_EXPLANATION,
-                                                                                        "Kavach needs device admin access to protect your device."
-                                                                                )
-                                                                        }
-                                                        context.startActivity(intent)
-                                                        onDismiss()
-                                                },
-                                                modifier =
-                                                        Modifier.fillMaxWidth()
-                                                                .padding(bottom = 8.dp),
-                                                colors =
-                                                        ButtonDefaults.buttonColors(
-                                                                containerColor = Color(0xFF8e2de2)
-                                                        )
-                                        ) { Text("Enable Device Admin", color = Color.White) }
                                 }
 
                                 TextButton(

@@ -1,19 +1,13 @@
 package com.example.kavach.ui.screens
 
-import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
 import android.content.Intent
-import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,14 +15,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.kavach.admin.KavachDeviceAdminReceiver
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.PermissionUtils
 import kotlin.math.roundToInt
@@ -62,30 +54,10 @@ fun SettingsScreen() {
         // Permission Checkers
         val isAccessibilityEnabled =
                 remember(refreshTrigger) { PermissionUtils.isAccessibilityServiceEnabled(context) }
-        val isDeviceAdminEnabled =
-                remember(refreshTrigger) { PermissionUtils.isDeviceAdminActive(context) }
-        val isBatteryOptimizationDisabled =
-                remember(refreshTrigger) { PermissionUtils.isBatteryOptimizationIgnored(context) }
 
         // Launchers
-        val deviceAdminLauncher =
-                rememberLauncherForActivityResult(
-                        ActivityResultContracts.StartActivityForResult()
-                ) { refreshTrigger++ }
 
         // Helper Actions
-        fun requestDeviceAdmin() {
-                val componentName = ComponentName(context, KavachDeviceAdminReceiver::class.java)
-                val intent =
-                        Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
-                                putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, componentName)
-                                putExtra(
-                                        DevicePolicyManager.EXTRA_ADD_EXPLANATION,
-                                        "Kavach needs device admin access to protect your device from unauthorized power actions."
-                                )
-                        }
-                deviceAdminLauncher.launch(intent)
-        }
 
         fun openAccessibilitySettings() {
                 val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
@@ -96,14 +68,6 @@ fun SettingsScreen() {
                                 Toast.LENGTH_LONG
                         )
                         .show()
-        }
-
-        fun requestBatteryOptimization() {
-                val intent =
-                        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                                data = Uri.parse("package:${context.packageName}")
-                        }
-                context.startActivity(intent)
         }
 
         // Auto-refresh on resume (simulated via LaunchedEffect loop or OnLifecycleEvent - simple
@@ -548,107 +512,6 @@ fun SettingsScreen() {
                                                 )
                                 )
                         }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                        text = "Required Permissions",
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color.White.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(start = 4.dp)
-                )
-
-                // Permission cards
-                PermissionCard(
-                        icon = Icons.Default.Accessibility,
-                        title = "Accessibility Service",
-                        description = "Required to detect power menu",
-                        isEnabled = isAccessibilityEnabled,
-                        onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                openAccessibilitySettings()
-                                refreshTrigger++
-                        }
-                )
-
-                PermissionCard(
-                        icon = Icons.Default.AdminPanelSettings,
-                        title = "Device Admin",
-                        description = "Prevents app uninstall",
-                        isEnabled = isDeviceAdminEnabled,
-                        onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                requestDeviceAdmin()
-                                refreshTrigger++
-                        }
-                )
-
-                PermissionCard(
-                        icon = Icons.Default.BatteryChargingFull,
-                        title = "Battery Optimization",
-                        description = "Keep app running in background",
-                        isEnabled = isBatteryOptimizationDisabled,
-                        onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                requestBatteryOptimization()
-                                refreshTrigger++
-                        }
-                )
-        }
-}
-
-@Composable
-fun PermissionCard(
-        icon: ImageVector,
-        title: String,
-        description: String,
-        isEnabled: Boolean,
-        onClick: () -> Unit
-) {
-        Card(
-                onClick = onClick,
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.05f)),
-                shape = RoundedCornerShape(12.dp)
-        ) {
-                Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                ) {
-                        Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint =
-                                        if (isEnabled) Color(0xFF4ade80)
-                                        else Color.White.copy(alpha = 0.5f),
-                                modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                        text = title,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = Color.White
-                                )
-                                Text(
-                                        text = description,
-                                        fontSize = 12.sp,
-                                        color = Color.White.copy(alpha = 0.5f)
-                                )
-                        }
-                        Icon(
-                                imageVector =
-                                        if (isEnabled) Icons.Default.CheckCircle
-                                        else Icons.Default.ChevronRight,
-                                contentDescription = null,
-                                tint =
-                                        if (isEnabled) Color(0xFF4ade80)
-                                        else Color.White.copy(alpha = 0.3f),
-                                modifier = Modifier.size(20.dp)
-                        )
                 }
         }
 }
