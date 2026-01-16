@@ -1,5 +1,8 @@
 package com.example.kavach.ui.components
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -7,9 +10,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material3.*
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -17,8 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.example.kavach.ui.theme.KavachBlueDark
-import com.example.kavach.ui.theme.KavachBlueMedium
 import com.example.kavach.ui.theme.KavachPurple
 import java.time.Instant
 import java.time.ZoneId
@@ -71,240 +77,268 @@ fun LockDurationDialog(
                   selectableDates =
                           object : SelectableDates {
                             override fun isSelectableDate(utcTimeMillis: Long): Boolean {
-                              // Allow selecting the day if it's after the minimum valid date (minus
-                              // one day for timezone/midnight buffer)
                               return utcTimeMillis >= (minValidDate - TimeUnit.DAYS.toMillis(1)) &&
                                       utcTimeMillis <= maxDate
                             }
                           }
           )
 
-  AlertDialog(
-          onDismissRequest = onDismiss,
-          containerColor = KavachBlueMedium,
-          title = {
-            Text(if (isExtending) "Extend Lock Time" else "Activate Kavach", color = Color.White)
-          },
-          text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-              TabRow(
-                      selectedTabIndex = selectedTab,
-                      containerColor = Color.Transparent,
-                      contentColor = Color.White,
-                      divider = { HorizontalDivider(color = Color.White.copy(alpha = 0.1f)) }
-              ) {
-                tabs.forEachIndexed { index, title ->
-                  Tab(
-                          selected = selectedTab == index,
-                          onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            selectedTab = index
-                          },
-                          text = { Text(title) }
-                  )
-                }
-              }
-
-              Spacer(modifier = Modifier.height(24.dp))
-
-              if (selectedTab == 0) {
-                // Duration Slider
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                  val index = sliderPosition.roundToInt().coerceIn(0, durationOptions.lastIndex)
-                  val (label, duration) = durationOptions[index]
-
-                  Text(
-                          text = label,
-                          color = KavachPurple,
-                          fontSize = 32.sp,
-                          fontWeight = FontWeight.Bold
-                  )
-                  Spacer(modifier = Modifier.height(8.dp))
-                  Text(
-                          text = "Settings locked for this duration",
-                          color = Color.White.copy(alpha = 0.5f),
-                          fontSize = 12.sp
-                  )
-
-                  Spacer(modifier = Modifier.height(24.dp))
-
-                  Slider(
-                          value = sliderPosition,
-                          onValueChange = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            sliderPosition = it
-                          },
-                          valueRange = 0f..durationOptions.lastIndex.toFloat(),
-                          steps = durationOptions.size - 2,
-                          colors =
-                                  SliderDefaults.colors(
-                                          thumbColor = Color.White,
-                                          activeTrackColor = KavachPurple,
-                                          inactiveTrackColor = Color.White.copy(alpha = 0.2f)
-                                  )
-                  )
-
-                  Spacer(modifier = Modifier.height(16.dp))
-
-                  Button(
-                          onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onDurationSelected(duration)
-                          },
-                          colors = ButtonDefaults.buttonColors(containerColor = KavachPurple),
-                          modifier = Modifier.fillMaxWidth().height(50.dp),
-                          shape = RoundedCornerShape(12.dp)
-                  ) {
-                    Text(
-                            "Confirm Lock",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                    )
-                  }
-                }
-              } else {
-                // Date Picker Tab
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                  var showModalDatePicker by remember { mutableStateOf(false) }
-                  val selectedDateMillis = datePickerState.selectedDateMillis
-
-                  Spacer(modifier = Modifier.height(16.dp))
-
-                  // Selected Date Display
-                  if (selectedDateMillis != null) {
-                    val localDate =
-                            Instant.ofEpochMilli(selectedDateMillis)
-                                    .atZone(ZoneId.systemDefault())
-                                    .toLocalDate()
-                    val formatter = DateTimeFormatter.ofPattern("EEE, MMM dd, yyyy")
-
-                    Text(
-                            text = localDate.format(formatter),
-                            color = KavachPurple,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center
-                    )
-                  } else {
-                    Text(
-                            text = "No Date Selected",
-                            color = Color.White.copy(alpha = 0.5f),
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold
-                    )
-                  }
-
-                  Spacer(modifier = Modifier.height(24.dp))
-
-                  // Choose Date Button
-                  OutlinedButton(
-                          onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            showModalDatePicker = true
-                          },
-                          modifier = Modifier.fillMaxWidth(),
-                          colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                          border = androidx.compose.foundation.BorderStroke(1.dp, KavachPurple)
-                  ) {
-                    Icon(Icons.Default.CalendarMonth, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Choose Date")
-                  }
-
-                  Spacer(modifier = Modifier.height(16.dp))
-
-                  // Confirm Button
-                  Button(
-                          onClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            val selected = datePickerState.selectedDateMillis ?: return@Button
-                            val now = System.currentTimeMillis()
-
-                            val duration =
-                                    if (isExtending && currentLockEndTime > now) {
-                                      // Calculate duration needed to reach 'selected' from
-                                      // 'currentLockEndTime'
-                                      selected - currentLockEndTime
-                                    } else {
-                                      selected - now
-                                    }
-
-                            if (duration > 0) {
-                              onDurationSelected(duration)
-                            }
-                          },
-                          enabled = (datePickerState.selectedDateMillis
-                                          ?: 0L) > System.currentTimeMillis(),
-                          colors = ButtonDefaults.buttonColors(containerColor = KavachPurple),
-                          modifier = Modifier.fillMaxWidth().height(50.dp),
-                          shape = RoundedCornerShape(12.dp)
-                  ) {
-                    Text(
-                            "Confirm Date",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
-                    )
-                  }
-
-                  // Modal DatePickerDialog
-                  if (showModalDatePicker) {
-                    DatePickerDialog(
-                            onDismissRequest = { showModalDatePicker = false },
-                            confirmButton = {
-                              TextButton(onClick = { showModalDatePicker = false }) {
-                                Text("OK", color = KavachPurple)
-                              }
-                            },
-                            dismissButton = {
-                              TextButton(onClick = { showModalDatePicker = false }) {
-                                Text("Cancel", color = Color.White)
-                              }
-                            },
-                            colors =
-                                    DatePickerDefaults.colors(
-                                            containerColor = KavachBlueDark,
-                                            titleContentColor = Color.White,
-                                            headlineContentColor = Color.White,
-                                            weekdayContentColor = Color.White.copy(alpha = 0.7f),
-                                            subheadContentColor = Color.White,
-                                            navigationContentColor = Color.White,
-                                            yearContentColor = Color.White,
-                                            currentYearContentColor = Color.White,
-                                            selectedYearContentColor = Color.White,
-                                            selectedDayContainerColor = KavachPurple,
-                                            selectedDayContentColor = Color.White,
-                                            dayContentColor = Color.White,
-                                            todayContentColor = KavachPurple,
-                                            todayDateBorderColor = KavachPurple
+  Dialog(onDismissRequest = onDismiss) {
+    Column(
+            modifier =
+                    Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(
+                                    Brush.verticalGradient(
+                                            colors = listOf(Color(0xFF1a1a2e), Color(0xFF16213e))
                                     )
-                    ) {
-                      DatePicker(
-                              state = datePickerState,
-                              colors =
-                                      DatePickerDefaults.colors(
-                                              titleContentColor = Color.White,
-                                              headlineContentColor = Color.White,
-                                              weekdayContentColor = Color.White.copy(alpha = 0.7f),
-                                              subheadContentColor = Color.White,
-                                              navigationContentColor = Color.White,
-                                              yearContentColor = Color.White,
-                                              currentYearContentColor = Color.White,
-                                              selectedYearContentColor = Color.White,
-                                              selectedDayContainerColor = KavachPurple,
-                                              selectedDayContentColor = Color.White,
-                                              dayContentColor = Color.White,
-                                              todayContentColor = KavachPurple,
-                                              todayDateBorderColor = KavachPurple
-                                      )
-                      )
-                    }
-                  }
-                }
+                            )
+                            .border(
+                                    BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+                                    RoundedCornerShape(24.dp)
+                            )
+                            .padding(24.dp)
+                            .verticalScroll(rememberScrollState())
+    ) {
+      Text(
+              text = if (isExtending) "Extend Lock Time" else "Activate Kavach",
+              fontSize = 20.sp,
+              fontWeight = FontWeight.Bold,
+              color = Color.White,
+              modifier = Modifier.align(Alignment.CenterHorizontally)
+      )
+
+      Spacer(modifier = Modifier.height(24.dp))
+
+      TabRow(
+              selectedTabIndex = selectedTab,
+              containerColor = Color.Transparent,
+              contentColor = Color.White,
+              divider = { HorizontalDivider(color = Color.White.copy(alpha = 0.1f)) },
+              indicator = { tabPositions ->
+                TabRowDefaults.SecondaryIndicator(
+                        Modifier.tabIndicatorOffset(tabPositions[selectedTab]),
+                        color = KavachPurple
+                )
               }
+      ) {
+        tabs.forEachIndexed { index, title ->
+          Tab(
+                  selected = selectedTab == index,
+                  onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    selectedTab = index
+                  },
+                  text = {
+                    Text(
+                            title,
+                            fontWeight =
+                                    if (selectedTab == index) FontWeight.Bold else FontWeight.Normal
+                    )
+                  },
+                  selectedContentColor = Color.White,
+                  unselectedContentColor = Color.White.copy(alpha = 0.5f)
+          )
+        }
+      }
+
+      Spacer(modifier = Modifier.height(32.dp))
+
+      if (selectedTab == 0) {
+        // Duration Slider
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+          val index = sliderPosition.roundToInt().coerceIn(0, durationOptions.lastIndex)
+          val (label, duration) = durationOptions[index]
+
+          Text(
+                  text = label,
+                  color = KavachPurple,
+                  fontSize = 36.sp,
+                  fontWeight = FontWeight.Bold,
+                  letterSpacing = 1.sp
+          )
+          Spacer(modifier = Modifier.height(8.dp))
+          Text(
+                  text = "Settings locked for this duration",
+                  color = Color.White.copy(alpha = 0.5f),
+                  fontSize = 13.sp
+          )
+
+          Spacer(modifier = Modifier.height(32.dp))
+
+          KavachSlider(
+                  value = sliderPosition,
+                  onValueChange = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    sliderPosition = it
+                  },
+                  valueRange = 0f..durationOptions.lastIndex.toFloat(),
+                  steps = durationOptions.size - 2
+          )
+
+          Spacer(modifier = Modifier.height(32.dp))
+
+          Button(
+                  onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onDurationSelected(duration)
+                  },
+                  colors =
+                          ButtonDefaults.buttonColors(
+                                  containerColor = KavachPurple,
+                                  contentColor = Color.White
+                          ),
+                  modifier = Modifier.fillMaxWidth().height(56.dp),
+                  shape = RoundedCornerShape(16.dp),
+                  elevation =
+                          ButtonDefaults.buttonElevation(
+                                  defaultElevation = 8.dp,
+                                  pressedElevation = 2.dp
+                          )
+          ) { Text("Confirm Lock", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+        }
+      } else {
+        // Date Picker Tab
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+          var showModalDatePicker by remember { mutableStateOf(false) }
+          val selectedDateMillis = datePickerState.selectedDateMillis
+
+          Spacer(modifier = Modifier.height(8.dp))
+
+          // Selected Date Display
+          if (selectedDateMillis != null) {
+            val localDate =
+                    Instant.ofEpochMilli(selectedDateMillis)
+                            .atZone(ZoneId.systemDefault())
+                            .toLocalDate()
+            val formatter = DateTimeFormatter.ofPattern("EEE, MMM dd, yyyy")
+
+            Text(
+                    text = localDate.format(formatter),
+                    color = KavachPurple,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center
+            )
+          } else {
+            Text(
+                    text = "No Date Selected",
+                    color = Color.White.copy(alpha = 0.5f),
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold
+            )
+          }
+
+          Spacer(modifier = Modifier.height(32.dp))
+
+          // Choose Date Button
+          OutlinedButton(
+                  onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    showModalDatePicker = true
+                  },
+                  modifier = Modifier.fillMaxWidth().height(50.dp),
+                  shape = RoundedCornerShape(12.dp),
+                  colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                  border = BorderStroke(1.dp, KavachPurple.copy(alpha = 0.5f))
+          ) {
+            Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = KavachPurple)
+            Spacer(modifier = Modifier.width(12.dp))
+            Text("Choose Date", fontSize = 16.sp)
+          }
+
+          Spacer(modifier = Modifier.height(24.dp))
+
+          // Confirm Button
+          Button(
+                  onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    val selected = datePickerState.selectedDateMillis ?: return@Button
+                    val now = System.currentTimeMillis()
+
+                    val duration =
+                            if (isExtending && currentLockEndTime > now) {
+                              selected - currentLockEndTime
+                            } else {
+                              selected - now
+                            }
+
+                    if (duration > 0) {
+                      onDurationSelected(duration)
+                    }
+                  },
+                  enabled = (datePickerState.selectedDateMillis ?: 0L) > System.currentTimeMillis(),
+                  colors =
+                          ButtonDefaults.buttonColors(
+                                  containerColor = KavachPurple,
+                                  disabledContainerColor = KavachPurple.copy(alpha = 0.3f),
+                                  contentColor = Color.White,
+                                  disabledContentColor = Color.White.copy(alpha = 0.5f)
+                          ),
+                  modifier = Modifier.fillMaxWidth().height(56.dp),
+                  shape = RoundedCornerShape(16.dp),
+                  elevation =
+                          ButtonDefaults.buttonElevation(
+                                  defaultElevation = 8.dp,
+                                  pressedElevation = 2.dp
+                          )
+          ) { Text("Confirm Date", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+
+          // Modal DatePickerDialog
+          if (showModalDatePicker) {
+            DatePickerDialog(
+                    onDismissRequest = { showModalDatePicker = false },
+                    confirmButton = {
+                      TextButton(onClick = { showModalDatePicker = false }) {
+                        Text("OK", color = KavachPurple)
+                      }
+                    },
+                    dismissButton = {
+                      TextButton(onClick = { showModalDatePicker = false }) {
+                        Text("Cancel", color = Color.White)
+                      }
+                    },
+                    colors =
+                            DatePickerDefaults.colors(
+                                    containerColor = KavachBlueDark,
+                                    titleContentColor = Color.White,
+                                    headlineContentColor = Color.White,
+                                    weekdayContentColor = Color.White.copy(alpha = 0.7f),
+                                    subheadContentColor = Color.White,
+                                    navigationContentColor = Color.White,
+                                    yearContentColor = Color.White,
+                                    currentYearContentColor = Color.White,
+                                    selectedYearContentColor = Color.White,
+                                    selectedDayContainerColor = KavachPurple,
+                                    selectedDayContentColor = Color.White,
+                                    dayContentColor = Color.White,
+                                    todayContentColor = KavachPurple,
+                                    todayDateBorderColor = KavachPurple
+                            )
+            ) {
+              DatePicker(
+                      state = datePickerState,
+                      colors =
+                              DatePickerDefaults.colors(
+                                      titleContentColor = Color.White,
+                                      headlineContentColor = Color.White,
+                                      weekdayContentColor = Color.White.copy(alpha = 0.7f),
+                                      subheadContentColor = Color.White,
+                                      navigationContentColor = Color.White,
+                                      yearContentColor = Color.White,
+                                      currentYearContentColor = Color.White,
+                                      selectedYearContentColor = Color.White,
+                                      selectedDayContainerColor = KavachPurple,
+                                      selectedDayContentColor = Color.White,
+                                      dayContentColor = Color.White,
+                                      todayContentColor = KavachPurple,
+                                      todayDateBorderColor = KavachPurple
+                              )
+              )
             }
-          },
-          confirmButton = {}
-  )
+          }
+        }
+      }
+    }
+  }
 }

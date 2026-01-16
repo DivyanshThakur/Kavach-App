@@ -22,6 +22,8 @@ import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -31,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.drawable.toBitmap
+import com.example.kavach.ui.theme.KavachPurple
 import com.example.kavach.util.KavachPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -43,7 +46,6 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
   val context = LocalContext.current
 
   // State
-  var selectedTab by remember { mutableIntStateOf(0) } // 0: Installed, 1: Blocked
   var searchQuery by remember { mutableStateOf("") }
   var installedApps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
   var isLoading by remember { mutableStateOf(true) }
@@ -73,10 +75,6 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
                         val isUpdatedSystem =
                                 (appInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0
 
-                        // Show if: (Not Self) AND (Has Launch Intent) AND ((Not System) OR (Is
-                        // Updated System))
-                        // Note: Launch Intent check implies user-facing
-
                         if (!isSelf &&
                                         pm.getLaunchIntentForPackage(packageInfo.packageName) !=
                                                 null &&
@@ -105,22 +103,12 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
           remember(installedApps, searchQuery, blockedPackageNames) {
             installedApps.filter { app ->
               (searchQuery.isEmpty() || app.name.contains(searchQuery, ignoreCase = true)) &&
-                      !blockedPackageNames.contains(
-                              app.packageName
-                      ) // Hide already blocked apps from "Installed" list
+                      !blockedPackageNames.contains(app.packageName)
             }
           }
 
   val blockedAppsList =
           remember(installedApps, blockedPackageNames, searchQuery) {
-            // We want to show even apps that might not be in installed List (uninstalled?)
-            // But for display we need icon/name. If uninstalled we might stick to packageName or
-            // just filter them out.
-            // For now let's map from blockedPackageNames finding in installedApps.
-            // If an app is blocked but uninstalled, we might not be able to show it nicely without
-            // a dummy icon.
-            // Let's try to include them.
-
             blockedPackageNames
                     .mapNotNull { pkg -> installedApps.find { it.packageName == pkg } }
                     .filter { app ->
@@ -132,7 +120,16 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
           onDismissRequest = onDismiss,
           properties = DialogProperties(usePlatformDefaultWidth = false) // Full Screen
   ) {
-    Column(modifier = Modifier.fillMaxSize().background(Color(0xFF16213e)).padding(16.dp)) {
+    Column(
+            modifier =
+                    Modifier.fillMaxSize()
+                            .background(
+                                    Brush.verticalGradient(
+                                            colors = listOf(Color(0xFF1a1a2e), Color(0xFF16213e))
+                                    )
+                            )
+                            .padding(16.dp)
+    ) {
       // Header
       Row(
               modifier = Modifier.fillMaxWidth(),
@@ -142,15 +139,20 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
         Text(
                 text = "Manage Blocked Apps",
                 color = Color.White,
-                fontSize = 20.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold
         )
         IconButton(onClick = onDismiss) {
-          Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+          Icon(
+                  Icons.Default.Close,
+                  contentDescription = "Close",
+                  tint = Color.White,
+                  modifier = Modifier.size(28.dp)
+          )
         }
       }
 
-      Spacer(modifier = Modifier.height(16.dp))
+      Spacer(modifier = Modifier.height(20.dp))
 
       // Pager State
       val pagerState = androidx.compose.foundation.pager.rememberPagerState(pageCount = { 2 })
@@ -164,40 +166,64 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
               indicator = { tabPositions ->
                 TabRowDefaults.SecondaryIndicator(
                         Modifier.tabIndicatorOffset(tabPositions[pagerState.currentPage]),
-                        color = Color(0xFF8e2de2)
+                        color = KavachPurple,
+                        height = 3.dp
                 )
-              }
+              },
+              divider = { HorizontalDivider(color = Color.White.copy(alpha = 0.1f)) }
       ) {
         Tab(
                 selected = pagerState.currentPage == 0,
                 onClick = { scope.launch { pagerState.animateScrollToPage(0) } },
-                text = { Text("Installed Apps") }
+                text = {
+                  Text(
+                          "Installed Apps",
+                          fontWeight =
+                                  if (pagerState.currentPage == 0) FontWeight.Bold
+                                  else FontWeight.Medium
+                  )
+                },
+                selectedContentColor = Color.White,
+                unselectedContentColor = Color.White.copy(alpha = 0.5f)
         )
         Tab(
                 selected = pagerState.currentPage == 1,
                 onClick = { scope.launch { pagerState.animateScrollToPage(1) } },
-                text = { Text("Blocked Apps (${blockedPackageNames.size})") }
+                text = {
+                  Text(
+                          "Blocked Apps (${blockedPackageNames.size})",
+                          fontWeight =
+                                  if (pagerState.currentPage == 1) FontWeight.Bold
+                                  else FontWeight.Medium
+                  )
+                },
+                selectedContentColor = Color.White,
+                unselectedContentColor = Color.White.copy(alpha = 0.5f)
         )
       }
 
-      Spacer(modifier = Modifier.height(16.dp))
+      Spacer(modifier = Modifier.height(20.dp))
 
       // Search Bar
       OutlinedTextField(
               value = searchQuery,
               onValueChange = { searchQuery = it },
               modifier = Modifier.fillMaxWidth(),
-              placeholder = { Text("Search apps...", color = Color.Gray) },
-              leadingIcon = { Icon(Icons.Default.Search, null, tint = Color.Gray) },
+              placeholder = { Text("Search apps...", color = Color.White.copy(alpha = 0.5f)) },
+              leadingIcon = {
+                Icon(Icons.Default.Search, null, tint = Color.White.copy(alpha = 0.5f))
+              },
               colors =
                       OutlinedTextFieldDefaults.colors(
                               focusedTextColor = Color.White,
                               unfocusedTextColor = Color.White,
-                              focusedBorderColor = Color(0xFF8e2de2),
-                              unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
-                              cursorColor = Color(0xFF8e2de2)
+                              focusedBorderColor = KavachPurple,
+                              unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
+                              cursorColor = KavachPurple,
+                              focusedContainerColor = Color.White.copy(alpha = 0.05f),
+                              unfocusedContainerColor = Color.White.copy(alpha = 0.05f)
                       ),
-              shape = RoundedCornerShape(12.dp),
+              shape = RoundedCornerShape(16.dp),
               singleLine = true
       )
 
@@ -206,7 +232,7 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
       // Content with HorizontalPager
       if (isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-          CircularProgressIndicator(color = Color(0xFF8e2de2))
+          CircularProgressIndicator(color = KavachPurple)
         }
       } else {
         androidx.compose.foundation.pager.HorizontalPager(
@@ -219,7 +245,8 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
               // Installed Apps Tab
               LazyColumn(
                       modifier = Modifier.fillMaxSize(),
-                      verticalArrangement = Arrangement.spacedBy(8.dp)
+                      verticalArrangement = Arrangement.spacedBy(10.dp),
+                      contentPadding = PaddingValues(bottom = 16.dp)
               ) {
                 items(filteredInstalledApps) { app ->
                   AppItem(
@@ -243,7 +270,8 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
               // Blocked Apps Tab
               LazyColumn(
                       modifier = Modifier.fillMaxSize(),
-                      verticalArrangement = Arrangement.spacedBy(8.dp)
+                      verticalArrangement = Arrangement.spacedBy(10.dp),
+                      contentPadding = PaddingValues(bottom = 16.dp)
               ) {
                 items(blockedAppsList) { app ->
                   val canRemove = !isBlockingEnabled
@@ -281,7 +309,21 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
                     Box(
                             modifier = Modifier.fillParentMaxSize(),
                             contentAlignment = Alignment.Center
-                    ) { Text("No blocked apps found", color = Color.Gray) }
+                    ) {
+                      Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                                "No Apps Blocked",
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                                "Add apps from the Installed Apps tab",
+                                color = Color.White.copy(alpha = 0.5f)
+                        )
+                      }
+                    }
                   }
                 }
               }
@@ -298,18 +340,25 @@ fun AppItem(app: AppInfo, actionIcon: @Composable () -> Unit, onAction: () -> Un
   Row(
           modifier =
                   Modifier.fillMaxWidth()
-                          .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
+                          .clip(RoundedCornerShape(16.dp))
+                          .background(Color.White.copy(alpha = 0.08f))
                           .clickable(onClick = onAction)
-                          .padding(12.dp),
+                          .padding(16.dp),
           verticalAlignment = Alignment.CenterVertically
   ) {
     Image(
             bitmap = app.icon.toBitmap().asImageBitmap(),
             contentDescription = null,
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(48.dp)
     )
     Spacer(modifier = Modifier.width(16.dp))
-    Text(text = app.name, color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
+    Text(
+            text = app.name,
+            color = Color.White,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f)
+    )
     IconButton(onClick = onAction) { actionIcon() }
   }
 }

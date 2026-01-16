@@ -1,9 +1,13 @@
 package com.example.kavach.ui.screens
 
 import android.content.res.Configuration
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -12,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -23,15 +28,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.example.kavach.ui.components.BigPowerButton
 import com.example.kavach.ui.components.FlipClockTimer
 import com.example.kavach.ui.components.LockDurationDialog
 import com.example.kavach.ui.theme.KavachBlueDark
 import com.example.kavach.ui.theme.KavachBlueMedium
 import com.example.kavach.ui.theme.KavachGreen
+import com.example.kavach.ui.theme.KavachPurple
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.PermissionUtils
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 
 @Composable
@@ -122,36 +128,48 @@ fun HomeScreen() {
                                         verticalArrangement = Arrangement.Center,
                                         modifier = Modifier.weight(1f)
                                 ) {
-                                        if (!isLocked) {
-                                                Text(
-                                                        text = "Kavach is Ready",
-                                                        color = Color.White.copy(alpha = 0.6f),
-                                                        fontSize = 16.sp,
-                                                        fontWeight = FontWeight.Medium
-                                                )
-                                                Spacer(modifier = Modifier.height(16.dp))
-                                        }
-
                                         if (isLocked) {
-                                                Text(
-                                                        text = "Kavach Activated",
-                                                        color = KavachGreen,
-                                                        fontSize = 18.sp,
-                                                        fontWeight = FontWeight.SemiBold
-                                                )
-                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Surface(
+                                                        color = KavachGreen.copy(alpha = 0.2f),
+                                                        shape = MaterialTheme.shapes.medium,
+                                                        modifier = Modifier.padding(bottom = 16.dp)
+                                                ) {
+                                                        Row(
+                                                                verticalAlignment =
+                                                                        Alignment.CenterVertically,
+                                                                modifier =
+                                                                        Modifier.padding(
+                                                                                horizontal = 12.dp,
+                                                                                vertical = 6.dp
+                                                                        )
+                                                        ) {
+                                                                Icon(
+                                                                        Icons.Default.Lock,
+                                                                        contentDescription = null,
+                                                                        tint = KavachGreen,
+                                                                        modifier =
+                                                                                Modifier.size(16.dp)
+                                                                )
+                                                                Spacer(
+                                                                        modifier =
+                                                                                Modifier.width(8.dp)
+                                                                )
+                                                                Text(
+                                                                        text = "System Secured",
+                                                                        color = KavachGreen,
+                                                                        fontSize = 14.sp,
+                                                                        fontWeight =
+                                                                                FontWeight.SemiBold
+                                                                )
+                                                        }
+                                                }
+
                                                 Text(
                                                         text =
-                                                                "Settings are locked until timer ends",
+                                                                "Strict Mode Active • Settings Locked",
                                                         color = Color.White.copy(alpha = 0.5f),
                                                         fontSize = 14.sp,
                                                         textAlign = TextAlign.Center
-                                                )
-                                        } else {
-                                                Text(
-                                                        text = "Tap to Activate Kavach",
-                                                        color = Color.White.copy(alpha = 0.5f),
-                                                        fontSize = 14.sp
                                                 )
                                         }
                                 }
@@ -188,11 +206,7 @@ fun HomeScreen() {
 
                                                 BigPowerButton(
                                                         isLocked = isLocked,
-                                                        streakStartTime =
-                                                                streakStartTime, // Keep passing for
-                                                        // now if needed or
-                                                        // remove from
-                                                        // signature later
+                                                        streakStartTime = streakStartTime,
                                                         currentTime = currentTime,
                                                         onClick = onButtonClick
                                                 )
@@ -207,13 +221,54 @@ fun HomeScreen() {
                         ) {
                                 Spacer(modifier = Modifier.height(32.dp))
 
-                                if (!isLocked) {
-                                        Text(
-                                                text = "Kavach is Ready",
-                                                color = Color.White.copy(alpha = 0.6f),
-                                                fontSize = 16.sp,
-                                                fontWeight = FontWeight.Medium
-                                        )
+                                // Status Chip Placement
+                                if (isLocked) {
+                                        Surface(
+                                                color = KavachGreen.copy(alpha = 0.2f),
+                                                shape = MaterialTheme.shapes.extraLarge,
+                                        ) {
+                                                Row(
+                                                        verticalAlignment =
+                                                                Alignment.CenterVertically,
+                                                        modifier =
+                                                                Modifier.padding(
+                                                                        horizontal = 16.dp,
+                                                                        vertical = 8.dp
+                                                                )
+                                                ) {
+                                                        Icon(
+                                                                Icons.Default.Lock,
+                                                                contentDescription = null,
+                                                                tint = KavachGreen,
+                                                                modifier = Modifier.size(16.dp)
+                                                        )
+                                                        Spacer(modifier = Modifier.width(8.dp))
+                                                        Text(
+                                                                text = "System Secured",
+                                                                color = KavachGreen,
+                                                                fontSize = 14.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                letterSpacing = 1.sp
+                                                        )
+                                                }
+                                        }
+                                } else {
+                                        Surface(
+                                                color = Color.White.copy(alpha = 0.05f),
+                                                shape = MaterialTheme.shapes.extraLarge,
+                                        ) {
+                                                Text(
+                                                        text = "Kavach Ready",
+                                                        color = Color.White.copy(alpha = 0.4f),
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        modifier =
+                                                                Modifier.padding(
+                                                                        horizontal = 16.dp,
+                                                                        vertical = 8.dp
+                                                                )
+                                                )
+                                        }
                                 }
 
                                 Spacer(modifier = Modifier.weight(1f))
@@ -245,20 +300,7 @@ fun HomeScreen() {
 
                                 if (isLocked) {
                                         Text(
-                                                text = "Kavach Activated",
-                                                color = KavachGreen,
-                                                fontSize = 18.sp,
-                                                fontWeight = FontWeight.SemiBold
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                                text = "Settings are locked until timer ends",
-                                                color = Color.White.copy(alpha = 0.5f),
-                                                fontSize = 14.sp
-                                        )
-                                } else {
-                                        Text(
-                                                text = "Tap to Activate Kavach",
+                                                text = "Strict Mode Active • Settings Locked",
                                                 color = Color.White.copy(alpha = 0.5f),
                                                 fontSize = 14.sp
                                         )
@@ -318,71 +360,89 @@ fun LockStatusOverlay(
 ) {
         // Only show countdown if time is valid
         val timeLeft = (lockEndTime - currentTime).coerceAtLeast(0)
-        val days = TimeUnit.MILLISECONDS.toDays(timeLeft)
-        val hours = TimeUnit.MILLISECONDS.toHours(timeLeft) % 24
-        val minutes = TimeUnit.MILLISECONDS.toMinutes(timeLeft) % 60
-        val seconds = TimeUnit.MILLISECONDS.toSeconds(timeLeft) % 60
 
-        AlertDialog(
-                onDismissRequest = onDismiss,
-                containerColor = Color(0xFF16213e),
-                icon = {
-                        Icon(
-                                Icons.Default.Lock,
-                                contentDescription = null,
-                                tint = Color(0xFFef4444),
-                                modifier = Modifier.size(48.dp)
-                        )
-                },
-                title = {
-                        Text("Kavach Activated", color = Color.White, textAlign = TextAlign.Center)
-                },
-                text = {
-                        Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.fillMaxWidth()
+        Dialog(onDismissRequest = onDismiss) {
+                Column(
+                        modifier =
+                                Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(24.dp))
+                                        .background(
+                                                Brush.verticalGradient(
+                                                        colors =
+                                                                listOf(
+                                                                        Color(0xFF1a1a2e),
+                                                                        Color(0xFF16213e)
+                                                                )
+                                                )
+                                        )
+                                        .border(
+                                                BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+                                                RoundedCornerShape(24.dp)
+                                        )
+                                        .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                        // Icon
+                        Box(
+                                modifier =
+                                        Modifier.size(64.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(0xFFef4444).copy(alpha = 0.1f)),
+                                contentAlignment = Alignment.Center
                         ) {
-                                Text(
-                                        text = "You cannot change settings until the timer ends.",
-                                        color = Color.White.copy(alpha = 0.7f),
-                                        textAlign = TextAlign.Center,
-                                        fontSize = 14.sp
-                                )
-                                Spacer(modifier = Modifier.height(24.dp))
-                                // Countdown
-                                FlipClockTimer(
-                                        durationMillis = timeLeft,
-                                        modifier =
-                                                Modifier.wrapContentWidth(unbounded = true)
-                                                        .scale(
-                                                                0.8f
-                                                        ) // Scale it down a bit for the dialog
+                                Icon(
+                                        Icons.Default.Lock,
+                                        contentDescription = null,
+                                        tint = Color(0xFFef4444),
+                                        modifier = Modifier.size(32.dp)
                                 )
                         }
-                },
-                confirmButton = {
-                        Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                                TextButton(
-                                        onClick = onExtend,
-                                        colors =
-                                                ButtonDefaults.textButtonColors(
-                                                        contentColor = Color(0xFF8e2de2)
-                                                )
-                                ) { Text("Extend Time") }
+
+                        Spacer(modifier = Modifier.height(20.dp))
+
+                        Text(
+                                "Kavach Activated",
+                                color = Color.White,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                                text = "You cannot change settings until the timer ends.",
+                                color = Color.White.copy(alpha = 0.7f),
+                                textAlign = TextAlign.Center,
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(32.dp))
+
+                        // Countdown
+                        FlipClockTimer(durationMillis = timeLeft, modifier = Modifier.scale(0.9f))
+
+                        Spacer(modifier = Modifier.height(32.dp))
+
+                        // Actions
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                                KavachActionButton(text = "Extend Time", onClick = onExtend)
+
+                                Spacer(modifier = Modifier.height(12.dp))
 
                                 TextButton(
                                         onClick = onDismiss,
-                                        colors =
-                                                ButtonDefaults.textButtonColors(
-                                                        contentColor = Color.White
-                                                )
-                                ) { Text("Close") }
+                                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                                ) {
+                                        Text(
+                                                "Close",
+                                                color = Color.White.copy(alpha = 0.5f),
+                                                fontSize = 16.sp
+                                        )
+                                }
                         }
                 }
-        )
+        }
 }
 
 @Composable
@@ -396,51 +456,117 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
         // Strict Order: Device Admin & Battery Optimization -> Accessibility Service
         val arePrerequisitesMet = isDeviceAdminEnabled && isBatteryOptimizationDisabled
 
-        AlertDialog(
-                onDismissRequest = onDismiss,
-                containerColor = Color(0xFF16213e),
-                icon = { Icon(Icons.Default.Warning, null, tint = Color(0xFFf59e0b)) },
-                title = { Text("Permissions Required", color = Color.White) },
-                text = {
-                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                                Text(
-                                        "To use Kavach, please grant the following permissions:",
-                                        color = Color.White.copy(alpha = 0.8f)
+        Dialog(onDismissRequest = onDismiss) {
+                Column(
+                        modifier =
+                                Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(24.dp))
+                                        .background(
+                                                Brush.verticalGradient(
+                                                        colors =
+                                                                listOf(
+                                                                        Color(0xFF1a1a2e),
+                                                                        Color(0xFF16213e)
+                                                                )
+                                                )
+                                        )
+                                        .border(
+                                                BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+                                                RoundedCornerShape(24.dp)
+                                        )
+                                        .padding(24.dp)
+                                        .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                        // Icon
+                        Box(
+                                modifier =
+                                        Modifier.size(64.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(0xFFf59e0b).copy(alpha = 0.1f)),
+                                contentAlignment = Alignment.Center
+                        ) {
+                                Icon(
+                                        Icons.Default.Warning,
+                                        contentDescription = null,
+                                        tint = Color(0xFFf59e0b),
+                                        modifier = Modifier.size(32.dp)
                                 )
-                                Spacer(modifier = Modifier.height(8.dp))
+                        }
 
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Text(
+                                text = "Permissions Required",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                                text = "To use Kavach, please grant the following permissions:",
+                                color = Color.White.copy(alpha = 0.7f),
+                                textAlign = TextAlign.Center,
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        Column(
+                                modifier =
+                                        Modifier.fillMaxWidth()
+                                                .background(
+                                                        Color.White.copy(alpha = 0.05f),
+                                                        RoundedCornerShape(12.dp)
+                                                )
+                                                .padding(16.dp)
+                        ) {
                                 if (!arePrerequisitesMet) {
                                         // Step 1: Initial Setup
                                         if (!isDeviceAdminEnabled) {
-                                                Text(
-                                                        "• Device Admin (Prevent Uninstall)",
-                                                        color = Color(0xFFef4444)
+                                                PermissionItem(
+                                                        text = "Device Admin",
+                                                        subText = "Prevents uninstall attempts",
+                                                        isMissing = true
                                                 )
                                         }
+                                        if (!isDeviceAdminEnabled && !isBatteryOptimizationDisabled
+                                        ) {
+                                                Spacer(modifier = Modifier.height(12.dp))
+                                        }
                                         if (!isBatteryOptimizationDisabled) {
-                                                Text(
-                                                        "• Ignore Battery Optimization (Keep Running)",
-                                                        color = Color(0xFFef4444)
+                                                PermissionItem(
+                                                        text = "Ignore Battery Optimization",
+                                                        subText = "Keeps app running in background",
+                                                        isMissing = true
                                                 )
                                         }
                                 } else if (!isAccessibilityEnabled) {
                                         // Step 2: Final Activation
-                                        Text(
-                                                "• Accessibility Service (Detect Power Menu)",
-                                                color = Color(0xFFef4444)
+                                        PermissionItem(
+                                                text = "Accessibility Service",
+                                                subText =
+                                                        "Required to lock apps and detect power menu",
+                                                isMissing = true
                                         )
                                 }
                         }
-                },
-                confirmButton = {
+
+                        Spacer(modifier = Modifier.height(32.dp))
+
+                        // Actions
                         Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                                // Specific Buttons based on flow
                                 if (!arePrerequisitesMet) {
                                         if (!isDeviceAdminEnabled) {
-                                                Button(
+                                                KavachActionButton(
+                                                        text = "Enable Device Admin",
                                                         onClick = {
                                                                 val componentName =
                                                                         android.content
@@ -477,25 +603,14 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                                                                                 }
                                                                 context.startActivity(intent)
                                                                 onDismiss()
-                                                        },
-                                                        modifier =
-                                                                Modifier.fillMaxWidth()
-                                                                        .padding(bottom = 8.dp),
-                                                        colors =
-                                                                ButtonDefaults.buttonColors(
-                                                                        containerColor =
-                                                                                Color(0xFF8e2de2)
-                                                                )
-                                                ) {
-                                                        Text(
-                                                                "Enable Device Admin",
-                                                                color = Color.White
-                                                        )
-                                                }
+                                                        }
+                                                )
+                                                Spacer(modifier = Modifier.height(12.dp))
                                         }
 
                                         if (!isBatteryOptimizationDisabled) {
-                                                Button(
+                                                KavachActionButton(
+                                                        text = "Ignore Battery Optimization",
                                                         onClick = {
                                                                 val intent =
                                                                         android.content.Intent(
@@ -513,24 +628,13 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                                                                                 }
                                                                 context.startActivity(intent)
                                                                 onDismiss()
-                                                        },
-                                                        modifier =
-                                                                Modifier.fillMaxWidth()
-                                                                        .padding(bottom = 8.dp),
-                                                        colors =
-                                                                ButtonDefaults.buttonColors(
-                                                                        containerColor =
-                                                                                Color(0xFF8e2de2)
-                                                                )
-                                                ) {
-                                                        Text(
-                                                                "Ignore Battery Optimization",
-                                                                color = Color.White
-                                                        )
-                                                }
+                                                        }
+                                                )
+                                                Spacer(modifier = Modifier.height(12.dp))
                                         }
                                 } else if (!isAccessibilityEnabled) {
-                                        Button(
+                                        KavachActionButton(
+                                                text = "Enable Accessibility",
                                                 onClick = {
                                                         val intent =
                                                                 android.content.Intent(
@@ -539,22 +643,63 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                                                                 )
                                                         context.startActivity(intent)
                                                         onDismiss()
-                                                },
-                                                modifier =
-                                                        Modifier.fillMaxWidth()
-                                                                .padding(bottom = 8.dp),
-                                                colors =
-                                                        ButtonDefaults.buttonColors(
-                                                                containerColor = Color(0xFF8e2de2)
-                                                        )
-                                        ) { Text("Enable Accessibility", color = Color.White) }
+                                                }
+                                        )
+                                        Spacer(modifier = Modifier.height(12.dp))
                                 }
 
                                 TextButton(
                                         onClick = onDismiss,
-                                        modifier = Modifier.fillMaxWidth()
-                                ) { Text("Close", color = Color.White.copy(alpha = 0.6f)) }
+                                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                                ) {
+                                        Text(
+                                                "Close",
+                                                color = Color.White.copy(alpha = 0.5f),
+                                                fontSize = 16.sp
+                                        )
+                                }
                         }
                 }
-        )
+        }
+}
+
+@Composable
+fun PermissionItem(text: String, subText: String, isMissing: Boolean) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                        if (isMissing) Icons.Default.Warning else Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = if (isMissing) Color(0xFFef4444) else KavachGreen,
+                        modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                        Text(
+                                text,
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                        )
+                        Text(subText, color = Color.White.copy(alpha = 0.5f), fontSize = 12.sp)
+                }
+        }
+}
+
+@Composable
+fun KavachActionButton(text: String, onClick: () -> Unit) {
+        Button(
+                onClick = { onClick() },
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors =
+                        ButtonDefaults.buttonColors(
+                                containerColor = KavachPurple,
+                                contentColor = Color.White
+                        ),
+                elevation =
+                        ButtonDefaults.buttonElevation(
+                                defaultElevation = 8.dp,
+                                pressedElevation = 2.dp
+                        )
+        ) { Text(text, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
 }
