@@ -103,10 +103,8 @@ fun HomeScreen() {
                 ) {
                         Spacer(modifier = Modifier.height(32.dp))
 
-                        // Tracker
-                        if (isLocked) {
-                                StreakTracker(streakStartTime, currentTime)
-                        } else {
+                        // Tracker - REMOVED (Moved inside Button)
+                        if (!isLocked) {
                                 Text(
                                         text = "Kavach is Ready",
                                         color = Color.White.copy(alpha = 0.6f),
@@ -120,6 +118,8 @@ fun HomeScreen() {
                         // Big Circular Button
                         BigPowerButton(
                                 isLocked = isLocked,
+                                streakStartTime = streakStartTime,
+                                currentTime = currentTime,
                                 onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         if (isLocked) {
@@ -218,81 +218,12 @@ fun HomeScreen() {
 }
 
 @Composable
-fun StreakTracker(startTime: Long, currentTime: Long) {
-        val durationMs = currentTime - startTime
-        val days = TimeUnit.MILLISECONDS.toDays(durationMs)
-        val hours = TimeUnit.MILLISECONDS.toHours(durationMs) % 24
-        val minutes = TimeUnit.MILLISECONDS.toMinutes(durationMs) % 60
-        val seconds = TimeUnit.MILLISECONDS.toSeconds(durationMs) % 60
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                        text = "PROTECTED FOR",
-                        color = Color.White.copy(alpha = 0.5f),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
-                        if (days > 0) {
-                                Text(
-                                        text = "$days",
-                                        fontSize = 32.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                )
-                                Text(
-                                        text = "d ",
-                                        fontSize = 20.sp,
-                                        color = Color.White.copy(alpha = 0.7f),
-                                        modifier = Modifier.padding(bottom = 4.dp)
-                                )
-                        }
-                        Text(
-                                text = "$hours",
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                        )
-                        Text(
-                                text = "h ",
-                                fontSize = 20.sp,
-                                color = Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.padding(bottom = 4.dp)
-                        )
-
-                        Text(
-                                text = "$minutes",
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                        )
-                        Text(
-                                text = "m ",
-                                fontSize = 20.sp,
-                                color = Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.padding(bottom = 4.dp)
-                        )
-
-                        Text(
-                                text = "$seconds",
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                        )
-                        Text(
-                                text = "s",
-                                fontSize = 20.sp,
-                                color = Color.White.copy(alpha = 0.7f),
-                                modifier = Modifier.padding(bottom = 4.dp)
-                        )
-                }
-        }
-}
-
-@Composable
-fun BigPowerButton(isLocked: Boolean, onClick: () -> Unit) {
+fun BigPowerButton(
+        isLocked: Boolean,
+        onClick: () -> Unit,
+        streakStartTime: Long = 0L,
+        currentTime: Long = 0L
+) {
         Box(
                 contentAlignment = Alignment.Center,
                 modifier =
@@ -334,26 +265,103 @@ fun BigPowerButton(isLocked: Boolean, onClick: () -> Unit) {
                 )
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                                imageVector =
-                                        if (isLocked) Icons.Default.Lock
-                                        else Icons.Default.PowerSettingsNew,
-                                contentDescription = null,
-                                tint =
-                                        if (isLocked) Color(0xFF4ade80)
-                                        else Color.White.copy(alpha = 0.5f),
-                                modifier = Modifier.size(64.dp)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                                text = if (isLocked) "NON-STOP" else "START",
-                                color =
-                                        if (isLocked) Color.White
-                                        else Color.White.copy(alpha = 0.5f),
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 2.sp
-                        )
+                        if (isLocked) {
+                                // Timer Logic inside the button
+                                val durationMs = currentTime - streakStartTime
+                                val days = TimeUnit.MILLISECONDS.toDays(durationMs)
+                                val hours = TimeUnit.MILLISECONDS.toHours(durationMs) % 24
+                                val minutes = TimeUnit.MILLISECONDS.toMinutes(durationMs) % 60
+                                val seconds = TimeUnit.MILLISECONDS.toSeconds(durationMs) % 60
+
+                                Icon(
+                                        imageVector = Icons.Default.Lock,
+                                        contentDescription = null,
+                                        tint = Color(0xFF4ade80),
+                                        modifier = Modifier.size(32.dp)
+                                )
+
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                        text = "PROTECTED",
+                                        color = Color(0xFF4ade80),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 2.sp
+                                )
+
+                                Spacer(modifier = Modifier.height(4.dp))
+
+                                Row(verticalAlignment = Alignment.Bottom) {
+                                        if (days > 0) {
+                                                Text(
+                                                        text = "$days",
+                                                        fontSize = 24.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color.White
+                                                )
+                                                Text(
+                                                        text = "d ",
+                                                        fontSize = 14.sp,
+                                                        color = Color.White.copy(alpha = 0.7f),
+                                                        modifier = Modifier.padding(bottom = 3.dp)
+                                                )
+                                        }
+                                        Text(
+                                                text = "$hours",
+                                                fontSize = 24.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White
+                                        )
+                                        Text(
+                                                text = "h ",
+                                                fontSize = 14.sp,
+                                                color = Color.White.copy(alpha = 0.7f),
+                                                modifier = Modifier.padding(bottom = 3.dp)
+                                        )
+
+                                        Text(
+                                                text = "$minutes",
+                                                fontSize = 24.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White
+                                        )
+                                        Text(
+                                                text = "m ",
+                                                fontSize = 14.sp,
+                                                color = Color.White.copy(alpha = 0.7f),
+                                                modifier = Modifier.padding(bottom = 3.dp)
+                                        )
+
+                                        Text(
+                                                text = "$seconds",
+                                                fontSize = 24.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White
+                                        )
+                                        Text(
+                                                text = "s",
+                                                fontSize = 14.sp,
+                                                color = Color.White.copy(alpha = 0.7f),
+                                                modifier = Modifier.padding(bottom = 3.dp)
+                                        )
+                                }
+                        } else {
+                                Icon(
+                                        imageVector = Icons.Default.PowerSettingsNew,
+                                        contentDescription = null,
+                                        tint = Color.White.copy(alpha = 0.5f),
+                                        modifier = Modifier.size(64.dp)
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(
+                                        text = "START",
+                                        color = Color.White.copy(alpha = 0.5f),
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 2.sp
+                                )
+                        }
                 }
         }
 }

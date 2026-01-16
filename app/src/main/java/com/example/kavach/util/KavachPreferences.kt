@@ -62,4 +62,33 @@ object KavachPreferences {
   fun isLocked(context: Context): Boolean {
     return System.currentTimeMillis() < getLockEndTime(context)
   }
+
+  // App Specific Blocking Preferences
+  private const val KEY_BLOCK_SHORTS = "block_shorts"
+  private const val KEY_BLOCK_REELS = "block_reels"
+  private const val KEY_BLOCK_INSTA_SEARCH = "block_insta_search"
+
+  fun isShortsBlockEnabled(context: Context): Boolean {
+    return getPrefs(context).getBoolean(KEY_BLOCK_SHORTS, false)
+  }
+
+  fun setShortsBlockEnabled(context: Context, enabled: Boolean) {
+    getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCK_SHORTS, enabled) }
+  }
+
+  fun isReelsBlockEnabled(context: Context): Boolean {
+    return getPrefs(context).getBoolean(KEY_BLOCK_REELS, false)
+  }
+
+  fun setReelsBlockEnabled(context: Context, enabled: Boolean) {
+    getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCK_REELS, enabled) }
+  }
+
+  fun isInstaSearchBlockEnabled(context: Context): Boolean {
+    return getPrefs(context).getBoolean(KEY_BLOCK_INSTA_SEARCH, false)
+  }
+
+  fun setInstaSearchBlockEnabled(context: Context, enabled: Boolean) {
+    getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCK_INSTA_SEARCH, enabled) }
+  }
 }

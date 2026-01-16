@@ -49,6 +49,15 @@ fun SettingsScreen() {
         var isDevOptionsBlockEnabled by remember {
                 mutableStateOf(KavachPreferences.isDeveloperOptionsBlockEnabled(context))
         }
+        var isShortsBlockEnabled by remember {
+                mutableStateOf(KavachPreferences.isShortsBlockEnabled(context))
+        }
+        var isReelsBlockEnabled by remember {
+                mutableStateOf(KavachPreferences.isReelsBlockEnabled(context))
+        }
+        var isInstaSearchBlockEnabled by remember {
+                mutableStateOf(KavachPreferences.isInstaSearchBlockEnabled(context))
+        }
 
         // Permission Checkers
         val isAccessibilityEnabled =
@@ -267,6 +276,154 @@ fun SettingsScreen() {
                                                                 Color.DarkGray.copy(alpha = 0.5f)
                                                 )
                                 )
+                        }
+                }
+
+                // App Specific Blocking Card
+                Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors =
+                                CardDefaults.cardColors(
+                                        containerColor = Color.White.copy(alpha = 0.08f)
+                                ),
+                        shape = RoundedCornerShape(16.dp)
+                ) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+                                Text(
+                                        text = "Social Media Blocking",
+                                        fontSize = 18.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White,
+                                        modifier = Modifier.padding(bottom = 12.dp)
+                                )
+
+                                // YouTube Shorts
+                                Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                        Text(
+                                                text = "Block YouTube Shorts",
+                                                fontSize = 16.sp,
+                                                color = Color.White.copy(alpha = 0.9f)
+                                        )
+                                        Switch(
+                                                checked = isShortsBlockEnabled,
+                                                enabled = true,
+                                                onCheckedChange = { enabled ->
+                                                        haptic.performHapticFeedback(
+                                                                HapticFeedbackType.LongPress
+                                                        )
+                                                        isShortsBlockEnabled = enabled
+                                                        KavachPreferences.setShortsBlockEnabled(
+                                                                context,
+                                                                enabled
+                                                        )
+                                                },
+                                                colors =
+                                                        SwitchDefaults.colors(
+                                                                checkedThumbColor = Color.White,
+                                                                checkedTrackColor =
+                                                                        Color(0xFF8e2de2),
+                                                                uncheckedThumbColor =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.7f
+                                                                        ),
+                                                                uncheckedTrackColor =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.2f
+                                                                        )
+                                                        )
+                                        )
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                // Instagram Reels
+                                Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                        Text(
+                                                text = "Block Instagram Reels",
+                                                fontSize = 16.sp,
+                                                color = Color.White.copy(alpha = 0.9f)
+                                        )
+                                        Switch(
+                                                checked = isReelsBlockEnabled,
+                                                enabled = true,
+                                                onCheckedChange = { enabled ->
+                                                        haptic.performHapticFeedback(
+                                                                HapticFeedbackType.LongPress
+                                                        )
+                                                        isReelsBlockEnabled = enabled
+                                                        KavachPreferences.setReelsBlockEnabled(
+                                                                context,
+                                                                enabled
+                                                        )
+                                                },
+                                                colors =
+                                                        SwitchDefaults.colors(
+                                                                checkedThumbColor = Color.White,
+                                                                checkedTrackColor =
+                                                                        Color(0xFF8e2de2),
+                                                                uncheckedThumbColor =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.7f
+                                                                        ),
+                                                                uncheckedTrackColor =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.2f
+                                                                        )
+                                                        )
+                                        )
+                                }
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                // Instagram Search
+                                Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                        Text(
+                                                text = "Block Instagram Search",
+                                                fontSize = 16.sp,
+                                                color = Color.White.copy(alpha = 0.9f)
+                                        )
+                                        Switch(
+                                                checked = isInstaSearchBlockEnabled,
+                                                enabled = true,
+                                                onCheckedChange = { enabled ->
+                                                        haptic.performHapticFeedback(
+                                                                HapticFeedbackType.LongPress
+                                                        )
+                                                        isInstaSearchBlockEnabled = enabled
+                                                        KavachPreferences
+                                                                .setInstaSearchBlockEnabled(
+                                                                        context,
+                                                                        enabled
+                                                                )
+                                                },
+                                                colors =
+                                                        SwitchDefaults.colors(
+                                                                checkedThumbColor = Color.White,
+                                                                checkedTrackColor =
+                                                                        Color(0xFF8e2de2),
+                                                                uncheckedThumbColor =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.7f
+                                                                        ),
+                                                                uncheckedTrackColor =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.2f
+                                                                        )
+                                                        )
+                                        )
+                                }
                         }
                 }
 
