@@ -175,7 +175,10 @@ fun SettingsScreen() {
                                 }
                                 Switch(
                                         checked = isBlockingEnabled,
-                                        enabled = !isLocked, // Disable switch if locked
+                                        enabled =
+                                                !isLocked ||
+                                                        !isBlockingEnabled, // Allow enabling if
+                                        // disabled
                                         onCheckedChange = { enabled ->
                                                 haptic.performHapticFeedback(
                                                         HapticFeedbackType.LongPress
@@ -250,7 +253,10 @@ fun SettingsScreen() {
                                 }
                                 Switch(
                                         checked = isDevOptionsBlockEnabled,
-                                        enabled = !isLocked, // Disable switch if locked
+                                        enabled =
+                                                !isLocked ||
+                                                        !isDevOptionsBlockEnabled, // Allow enabling
+                                        // if disabled
                                         onCheckedChange = { enabled ->
                                                 haptic.performHapticFeedback(
                                                         HapticFeedbackType.LongPress
@@ -310,7 +316,7 @@ fun SettingsScreen() {
                                         )
                                         Switch(
                                                 checked = isShortsBlockEnabled,
-                                                enabled = !isLocked,
+                                                enabled = !isLocked || !isShortsBlockEnabled,
                                                 onCheckedChange = { enabled ->
                                                         haptic.performHapticFeedback(
                                                                 HapticFeedbackType.LongPress
@@ -363,7 +369,7 @@ fun SettingsScreen() {
                                         )
                                         Switch(
                                                 checked = isReelsBlockEnabled,
-                                                enabled = !isLocked,
+                                                enabled = !isLocked || !isReelsBlockEnabled,
                                                 onCheckedChange = { enabled ->
                                                         haptic.performHapticFeedback(
                                                                 HapticFeedbackType.LongPress
@@ -416,7 +422,7 @@ fun SettingsScreen() {
                                         )
                                         Switch(
                                                 checked = isInstaSearchBlockEnabled,
-                                                enabled = !isLocked,
+                                                enabled = !isLocked || !isInstaSearchBlockEnabled,
                                                 onCheckedChange = { enabled ->
                                                         haptic.performHapticFeedback(
                                                                 HapticFeedbackType.LongPress
