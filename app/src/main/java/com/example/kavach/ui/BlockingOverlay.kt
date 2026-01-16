@@ -9,6 +9,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -26,35 +28,52 @@ fun BlockingScreen(
         delayMs: Long,
         onClose: () -> Unit,
         message: String = "Don't leave your\nsafe zone",
-        subMessage: String = "Power actions are blocked by Kavach"
+        subMessage: String = "Power actions are blocked by Kavach",
+        isDismissible: Boolean = true
 ) {
-        var timeLeft by remember { mutableLongStateOf(delayMs / 1000) }
-        var isCloseButtonVisible by remember { mutableStateOf(false) }
+        var timeLeft by
+                remember(delayMs, isDismissible) {
+                        mutableLongStateOf(if (isDismissible) delayMs / 1000 else 0)
+                }
+        var isCloseButtonVisible by remember(isDismissible) { mutableStateOf(false) }
 
         // ... (Animation states unchanged)
         val pulseScale = remember { Animatable(1f) }
         val pulseAlpha = remember { Animatable(0.5f) }
 
-        LaunchedEffect(Unit) {
-                while (timeLeft > 0) {
-                        delay(1000)
-                        timeLeft--
+        LaunchedEffect(isDismissible, delayMs) {
+                if (isDismissible) {
+                        timeLeft = delayMs / 1000
+                        while (timeLeft > 0) {
+                                delay(1000)
+                                timeLeft--
+                        }
+                        isCloseButtonVisible = true
+                } else {
+                        // Strict Mode: No timer, Close button never appears
+                        isCloseButtonVisible = false
                 }
-                isCloseButtonVisible = true
+        }
 
-                // Single Ripple Animation: Expand and fade out
-                launch {
-                        pulseScale.animateTo(
-                                targetValue = 1.6f,
-                                animationSpec =
-                                        tween(durationMillis = 1000, easing = FastOutSlowInEasing)
-                        )
-                }
-                launch {
-                        pulseAlpha.animateTo(
-                                targetValue = 0f,
-                                animationSpec = tween(durationMillis = 1000)
-                        )
+        // Single Ripple Animation: Expand and fade out (Run once when close button becomes visible)
+        LaunchedEffect(isCloseButtonVisible) {
+                if (isCloseButtonVisible) {
+                        launch {
+                                pulseScale.animateTo(
+                                        targetValue = 1.6f,
+                                        animationSpec =
+                                                tween(
+                                                        durationMillis = 1000,
+                                                        easing = FastOutSlowInEasing
+                                                )
+                                )
+                        }
+                        launch {
+                                pulseAlpha.animateTo(
+                                        targetValue = 0f,
+                                        animationSpec = tween(durationMillis = 1000)
+                                )
+                        }
                 }
         }
 
@@ -202,7 +221,10 @@ fun BlockingScreen(
                                                                         )
                                                 ) {
                                                         Text(
-                                                                text = "$timeLeft",
+                                                                text =
+                                                                        if (isDismissible)
+                                                                                "$timeLeft"
+                                                                        else "∞",
                                                                 fontSize = 24.sp,
                                                                 fontWeight = FontWeight.Bold,
                                                                 color = Color.White
@@ -212,7 +234,9 @@ fun BlockingScreen(
                                                 Spacer(modifier = Modifier.height(16.dp))
 
                                                 Text(
-                                                        text = "Wait to unblock",
+                                                        text =
+                                                                if (isDismissible) "Wait to unblock"
+                                                                else "Charge device to unblock",
                                                         fontSize = 12.sp,
                                                         color = Color.White.copy(alpha = 0.4f),
                                                         textAlign = TextAlign.Center

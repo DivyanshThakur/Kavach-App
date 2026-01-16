@@ -2,12 +2,21 @@ package com.example.kavach.service
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.app.ActivityManager
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.PixelFormat
+import android.os.BatteryManager
 import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
@@ -89,6 +98,39 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   private var overlayView: ComposeView? = null
   private var lifecycleOwner: OverlayLifecycleOwner? = null
 
+  // Overlay State (Managed via Compose State)
+  private var overlayMessage by mutableStateOf("Don't leave your\nsafe zone")
+  private var overlaySubMessage by mutableStateOf("Power actions are blocked by Kavach")
+  private var isOverlayDismissible by mutableStateOf(true)
+
+  // Battery Monitoring
+  private var batteryReceiver: BatteryReceiver? = null
+  private var lastBatteryLevel = -1
+  private var isCharging = false
+
+  private inner class BatteryReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      if (intent.action == Intent.ACTION_BATTERY_CHANGED) {
+        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+        val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
+
+        val batteryPct =
+                if (level != -1 && scale != -1) {
+                  (level * 100 / scale.toFloat()).toInt()
+                } else {
+                  -1
+                }
+
+        val newIsCharging =
+                status == BatteryManager.BATTERY_STATUS_CHARGING ||
+                        status == BatteryManager.BATTERY_STATUS_FULL
+
+        handleBatteryStateChange(batteryPct, newIsCharging)
+      }
+    }
+  }
+
   override fun onServiceConnected() {
     super.onServiceConnected()
     isServiceRunning = true
@@ -132,6 +174,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
                               AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
               notificationTimeout = 0 // Instant response
             }
+
+    // Register Battery Receiver
+    batteryReceiver = BatteryReceiver()
+    registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
   }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -348,15 +394,95 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     showOverlay()
   }
 
+  private fun handleBatteryStateChange(batteryPct: Int, newIsCharging: Boolean) {
+    if (batteryPct == -1) return
+
+    // Update state
+    val wasCharging = isCharging
+    isCharging = newIsCharging
+
+    // If we just started charging, and we were in strict lock mode, relax it
+    if (!wasCharging && isCharging && overlayView != null && !isOverlayDismissible) {
+      Log.d(TAG, "Device plugged in, allowing dismissal")
+      isOverlayDismissible = true
+      overlayMessage = "Charging Detected"
+      overlaySubMessage = "You can now close this screen"
+      return
+    }
+
+    // Check if feature is enabled
+    if (!KavachPreferences.isBatteryOptimizationEnabled(this)) {
+      return
+    }
+
+    // Check thresholds
+    if (!isCharging) {
+      var shouldBlock = false
+      var isStrict = false
+
+      // <= 5% STRICT LOCK (Highest Priority)
+      if (batteryPct <= 5) {
+        shouldBlock = true
+        isStrict = true
+        overlayMessage = "Battery Depleted ($batteryPct%)"
+        overlaySubMessage = "Phone locked until charging starts."
+      }
+      // < 10% drop warning
+      else if (batteryPct < 10 && batteryPct < lastBatteryLevel) {
+        shouldBlock = true
+        overlayMessage = "Draining Fast ($batteryPct%)"
+        overlaySubMessage = "Stop using the phone!"
+      }
+      // 10%
+      else if (batteryPct <= 10 && lastBatteryLevel > 10) {
+        shouldBlock = true
+        overlayMessage = "Battery Critical (10%)"
+        overlaySubMessage = "Last warning before strict lockdown."
+      }
+      // 15%
+      else if (batteryPct <= 15 && lastBatteryLevel > 15) {
+        shouldBlock = true
+        overlayMessage = "Battery Critical (15%)"
+        overlaySubMessage = "Plug in your charger immediately."
+      }
+      // 20%
+      else if (batteryPct <= 20 && lastBatteryLevel > 20) {
+        shouldBlock = true
+        overlayMessage = "Battery Low (20%)"
+        overlaySubMessage = "Please charge your phone now."
+      }
+
+      if (shouldBlock) {
+        showOverlay(
+                message = overlayMessage,
+                subMessage = overlaySubMessage,
+                dismissible = !isStrict
+        )
+      }
+    }
+
+    lastBatteryLevel = batteryPct
+  }
+
   // ============================================================================
   // Overlay Management
   // ============================================================================
 
   private fun showOverlay(
           message: String = "Don't leave your\nsafe zone",
-          subMessage: String = "Power actions are blocked by Kavach"
+          subMessage: String = "Power actions are blocked by Kavach",
+          dismissible: Boolean = true
   ) {
-    if (overlayView != null) return // Already showing
+    // Update State
+    overlayMessage = message
+    overlaySubMessage = subMessage
+    isOverlayDismissible = dismissible
+
+    if (overlayView != null) {
+      // Compose auto-updates, just ensure lifecycle is resumed
+      lifecycleOwner?.onResume()
+      return
+    }
 
     showDebugToast("Logic: Showing Overlay")
 
@@ -369,11 +495,14 @@ class PowerMenuAccessibilityService : AccessibilityService() {
               setContent {
                 val context = androidx.compose.ui.platform.LocalContext.current
                 val delayMs = KavachPreferences.getBlockDelay(context)
+
+                // Use the Service members (State backed)
                 BlockingScreen(
                         delayMs = delayMs,
                         onClose = { dismissOverlayAndPowerMenu() },
-                        message = message,
-                        subMessage = subMessage
+                        message = overlayMessage,
+                        subMessage = overlaySubMessage,
+                        isDismissible = isOverlayDismissible
                 )
               }
             }
@@ -518,6 +647,15 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     isServiceRunning = false
     removeOverlay()
     lifecycleOwner?.onDestroy()
+
+    if (batteryReceiver != null) {
+      try {
+        unregisterReceiver(batteryReceiver)
+      } catch (e: Exception) {
+        Log.e(TAG, "Error unregistering battery receiver", e)
+      }
+      batteryReceiver = null
+    }
     Log.d(TAG, "Kavach Accessibility Service destroyed")
   }
 

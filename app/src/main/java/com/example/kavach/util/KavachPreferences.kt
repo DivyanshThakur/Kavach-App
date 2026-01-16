@@ -102,4 +102,15 @@ object KavachPreferences {
   fun setFamilyFilterEnabled(context: Context, enabled: Boolean) {
     getPrefs(context).edit(commit = true) { putBoolean(KEY_FAMILY_FILTER_ENABLED, enabled) }
   }
+
+  // Battery Optimization Preferences
+  private const val KEY_BATTERY_OPTIMIZATION_ENABLED = "battery_optimization_enabled"
+
+  fun isBatteryOptimizationEnabled(context: Context): Boolean {
+    return getPrefs(context).getBoolean(KEY_BATTERY_OPTIMIZATION_ENABLED, false)
+  }
+
+  fun setBatteryOptimizationEnabled(context: Context, enabled: Boolean) {
+    getPrefs(context).edit(commit = true) { putBoolean(KEY_BATTERY_OPTIMIZATION_ENABLED, enabled) }
+  }
 }

@@ -313,6 +313,72 @@ fun SettingsScreen() {
                         }
                 }
 
+                // Battery Optimization Card
+                Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors =
+                                CardDefaults.cardColors(
+                                        containerColor = Color.White.copy(alpha = 0.08f)
+                                ),
+                        shape = RoundedCornerShape(16.dp)
+                ) {
+                        Row(
+                                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                                text = "Battery Optimization",
+                                                fontSize = 18.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color.White
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                                text = "Block screen on low battery",
+                                                fontSize = 14.sp,
+                                                color = Color.White.copy(alpha = 0.5f)
+                                        )
+                                }
+                                var isBatteryOptEnabled by remember {
+                                        mutableStateOf(
+                                                KavachPreferences.isBatteryOptimizationEnabled(
+                                                        context
+                                                )
+                                        )
+                                }
+                                Switch(
+                                        checked = isBatteryOptEnabled,
+                                        enabled = !isLocked || !isBatteryOptEnabled,
+                                        onCheckedChange = { enabled ->
+                                                haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress
+                                                )
+                                                isBatteryOptEnabled = enabled
+                                                KavachPreferences.setBatteryOptimizationEnabled(
+                                                        context,
+                                                        enabled
+                                                )
+                                        },
+                                        colors =
+                                                SwitchDefaults.colors(
+                                                        checkedThumbColor = Color.White,
+                                                        checkedTrackColor = Color(0xFF8e2de2),
+                                                        uncheckedThumbColor =
+                                                                Color.White.copy(alpha = 0.7f),
+                                                        uncheckedTrackColor =
+                                                                Color.White.copy(alpha = 0.2f),
+                                                        disabledCheckedThumbColor = Color.Gray,
+                                                        disabledCheckedTrackColor = Color.DarkGray,
+                                                        disabledUncheckedThumbColor = Color.Gray,
+                                                        disabledUncheckedTrackColor =
+                                                                Color.DarkGray.copy(alpha = 0.5f)
+                                                )
+                                )
+                        }
+                }
+
                 // App Specific Blocking Card
                 Card(
                         modifier = Modifier.fillMaxWidth(),
