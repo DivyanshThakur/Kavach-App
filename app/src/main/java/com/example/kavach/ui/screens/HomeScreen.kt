@@ -2,24 +2,18 @@ package com.example.kavach.ui.screens
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -30,14 +24,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.kavach.ui.components.BigPowerButton
 import com.example.kavach.ui.components.FlipClockTimer
+import com.example.kavach.ui.components.LockDurationDialog
+import com.example.kavach.ui.theme.KavachBlueDark
+import com.example.kavach.ui.theme.KavachBlueMedium
+import com.example.kavach.ui.theme.KavachGreen
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.PermissionUtils
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 @Composable
@@ -97,8 +92,8 @@ fun HomeScreen() {
                                                 Brush.verticalGradient(
                                                         colors =
                                                                 listOf(
-                                                                        Color(0xFF1a1a2e),
-                                                                        Color(0xFF16213e)
+                                                                        KavachBlueDark,
+                                                                        KavachBlueMedium
                                                                 )
                                                 )
                                 )
@@ -146,7 +141,7 @@ fun HomeScreen() {
                                         if (isLocked) {
                                                 Text(
                                                         text = "Kavach Activated",
-                                                        color = Color(0xFF4ade80),
+                                                        color = KavachGreen,
                                                         fontSize = 18.sp,
                                                         fontWeight = FontWeight.SemiBold
                                                 )
@@ -240,7 +235,7 @@ fun HomeScreen() {
                                 if (isLocked) {
                                         Text(
                                                 text = "Kavach Activated",
-                                                color = Color(0xFF4ade80),
+                                                color = KavachGreen,
                                                 fontSize = 18.sp,
                                                 fontWeight = FontWeight.SemiBold
                                         )
@@ -316,519 +311,6 @@ fun HomeScreen() {
                         )
                 }
         }
-}
-
-@Composable
-fun BigPowerButton(
-        isLocked: Boolean,
-        onClick: () -> Unit,
-        streakStartTime: Long = 0L,
-        currentTime: Long = 0L,
-        modifier: Modifier = Modifier
-) {
-        Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                        modifier.size(240.dp)
-                                .shadow(
-                                        elevation = if (isLocked) 32.dp else 16.dp,
-                                        shape = CircleShape,
-                                        spotColor = if (isLocked) Color(0xFF8e2de2) else Color.Black
-                                )
-                                .clip(CircleShape)
-                                .background(
-                                        brush =
-                                                Brush.radialGradient(
-                                                        colors =
-                                                                if (isLocked)
-                                                                        listOf(
-                                                                                Color(0xFF8e2de2)
-                                                                                        .copy(
-                                                                                                alpha =
-                                                                                                        0.2f
-                                                                                        ),
-                                                                                Color(0xFF1a1a2e)
-                                                                        )
-                                                                else
-                                                                        listOf(
-                                                                                Color(0xFF2a2a40),
-                                                                                Color(0xFF1a1a2e)
-                                                                        )
-                                                )
-                                )
-                                .clickable(onClick = onClick)
-        ) {
-                // Inner Ring
-                Box(
-                        modifier =
-                                Modifier.size(200.dp)
-                                        .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.05f))
-                )
-
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (isLocked) {
-                                Icon(
-                                        imageVector = Icons.Default.Lock,
-                                        contentDescription = null,
-                                        tint = Color(0xFF4ade80),
-                                        modifier = Modifier.size(48.dp)
-                                )
-
-                                Spacer(modifier = Modifier.height(16.dp))
-
-                                Text(
-                                        text = "PROTECTED",
-                                        color = Color(0xFF4ade80),
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 2.sp
-                                )
-                        } else {
-                                Icon(
-                                        imageVector = Icons.Default.PowerSettingsNew,
-                                        contentDescription = null,
-                                        tint = Color.White.copy(alpha = 0.5f),
-                                        modifier = Modifier.size(64.dp)
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text(
-                                        text = "START",
-                                        color = Color.White.copy(alpha = 0.5f),
-                                        fontSize = 20.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 2.sp
-                                )
-                        }
-                }
-        }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun LockDurationDialog(
-        onDismiss: () -> Unit,
-        onDurationSelected: (Long) -> Unit,
-        isExtending: Boolean = false
-) {
-        val haptic = LocalHapticFeedback.current
-        var selectedTab by remember { mutableIntStateOf(0) } // 0 = Slider, 1 = DatePicker
-        val tabs = listOf("Duration", "Until Date")
-
-        // Slider State
-        var sliderPosition by remember { mutableFloatStateOf(0f) }
-        // Steps: 1m, 15m, 30m, 1h, 3h, 6h, 12h, 1d, 3d, 5d, 7d, 14d, 30d
-        // Indices: 0 to 12. Size = 13. Steps = 11?
-        val durationOptions = remember {
-                listOf(
-                        "1 Min" to TimeUnit.MINUTES.toMillis(1),
-                        "15 Mins" to TimeUnit.MINUTES.toMillis(15),
-                        "30 Mins" to TimeUnit.MINUTES.toMillis(30),
-                        "1 Hour" to TimeUnit.HOURS.toMillis(1),
-                        "3 Hours" to TimeUnit.HOURS.toMillis(3),
-                        "6 Hours" to TimeUnit.HOURS.toMillis(6),
-                        "12 Hours" to TimeUnit.HOURS.toMillis(12),
-                        "1 Day" to TimeUnit.DAYS.toMillis(1),
-                        "3 Days" to TimeUnit.DAYS.toMillis(3),
-                        "5 Days" to TimeUnit.DAYS.toMillis(5),
-                        "7 Days" to TimeUnit.DAYS.toMillis(7),
-                        "14 Days" to TimeUnit.DAYS.toMillis(14),
-                        "30 Days" to TimeUnit.DAYS.toMillis(30)
-                )
-        }
-
-        // Date Picker State
-        val now = System.currentTimeMillis()
-        val maxDate = now + TimeUnit.DAYS.toMillis(100)
-        // Restrict dates to [Today, Today + 100 days]
-        // Note: isSelectableDate uses UTC start of day. using now - 1 day buffer to ensure 'today'
-        // is reachable in different TZs if needed,
-        // though strictly we just want to avoid far past.
-        // But since we want "dates till today" disabled (meaning past), and "dates after 100 days"
-        // disabled.
-        val datePickerState =
-                rememberDatePickerState(
-                        initialSelectedDateMillis = now + TimeUnit.DAYS.toMillis(1),
-                        selectableDates =
-                                object : SelectableDates {
-                                        override fun isSelectableDate(
-                                                utcTimeMillis: Long
-                                        ): Boolean {
-                                                return utcTimeMillis >=
-                                                        (now - TimeUnit.DAYS.toMillis(1)) &&
-                                                        utcTimeMillis <= maxDate
-                                        }
-                                }
-                )
-
-        AlertDialog(
-                onDismissRequest = onDismiss,
-                containerColor = Color(0xFF16213e),
-                title = {
-                        Text(
-                                if (isExtending) "Extend Lock Time" else "Activate Kavach",
-                                color = Color.White
-                        )
-                },
-                text = {
-                        Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                                TabRow(
-                                        selectedTabIndex = selectedTab,
-                                        containerColor = Color.Transparent,
-                                        contentColor = Color.White,
-                                        divider = {
-                                                HorizontalDivider(
-                                                        color = Color.White.copy(alpha = 0.1f)
-                                                )
-                                        }
-                                ) {
-                                        tabs.forEachIndexed { index, title ->
-                                                Tab(
-                                                        selected = selectedTab == index,
-                                                        onClick = {
-                                                                haptic.performHapticFeedback(
-                                                                        HapticFeedbackType
-                                                                                .TextHandleMove
-                                                                )
-                                                                selectedTab = index
-                                                        },
-                                                        text = { Text(title) }
-                                                )
-                                        }
-                                }
-
-                                Spacer(modifier = Modifier.height(24.dp))
-
-                                if (selectedTab == 0) {
-                                        // Duration Slider
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                val index =
-                                                        sliderPosition
-                                                                .roundToInt()
-                                                                .coerceIn(
-                                                                        0,
-                                                                        durationOptions.lastIndex
-                                                                )
-                                                val (label, duration) = durationOptions[index]
-
-                                                Text(
-                                                        text = label,
-                                                        color = Color(0xFF8e2de2),
-                                                        fontSize = 32.sp,
-                                                        fontWeight = FontWeight.Bold
-                                                )
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                                Text(
-                                                        text = "Settings locked for this duration",
-                                                        color = Color.White.copy(alpha = 0.5f),
-                                                        fontSize = 12.sp
-                                                )
-
-                                                Spacer(modifier = Modifier.height(24.dp))
-
-                                                Slider(
-                                                        value = sliderPosition,
-                                                        onValueChange = {
-                                                                haptic.performHapticFeedback(
-                                                                        HapticFeedbackType
-                                                                                .TextHandleMove
-                                                                )
-                                                                sliderPosition = it
-                                                        },
-                                                        valueRange =
-                                                                0f..durationOptions.lastIndex
-                                                                                .toFloat(),
-                                                        steps =
-                                                                durationOptions.size -
-                                                                        2, // Steps between 0 and
-                                                        // max (exclusive)
-                                                        colors =
-                                                                SliderDefaults.colors(
-                                                                        thumbColor = Color.White,
-                                                                        activeTrackColor =
-                                                                                Color(0xFF8e2de2),
-                                                                        inactiveTrackColor =
-                                                                                Color.White.copy(
-                                                                                        alpha = 0.2f
-                                                                                )
-                                                                )
-                                                )
-
-                                                Spacer(modifier = Modifier.height(16.dp))
-
-                                                Button(
-                                                        onClick = {
-                                                                haptic.performHapticFeedback(
-                                                                        HapticFeedbackType.LongPress
-                                                                )
-                                                                onDurationSelected(duration)
-                                                        },
-                                                        colors =
-                                                                ButtonDefaults.buttonColors(
-                                                                        containerColor =
-                                                                                Color(0xFF8e2de2)
-                                                                ),
-                                                        modifier =
-                                                                Modifier.fillMaxWidth()
-                                                                        .height(50.dp),
-                                                        shape = RoundedCornerShape(12.dp)
-                                                ) {
-                                                        Text(
-                                                                "Confirm Lock",
-                                                                fontSize = 16.sp,
-                                                                fontWeight = FontWeight.Bold,
-                                                                color = Color.White
-                                                        )
-                                                }
-                                        }
-                                } else {
-                                        // Date Picker Tab
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                var showModalDatePicker by remember {
-                                                        mutableStateOf(false)
-                                                }
-                                                val selectedDateMillis =
-                                                        datePickerState.selectedDateMillis
-
-                                                Spacer(modifier = Modifier.height(16.dp))
-
-                                                // Selected Date Display
-                                                if (selectedDateMillis != null) {
-                                                        val localDate =
-                                                                Instant.ofEpochMilli(
-                                                                                selectedDateMillis
-                                                                        )
-                                                                        .atZone(
-                                                                                ZoneId.systemDefault()
-                                                                        )
-                                                                        .toLocalDate()
-                                                        val formatter =
-                                                                DateTimeFormatter.ofPattern(
-                                                                        "EEE, MMM dd, yyyy"
-                                                                )
-
-                                                        Text(
-                                                                text = localDate.format(formatter),
-                                                                color = Color(0xFF8e2de2),
-                                                                fontSize = 24.sp,
-                                                                fontWeight = FontWeight.Bold,
-                                                                textAlign = TextAlign.Center
-                                                        )
-                                                } else {
-                                                        Text(
-                                                                text = "No Date Selected",
-                                                                color =
-                                                                        Color.White.copy(
-                                                                                alpha = 0.5f
-                                                                        ),
-                                                                fontSize = 24.sp,
-                                                                fontWeight = FontWeight.Bold
-                                                        )
-                                                }
-
-                                                Spacer(modifier = Modifier.height(24.dp))
-
-                                                // Choose Date Button
-                                                OutlinedButton(
-                                                        onClick = {
-                                                                haptic.performHapticFeedback(
-                                                                        HapticFeedbackType
-                                                                                .TextHandleMove
-                                                                )
-                                                                showModalDatePicker = true
-                                                        },
-                                                        modifier = Modifier.fillMaxWidth(),
-                                                        colors =
-                                                                ButtonDefaults.outlinedButtonColors(
-                                                                        contentColor = Color.White
-                                                                ),
-                                                        border =
-                                                                androidx.compose.foundation
-                                                                        .BorderStroke(
-                                                                                1.dp,
-                                                                                Color(0xFF8e2de2)
-                                                                        )
-                                                ) {
-                                                        Icon(
-                                                                Icons.Default.CalendarMonth,
-                                                                contentDescription = null
-                                                        )
-                                                        Spacer(modifier = Modifier.width(8.dp))
-                                                        Text("Choose Date")
-                                                }
-
-                                                Spacer(modifier = Modifier.height(16.dp))
-
-                                                // Confirm Button
-                                                Button(
-                                                        onClick = {
-                                                                haptic.performHapticFeedback(
-                                                                        HapticFeedbackType.LongPress
-                                                                )
-                                                                val selected =
-                                                                        datePickerState
-                                                                                .selectedDateMillis
-                                                                                ?: return@Button
-                                                                val now = System.currentTimeMillis()
-                                                                if (selected > now) {
-                                                                        onDurationSelected(
-                                                                                selected - now
-                                                                        )
-                                                                }
-                                                        },
-                                                        enabled =
-                                                                (datePickerState.selectedDateMillis
-                                                                        ?: 0L) >
-                                                                        System.currentTimeMillis(),
-                                                        colors =
-                                                                ButtonDefaults.buttonColors(
-                                                                        containerColor =
-                                                                                Color(0xFF8e2de2)
-                                                                ),
-                                                        modifier =
-                                                                Modifier.fillMaxWidth()
-                                                                        .height(50.dp),
-                                                        shape = RoundedCornerShape(12.dp)
-                                                ) {
-                                                        Text(
-                                                                "Confirm Date",
-                                                                fontSize = 16.sp,
-                                                                fontWeight = FontWeight.Bold,
-                                                                color = Color.White
-                                                        )
-                                                }
-
-                                                // Modal DatePickerDialog
-                                                if (showModalDatePicker) {
-                                                        DatePickerDialog(
-                                                                onDismissRequest = {
-                                                                        showModalDatePicker = false
-                                                                },
-                                                                confirmButton = {
-                                                                        TextButton(
-                                                                                onClick = {
-                                                                                        showModalDatePicker =
-                                                                                                false
-                                                                                }
-                                                                        ) {
-                                                                                Text(
-                                                                                        "OK",
-                                                                                        color =
-                                                                                                Color(
-                                                                                                        0xFF8e2de2
-                                                                                                )
-                                                                                )
-                                                                        }
-                                                                },
-                                                                dismissButton = {
-                                                                        TextButton(
-                                                                                onClick = {
-                                                                                        showModalDatePicker =
-                                                                                                false
-                                                                                }
-                                                                        ) {
-                                                                                Text(
-                                                                                        "Cancel",
-                                                                                        color =
-                                                                                                Color.White
-                                                                                )
-                                                                        }
-                                                                },
-                                                                colors =
-                                                                        DatePickerDefaults.colors(
-                                                                                containerColor =
-                                                                                        Color(
-                                                                                                0xFF1a1a2e
-                                                                                        ),
-                                                                                titleContentColor =
-                                                                                        Color.White,
-                                                                                headlineContentColor =
-                                                                                        Color.White,
-                                                                                weekdayContentColor =
-                                                                                        Color.White
-                                                                                                .copy(
-                                                                                                        alpha =
-                                                                                                                0.7f
-                                                                                                ),
-                                                                                subheadContentColor =
-                                                                                        Color.White,
-                                                                                navigationContentColor =
-                                                                                        Color.White,
-                                                                                yearContentColor =
-                                                                                        Color.White,
-                                                                                currentYearContentColor =
-                                                                                        Color.White,
-                                                                                selectedYearContentColor =
-                                                                                        Color.White,
-                                                                                selectedDayContainerColor =
-                                                                                        Color(
-                                                                                                0xFF8e2de2
-                                                                                        ),
-                                                                                selectedDayContentColor =
-                                                                                        Color.White,
-                                                                                dayContentColor =
-                                                                                        Color.White,
-                                                                                todayContentColor =
-                                                                                        Color(
-                                                                                                0xFF8e2de2
-                                                                                        ),
-                                                                                todayDateBorderColor =
-                                                                                        Color(
-                                                                                                0xFF8e2de2
-                                                                                        )
-                                                                        )
-                                                        ) {
-                                                                DatePicker(
-                                                                        state = datePickerState,
-                                                                        colors =
-                                                                                DatePickerDefaults
-                                                                                        .colors(
-                                                                                                titleContentColor =
-                                                                                                        Color.White,
-                                                                                                headlineContentColor =
-                                                                                                        Color.White,
-                                                                                                weekdayContentColor =
-                                                                                                        Color.White
-                                                                                                                .copy(
-                                                                                                                        alpha =
-                                                                                                                                0.7f
-                                                                                                                ),
-                                                                                                subheadContentColor =
-                                                                                                        Color.White,
-                                                                                                navigationContentColor =
-                                                                                                        Color.White,
-                                                                                                yearContentColor =
-                                                                                                        Color.White,
-                                                                                                currentYearContentColor =
-                                                                                                        Color.White,
-                                                                                                selectedYearContentColor =
-                                                                                                        Color.White,
-                                                                                                selectedDayContainerColor =
-                                                                                                        Color(
-                                                                                                                0xFF8e2de2
-                                                                                                        ),
-                                                                                                selectedDayContentColor =
-                                                                                                        Color.White,
-                                                                                                dayContentColor =
-                                                                                                        Color.White,
-                                                                                                todayContentColor =
-                                                                                                        Color(
-                                                                                                                0xFF8e2de2
-                                                                                                        ),
-                                                                                                todayDateBorderColor =
-                                                                                                        Color(
-                                                                                                                0xFF8e2de2
-                                                                                                        )
-                                                                                        )
-                                                                )
-                                                        }
-                                                }
-                                        }
-                                }
-                        }
-                },
-                confirmButton = {} // Handled inside
-        )
 }
 
 @Composable

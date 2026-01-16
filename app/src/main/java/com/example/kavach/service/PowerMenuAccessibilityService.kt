@@ -136,20 +136,32 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     isServiceRunning = true
     Log.d(TAG, "Kavach Accessibility Service connected")
 
-    // Initialize WindowManager
     windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+    setupOverlayLifecycle()
+    showServiceConnectedToast()
+    launchMainApp()
+    setupAccessibilityServiceInfo()
 
-    // Initialize LifecycleOwner for Compose
+    // Register Battery Receiver
+    batteryReceiver = BatteryReceiver()
+    registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+  }
+
+  private fun setupOverlayLifecycle() {
     lifecycleOwner = OverlayLifecycleOwner()
     lifecycleOwner?.onCreate()
+  }
 
+  private fun showServiceConnectedToast() {
     android.widget.Toast.makeText(
                     this,
                     "Kavach Protection Active",
                     android.widget.Toast.LENGTH_SHORT
             )
             .show()
+  }
 
+  private fun launchMainApp() {
     // Redirect user back to Kavach app with a slight delay to ensure service is fully bound
     // and to bypass potential immediate background restrictions.
     postDelayed(APP_LAUNCH_DELAY_MS) {
@@ -161,7 +173,9 @@ class PowerMenuAccessibilityService : AccessibilityService() {
         startActivity(launchIntent)
       }
     }
+  }
 
+  private fun setupAccessibilityServiceInfo() {
     // Configure service for optimal detection
     serviceInfo =
             serviceInfo.apply {
@@ -174,10 +188,6 @@ class PowerMenuAccessibilityService : AccessibilityService() {
                               AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
               notificationTimeout = 0 // Instant response
             }
-
-    // Register Battery Receiver
-    batteryReceiver = BatteryReceiver()
-    registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
   }
 
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -424,58 +434,54 @@ class PowerMenuAccessibilityService : AccessibilityService() {
       return
     }
 
-    // Check if feature is enabled
-    if (!KavachPreferences.isBatteryOptimizationEnabled(this)) {
-      return
+    // Check feature and thresholds
+    if (KavachPreferences.isBatteryOptimizationEnabled(this) && !isCharging) {
+      checkBatteryThresholds(batteryPct)
     }
 
-    // Check thresholds
-    if (!isCharging) {
-      var shouldBlock = false
-      var isStrict = false
-
-      // <= 5% STRICT LOCK (Highest Priority)
-      if (batteryPct <= 5) {
-        shouldBlock = true
-        isStrict = true
-        overlayMessage = "Battery Depleted ($batteryPct%)"
-        overlaySubMessage = "Phone locked until charging starts."
-      }
-      // < 10% drop warning
-      else if (batteryPct < 10 && batteryPct < lastBatteryLevel) {
-        shouldBlock = true
-        overlayMessage = "Draining Fast ($batteryPct%)"
-        overlaySubMessage = "Stop using the phone!"
-      }
-      // 10%
-      else if (batteryPct <= 10 && lastBatteryLevel > 10) {
-        shouldBlock = true
-        overlayMessage = "Battery Critical (10%)"
-        overlaySubMessage = "Last warning before strict lockdown."
-      }
-      // 15%
-      else if (batteryPct <= 15 && lastBatteryLevel > 15) {
-        shouldBlock = true
-        overlayMessage = "Battery Critical (15%)"
-        overlaySubMessage = "Plug in your charger immediately."
-      }
-      // 20%
-      else if (batteryPct <= 20 && lastBatteryLevel > 20) {
-        shouldBlock = true
-        overlayMessage = "Battery Low (20%)"
-        overlaySubMessage = "Please charge your phone now."
-      }
-
-      if (shouldBlock) {
-        showOverlay(
-                message = overlayMessage,
-                subMessage = overlaySubMessage,
-                dismissible = !isStrict
-        )
-      }
-    }
-
+    // Always update the last battery level to ensure accurate tracking
     lastBatteryLevel = batteryPct
+  }
+
+  private fun checkBatteryThresholds(batteryPct: Int) {
+    var shouldBlock = false
+    var isStrict = false
+
+    // <= 5% STRICT LOCK (Highest Priority)
+    if (batteryPct <= 5) {
+      shouldBlock = true
+      isStrict = true
+      overlayMessage = "Battery Depleted ($batteryPct%)"
+      overlaySubMessage = "Phone locked until charging starts."
+    }
+    // < 10% drop warning
+    else if (batteryPct < 10 && batteryPct < lastBatteryLevel) {
+      shouldBlock = true
+      overlayMessage = "Draining Fast ($batteryPct%)"
+      overlaySubMessage = "Stop using the phone!"
+    }
+    // 10%
+    else if (batteryPct <= 10 && lastBatteryLevel > 10) {
+      shouldBlock = true
+      overlayMessage = "Battery Critical (10%)"
+      overlaySubMessage = "Last warning before strict lockdown."
+    }
+    // 15%
+    else if (batteryPct <= 15 && lastBatteryLevel > 15) {
+      shouldBlock = true
+      overlayMessage = "Battery Critical (15%)"
+      overlaySubMessage = "Plug in your charger immediately."
+    }
+    // 20%
+    else if (batteryPct <= 20 && lastBatteryLevel > 20) {
+      shouldBlock = true
+      overlayMessage = "Battery Low (20%)"
+      overlaySubMessage = "Please charge your phone now."
+    }
+
+    if (shouldBlock) {
+      showOverlay(message = overlayMessage, subMessage = overlaySubMessage, dismissible = !isStrict)
+    }
   }
 
   // ============================================================================

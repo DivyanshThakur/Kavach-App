@@ -20,6 +20,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.kavach.ui.theme.KavachBlueDark
+import com.example.kavach.ui.theme.KavachBlueLight
+import com.example.kavach.ui.theme.KavachBlueMedium
+import com.example.kavach.ui.theme.KavachPurple
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -85,9 +89,9 @@ fun BlockingScreen(
                                                 Brush.verticalGradient(
                                                         colors =
                                                                 listOf(
-                                                                        Color(0xFF1a1a2e),
-                                                                        Color(0xFF16213e),
-                                                                        Color(0xFF0f0f23)
+                                                                        KavachBlueDark,
+                                                                        KavachBlueMedium,
+                                                                        KavachBlueLight
                                                                 )
                                                 )
                                 ),
@@ -113,7 +117,7 @@ fun BlockingScreen(
                                 Icon(
                                         imageVector = Icons.Default.Shield,
                                         contentDescription = "Protected",
-                                        tint = Color(0xFF8e2de2),
+                                        tint = KavachPurple,
                                         modifier = Modifier.size(72.dp)
                                 )
                         }
