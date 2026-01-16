@@ -139,7 +139,7 @@ fun HomeScreen() {
 
                         if (isLocked) {
                                 Text(
-                                        text = "Strict Mode Active",
+                                        text = "Kavach Activated",
                                         color = Color(0xFF4ade80),
                                         fontSize = 18.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -152,7 +152,7 @@ fun HomeScreen() {
                                 )
                         } else {
                                 Text(
-                                        text = "Tap to Activate Strict Mode",
+                                        text = "Tap to Activate Kavach",
                                         color = Color.White.copy(alpha = 0.5f),
                                         fontSize = 14.sp
                                 )
@@ -411,7 +411,7 @@ fun LockDurationDialog(
                 containerColor = Color(0xFF16213e),
                 title = {
                         Text(
-                                if (isExtending) "Extend Lock Time" else "Activate Strict Mode",
+                                if (isExtending) "Extend Lock Time" else "Activate Kavach",
                                 color = Color.White
                         )
                 },
@@ -800,11 +800,7 @@ fun LockStatusOverlay(
                         )
                 },
                 title = {
-                        Text(
-                                "Strict Mode Active",
-                                color = Color.White,
-                                textAlign = TextAlign.Center
-                        )
+                        Text("Kavach Activated", color = Color.White, textAlign = TextAlign.Center)
                 },
                 text = {
                         Column(
@@ -855,35 +851,108 @@ fun LockStatusOverlay(
 
 @Composable
 fun PermissionRequirementDialog(onDismiss: () -> Unit) {
+        val context = LocalContext.current
+        // Determine which permissions are missing
+        val isAccessibilityEnabled = PermissionUtils.isAccessibilityServiceEnabled(context)
+        val isDeviceAdminEnabled = PermissionUtils.isDeviceAdminActive(context)
+
         AlertDialog(
                 onDismissRequest = onDismiss,
                 containerColor = Color(0xFF16213e),
                 icon = { Icon(Icons.Default.Warning, null, tint = Color(0xFFf59e0b)) },
                 title = { Text("Permissions Required", color = Color.White) },
                 text = {
-                        Text(
-                                "To use Strict Mode, you must enable Accessibility Service and Device Admin permissions in Settings.",
-                                color = Color.White.copy(alpha = 0.8f)
-                        )
+                        Column {
+                                Text(
+                                        "To use Kavach, the following permissions are required:",
+                                        color = Color.White.copy(alpha = 0.8f)
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                if (!isAccessibilityEnabled) {
+                                        Text("• Accessibility Service", color = Color(0xFFef4444))
+                                }
+                                if (!isDeviceAdminEnabled) {
+                                        Text("• Device Admin", color = Color(0xFFef4444))
+                                }
+                        }
                 },
                 confirmButton = {
-                        Button(
-                                onClick = {
-                                        onDismiss()
-                                        // Redirect to settings logic here? actually user is inside
-                                        // Home.
-                                        // Ideally we navigate them to Settings Tab.
-                                        // For now, just dismiss, as user needs to go to Settings
-                                        // Tab manually or we add deep link.
-                                        // Since BottomNav handles it, we can't easily switch tabs
-                                        // from here without passing navController.
-                                        // Let's just tell them to go to Settings Tab.
-                                },
-                                colors =
-                                        ButtonDefaults.buttonColors(
-                                                containerColor = Color(0xFF8e2de2)
-                                        )
-                        ) { Text("OK", color = Color.White) }
+                        Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                                // Specific Buttons
+                                if (!isAccessibilityEnabled) {
+                                        Button(
+                                                onClick = {
+                                                        val intent =
+                                                                android.content.Intent(
+                                                                        android.provider.Settings
+                                                                                .ACTION_ACCESSIBILITY_SETTINGS
+                                                                )
+                                                        context.startActivity(intent)
+                                                        onDismiss()
+                                                },
+                                                modifier =
+                                                        Modifier.fillMaxWidth()
+                                                                .padding(bottom = 8.dp),
+                                                colors =
+                                                        ButtonDefaults.buttonColors(
+                                                                containerColor = Color(0xFF8e2de2)
+                                                        )
+                                        ) { Text("Enable Accessibility", color = Color.White) }
+                                }
+
+                                if (!isDeviceAdminEnabled) {
+                                        Button(
+                                                onClick = {
+                                                        val componentName =
+                                                                android.content.ComponentName(
+                                                                        context,
+                                                                        com.example.kavach.admin
+                                                                                        .KavachDeviceAdminReceiver::class
+                                                                                .java
+                                                                )
+                                                        val intent =
+                                                                android.content.Intent(
+                                                                                android.app.admin
+                                                                                        .DevicePolicyManager
+                                                                                        .ACTION_ADD_DEVICE_ADMIN
+                                                                        )
+                                                                        .apply {
+                                                                                putExtra(
+                                                                                        android.app
+                                                                                                .admin
+                                                                                                .DevicePolicyManager
+                                                                                                .EXTRA_DEVICE_ADMIN,
+                                                                                        componentName
+                                                                                )
+                                                                                putExtra(
+                                                                                        android.app
+                                                                                                .admin
+                                                                                                .DevicePolicyManager
+                                                                                                .EXTRA_ADD_EXPLANATION,
+                                                                                        "Kavach needs device admin access to protect your device."
+                                                                                )
+                                                                        }
+                                                        context.startActivity(intent)
+                                                        onDismiss()
+                                                },
+                                                modifier =
+                                                        Modifier.fillMaxWidth()
+                                                                .padding(bottom = 8.dp),
+                                                colors =
+                                                        ButtonDefaults.buttonColors(
+                                                                containerColor = Color(0xFF8e2de2)
+                                                        )
+                                        ) { Text("Enable Device Admin", color = Color.White) }
+                                }
+
+                                TextButton(
+                                        onClick = onDismiss,
+                                        modifier = Modifier.fillMaxWidth()
+                                ) { Text("Close", color = Color.White.copy(alpha = 0.6f)) }
+                        }
                 }
         )
 }
@@ -911,7 +980,7 @@ fun BlockingRequirementDialog(onDismiss: () -> Unit, onGoToSettings: () -> Unit)
                 },
                 text = {
                         Text(
-                                "You must enable 'Block Phone Reboot' in Settings before activating Strict Mode.",
+                                "You must enable 'Block Phone Reboot' in Settings before activating Kavach.",
                                 color = Color.White.copy(alpha = 0.7f),
                                 textAlign = TextAlign.Center
                         )

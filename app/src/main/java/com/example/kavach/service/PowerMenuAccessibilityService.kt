@@ -148,10 +148,11 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   // ============================================================================
 
   private fun handleYouTubeProtection(event: AccessibilityEvent) {
-    if (!KavachPreferences.isShortsBlockEnabled(this)) return
+    if (!KavachPreferences.isBlockingEnabled(this) || !KavachPreferences.isShortsBlockEnabled(this))
+            return
 
-    val text = event.text?.joinToString(" ") ?: ""
-    val contentDesc = event.contentDescription?.toString() ?: ""
+    val text = getEventText(event)
+    val contentDesc = getEventContentDescription(event)
 
     var isShortsDetected = containsKeyword(text, contentDesc, TEXT_SHORTS)
 
@@ -167,8 +168,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   }
 
   private fun handleInstagramProtection(event: AccessibilityEvent) {
-    val text = event.text?.joinToString(" ") ?: ""
-    val contentDesc = event.contentDescription?.toString() ?: ""
+    if (!KavachPreferences.isBlockingEnabled(this)) return
+
+    val text = getEventText(event)
+    val contentDesc = getEventContentDescription(event)
 
     // Check for Reels
     if (KavachPreferences.isReelsBlockEnabled(this) &&
@@ -192,8 +195,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   }
 
   private fun handleSettingsProtection(event: AccessibilityEvent) {
-    val text = event.text?.joinToString(" ") ?: ""
-    val contentDesc = event.contentDescription?.toString() ?: ""
+    val text = getEventText(event)
+    val contentDesc = getEventContentDescription(event)
 
     // If user is looking at Kavach settings, kick them out
     if (containsKeyword(text, contentDesc, TEXT_KAVACH)) {
@@ -235,8 +238,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     }
 
     // Check text/content
-    val text = event.text?.joinToString(" ") ?: ""
-    val contentDesc = event.contentDescription?.toString() ?: ""
+    val text = getEventText(event)
+    val contentDesc = getEventContentDescription(event)
 
     if (containsAnyKeyword(text, contentDesc, POWER_KEYWORDS)) {
       Log.d(TAG, "Power dialog detected via content: $text")
@@ -436,5 +439,13 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     removeOverlay()
     lifecycleOwner?.onDestroy()
     Log.d(TAG, "Kavach Accessibility Service destroyed")
+  }
+
+  private fun getEventText(event: AccessibilityEvent): String {
+    return event.text?.joinToString(" ") ?: ""
+  }
+
+  private fun getEventContentDescription(event: AccessibilityEvent): String {
+    return event.contentDescription?.toString() ?: ""
   }
 }

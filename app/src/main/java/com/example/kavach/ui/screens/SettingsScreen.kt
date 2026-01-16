@@ -310,7 +310,7 @@ fun SettingsScreen() {
                                         )
                                         Switch(
                                                 checked = isShortsBlockEnabled,
-                                                enabled = true,
+                                                enabled = !isLocked,
                                                 onCheckedChange = { enabled ->
                                                         haptic.performHapticFeedback(
                                                                 HapticFeedbackType.LongPress
@@ -333,6 +333,16 @@ fun SettingsScreen() {
                                                                 uncheckedTrackColor =
                                                                         Color.White.copy(
                                                                                 alpha = 0.2f
+                                                                        ),
+                                                                disabledCheckedThumbColor =
+                                                                        Color.Gray,
+                                                                disabledCheckedTrackColor =
+                                                                        Color.DarkGray,
+                                                                disabledUncheckedThumbColor =
+                                                                        Color.Gray,
+                                                                disabledUncheckedTrackColor =
+                                                                        Color.DarkGray.copy(
+                                                                                alpha = 0.5f
                                                                         )
                                                         )
                                         )
@@ -353,7 +363,7 @@ fun SettingsScreen() {
                                         )
                                         Switch(
                                                 checked = isReelsBlockEnabled,
-                                                enabled = true,
+                                                enabled = !isLocked,
                                                 onCheckedChange = { enabled ->
                                                         haptic.performHapticFeedback(
                                                                 HapticFeedbackType.LongPress
@@ -376,6 +386,16 @@ fun SettingsScreen() {
                                                                 uncheckedTrackColor =
                                                                         Color.White.copy(
                                                                                 alpha = 0.2f
+                                                                        ),
+                                                                disabledCheckedThumbColor =
+                                                                        Color.Gray,
+                                                                disabledCheckedTrackColor =
+                                                                        Color.DarkGray,
+                                                                disabledUncheckedThumbColor =
+                                                                        Color.Gray,
+                                                                disabledUncheckedTrackColor =
+                                                                        Color.DarkGray.copy(
+                                                                                alpha = 0.5f
                                                                         )
                                                         )
                                         )
@@ -396,7 +416,7 @@ fun SettingsScreen() {
                                         )
                                         Switch(
                                                 checked = isInstaSearchBlockEnabled,
-                                                enabled = true,
+                                                enabled = !isLocked,
                                                 onCheckedChange = { enabled ->
                                                         haptic.performHapticFeedback(
                                                                 HapticFeedbackType.LongPress
@@ -420,6 +440,16 @@ fun SettingsScreen() {
                                                                 uncheckedTrackColor =
                                                                         Color.White.copy(
                                                                                 alpha = 0.2f
+                                                                        ),
+                                                                disabledCheckedThumbColor =
+                                                                        Color.Gray,
+                                                                disabledCheckedTrackColor =
+                                                                        Color.DarkGray,
+                                                                disabledUncheckedThumbColor =
+                                                                        Color.Gray,
+                                                                disabledUncheckedTrackColor =
+                                                                        Color.DarkGray.copy(
+                                                                                alpha = 0.5f
                                                                         )
                                                         )
                                         )
