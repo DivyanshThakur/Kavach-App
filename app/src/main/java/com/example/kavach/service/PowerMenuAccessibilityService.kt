@@ -8,7 +8,6 @@ import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
@@ -21,7 +20,21 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   companion object {
     private const val TAG = "PowerMenuService"
 
-    // Samsung power dialog identifiers
+    // Debug Configuration
+    private const val DEBUG_MODE = false
+
+    // Package Names
+    private const val PKG_YOUTUBE = "com.google.android.youtube"
+    private const val PKG_INSTAGRAM = "com.instagram.android"
+    private const val PKG_SETTINGS = "com.android.settings"
+
+    // Timing Constants
+    private const val DEBOUNCE_MS = 500L
+    private const val APP_LAUNCH_DELAY_MS = 500L
+    private const val NOTIFICATION_DISMISS_DELAY_MS = 100L
+    private const val BACK_ACTION_DELAY_MS = 300L
+
+    // Detection Keywords
     private val POWER_DIALOG_CLASSES =
             listOf(
                     "GlobalActionsDialog",
@@ -31,9 +44,20 @@ class PowerMenuAccessibilityService : AccessibilityService() {
                     "PowerOffDialog"
             )
 
+    private val POWER_KEYWORDS =
+            listOf("power off", "restart", "reboot", "shutdown", "emergency mode", "medical info")
+
+    // Detection Text
+    private const val TEXT_SHORTS = "Shorts"
+    private const val TEXT_REELS = "Reels"
+    private const val TEXT_SEARCH = "Search"
+    private const val TEXT_EXPLORE = "Explore"
+    private const val TEXT_HOME = "Home"
+    private const val TEXT_KAVACH = "Kavach"
+    private const val TEXT_DEV_OPTIONS = "Developer options"
+
     // Debounce mechanism
     private var lastTriggerTime = 0L
-    private const val DEBOUNCE_MS = 500L
 
     var isServiceRunning = false
       private set
@@ -64,19 +88,15 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     // Redirect user back to Kavach app with a slight delay to ensure service is fully bound
     // and to bypass potential immediate background restrictions.
-    android.os.Handler(android.os.Looper.getMainLooper())
-            .postDelayed(
-                    {
-                      val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
-                      if (launchIntent != null) {
-                        launchIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                        launchIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                        launchIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        startActivity(launchIntent)
-                      }
-                    },
-                    500
-            )
+    postDelayed(APP_LAUNCH_DELAY_MS) {
+      val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+      if (launchIntent != null) {
+        launchIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        launchIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        launchIntent.addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        startActivity(launchIntent)
+      }
+    }
 
     // Configure service for optimal detection
     serviceInfo =
@@ -108,166 +128,98 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     }
 
     // 2. Check for Settings Protection
-    if (packageName == "com.android.settings") {
+    if (packageName == PKG_SETTINGS) {
       handleSettingsProtection(event)
     }
 
     // 3. YouTube Shorts Protection
-    if (packageName == "com.google.android.youtube") {
+    if (packageName == PKG_YOUTUBE) {
       handleYouTubeProtection(event)
     }
 
     // 4. Instagram Protection
-    if (packageName == "com.instagram.android") {
+    if (packageName == PKG_INSTAGRAM) {
       handleInstagramProtection(event)
     }
   }
 
+  // ============================================================================
+  // App-Specific Protection Methods
+  // ============================================================================
+
   private fun handleYouTubeProtection(event: AccessibilityEvent) {
     if (!KavachPreferences.isShortsBlockEnabled(this)) return
 
-    // Method 1: Check Event Text (Fast but flaky)
     val text = event.text?.joinToString(" ") ?: ""
     val contentDesc = event.contentDescription?.toString() ?: ""
-    val className = event.className?.toString() ?: ""
 
-    var isShortsDetected =
-            text.contains("Shorts", ignoreCase = true) ||
-                    contentDesc.contains("Shorts", ignoreCase = true)
+    var isShortsDetected = containsKeyword(text, contentDesc, TEXT_SHORTS)
 
-    // Method 2: Scan Window Content (Slower but more reliable)
+    // Scan Window Content for more reliable detection
     if (!isShortsDetected) {
-      val rootNode = rootInActiveWindow
-      if (rootNode != null) {
-        // Look for "Shorts" text
-        val shortsNodes = rootNode.findAccessibilityNodeInfosByText("Shorts")
-        if (shortsNodes != null) {
-          for (node in shortsNodes) {
-            // Check if this node represents the Selected Tab
-            if (node.isSelected) {
-              isShortsDetected = true
-              Log.d(TAG, "Detected Shorts via Selected Tab: $node")
-              break
-            }
-            // Check if parent is selected (sometimes the text is inside a selected container)
-            val parent = node.parent
-            if (parent != null && parent.isSelected) {
-              isShortsDetected = true
-              Log.d(TAG, "Detected Shorts via Selected Parent Tab: $parent")
-              break
-            }
-            // Heuristic: If we are in the player, often there is a "Shorts" header or button that
-            // appears
-            // But we must be careful not to match the unselected bottom tab.
-            // If we see a distinct "Shorts" element that is NOT the unselected tab, it might be the
-            // player header.
-            // However, distinguishing is hard. The 'isSelected' check is the safest for the Tab.
-          }
-        }
-      }
+      isShortsDetected = isTabSelected(TEXT_SHORTS)
     }
 
     if (isShortsDetected) {
       Log.d(TAG, "BLOCKED: YouTube Shorts detected")
-      // performGlobalAction(GLOBAL_ACTION_HOME) // OLD
-      // Try to click Home, if that fails, perform Back (which usually goes out of Shorts)
-      if (navigateToAppHome()) {
-        android.widget.Toast.makeText(
-                        this,
-                        "Kavach: Shorts Blocked",
-                        android.widget.Toast.LENGTH_SHORT
-                )
-                .show()
-      } else {
-        Log.d(TAG, "Home not found, performing Global Back for YouTube Shorts")
-        performGlobalAction(GLOBAL_ACTION_BACK)
-        android.widget.Toast.makeText(
-                        this,
-                        "Kavach: Shorts Blocked (Back)",
-                        android.widget.Toast.LENGTH_SHORT
-                )
-                .show()
-      }
+      blockAndNavigateHome("Kavach: Shorts Blocked")
     }
   }
 
   private fun handleInstagramProtection(event: AccessibilityEvent) {
     val text = event.text?.joinToString(" ") ?: ""
     val contentDesc = event.contentDescription?.toString() ?: ""
-    val className = event.className?.toString() ?: ""
 
     // Check for Reels
-    if (KavachPreferences.isReelsBlockEnabled(this)) {
-      val isReelsDetected =
-              text.contains("Reels", ignoreCase = true) ||
-                      contentDesc.contains("Reels", ignoreCase = true) ||
-                      (className.contains("FrameLayout") &&
-                              contentDesc.contains("Reels", ignoreCase = true))
-
-      if (isReelsDetected) {
-        Log.d(TAG, "BLOCKED: Instagram Reels detected")
-        if (navigateToAppHome()) {
-          android.widget.Toast.makeText(
-                          this,
-                          "Kavach: Reels Blocked",
-                          android.widget.Toast.LENGTH_SHORT
-                  )
-                  .show()
-        }
-        return
-      }
+    if (KavachPreferences.isReelsBlockEnabled(this) &&
+                    containsKeyword(text, contentDesc, TEXT_REELS)
+    ) {
+      Log.d(TAG, "BLOCKED: Instagram Reels detected")
+      blockAndNavigateHome("Kavach: Reels Blocked")
+      return
     }
 
     // Check for Search / Explore
     if (KavachPreferences.isInstaSearchBlockEnabled(this)) {
       val isSearchDetected =
-              text.contains("Search", ignoreCase = true) ||
-                      text.contains("Explore", ignoreCase = true) ||
-                      contentDesc.contains("Search", ignoreCase = true) ||
-                      contentDesc.contains("Explore", ignoreCase = true)
-
+              containsAnyKeyword(text, contentDesc, listOf(TEXT_SEARCH, TEXT_EXPLORE))
       if (isSearchDetected) {
         Log.d(TAG, "BLOCKED: Instagram Search detected")
-        if (navigateToAppHome()) {
-          android.widget.Toast.makeText(
-                          this,
-                          "Kavach: Search Blocked",
-                          android.widget.Toast.LENGTH_SHORT
-                  )
-                  .show()
-        }
+        blockAndNavigateHome("Kavach: Search Blocked")
         return
       }
     }
   }
 
-  private fun navigateToAppHome(): Boolean {
-    val rootNode = rootInActiveWindow ?: return false
+  private fun handleSettingsProtection(event: AccessibilityEvent) {
+    val text = event.text?.joinToString(" ") ?: ""
+    val contentDesc = event.contentDescription?.toString() ?: ""
 
-    // Heuristic: Find node with description or text "Home"
-    // Instagram and YouTube usually use "Home" as content description for the bottom tab
-    val homeNodes = rootNode.findAccessibilityNodeInfosByText("Home")
-
-    if (homeNodes != null && homeNodes.isNotEmpty()) {
-      for (node in homeNodes) {
-        // We prefer nodes that look like tabs or buttons
-        if (node.isClickable) {
-          Log.d(TAG, "Navigating to Home via node: $node")
-          return node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-        } else {
-          // Sometimes the clickable parent holds the action
-          val parent = node.parent
-          if (parent != null && parent.isClickable) {
-            Log.d(TAG, "Navigating to Home via parent: $parent")
-            return parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-          }
-        }
-      }
-    } else {
-      Log.d(TAG, "Home node not found via standard search")
+    // If user is looking at Kavach settings, kick them out
+    if (containsKeyword(text, contentDesc, TEXT_KAVACH)) {
+      Log.d(TAG, "PROTECTION: User detected in Settings > Kavach - redirecting")
+      performGlobalAction(GLOBAL_ACTION_BACK)
+      performGlobalAction(GLOBAL_ACTION_HOME)
+      return
     }
-    return false
+
+    // Check for Developer Options
+    if (containsKeyword(text, contentDesc, TEXT_DEV_OPTIONS)) {
+      if (KavachPreferences.isBlockingEnabled(this) &&
+                      KavachPreferences.isDeveloperOptionsBlockEnabled(this)
+      ) {
+        Log.d(TAG, "PROTECTION: User detected in Developer Options - blocking")
+        showOverlay(
+                message = "Restricted Area",
+                subMessage = "Developer Options are blocked by Kavach"
+        )
+      }
+    }
   }
+
+  // ============================================================================
+  // Power Dialog Detection and Blocking
+  // ============================================================================
 
   private fun isPowerDialog(
           className: String,
@@ -286,15 +238,9 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     val text = event.text?.joinToString(" ") ?: ""
     val contentDesc = event.contentDescription?.toString() ?: ""
 
-    val powerKeywords =
-            listOf("power off", "restart", "reboot", "shutdown", "emergency mode", "medical info")
-    for (keyword in powerKeywords) {
-      if (text.contains(keyword, ignoreCase = true) ||
-                      contentDesc.contains(keyword, ignoreCase = true)
-      ) {
-        Log.d(TAG, "Power dialog detected via content: $text")
-        return true
-      }
+    if (containsAnyKeyword(text, contentDesc, POWER_KEYWORDS)) {
+      Log.d(TAG, "Power dialog detected via content: $text")
+      return true
     }
 
     return false
@@ -320,14 +266,17 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     showOverlay()
   }
 
+  // ============================================================================
+  // Overlay Management
+  // ============================================================================
+
   private fun showOverlay(
           message: String = "Don't leave your\nsafe zone",
           subMessage: String = "Power actions are blocked by Kavach"
   ) {
     if (overlayView != null) return // Already showing
 
-    android.widget.Toast.makeText(this, "Logic: Showing Overlay", android.widget.Toast.LENGTH_SHORT)
-            .show()
+    showDebugToast("Logic: Showing Overlay")
 
     lifecycleOwner?.onResume()
 
@@ -337,7 +286,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
               setViewTreeSavedStateRegistryOwner(lifecycleOwner)
               setContent {
                 val context = androidx.compose.ui.platform.LocalContext.current
-                val delayMs = remember { KavachPreferences.getBlockDelay(context) }
+                val delayMs = KavachPreferences.getBlockDelay(context)
                 BlockingScreen(
                         delayMs = delayMs,
                         onClose = { dismissOverlayAndPowerMenu() },
@@ -367,12 +316,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   }
 
   private fun dismissOverlayAndPowerMenu() {
-    android.widget.Toast.makeText(
-                    this,
-                    "Logic: Dismissing Overlay & Power Menu",
-                    android.widget.Toast.LENGTH_SHORT
-            )
-            .show()
+    showDebugToast("Logic: Dismissing Overlay & Power Menu")
 
     // 1. Remove Overlay
     removeOverlay()
@@ -380,8 +324,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // 2. Dismiss Power Menu
     // We send BACK to dismiss the power menu dialog that is potentially behind our overlay
     performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
-    postDelayed(100) { performGlobalAction(GLOBAL_ACTION_BACK) }
-    postDelayed(300) { performGlobalAction(GLOBAL_ACTION_HOME) }
+    postDelayed(NOTIFICATION_DISMISS_DELAY_MS) { performGlobalAction(GLOBAL_ACTION_BACK) }
+    postDelayed(BACK_ACTION_DELAY_MS) { performGlobalAction(GLOBAL_ACTION_HOME) }
   }
 
   private fun removeOverlay() {
@@ -397,33 +341,84 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     }
   }
 
-  private fun handleSettingsProtection(event: AccessibilityEvent) {
-    val text = event.text?.joinToString(" ") ?: ""
-    val contentDesc = event.contentDescription?.toString() ?: ""
+  // ============================================================================
+  // Helper Methods
+  // ============================================================================
 
-    // If user is looking at Kavach settings, kick them out
-    if (text.contains("Kavach", ignoreCase = true) ||
-                    contentDesc.contains("Kavach", ignoreCase = true)
-    ) {
-      Log.d(TAG, "PROTECTION: User detected in Settings > Kavach - redirecting")
-      performGlobalAction(GLOBAL_ACTION_BACK)
-      performGlobalAction(GLOBAL_ACTION_HOME)
-      return
+  private fun containsKeyword(
+          text: String,
+          contentDesc: String,
+          keyword: String,
+          ignoreCase: Boolean = true
+  ): Boolean {
+    return text.contains(keyword, ignoreCase) || contentDesc.contains(keyword, ignoreCase)
+  }
+
+  private fun containsAnyKeyword(
+          text: String,
+          contentDesc: String,
+          keywords: List<String>,
+          ignoreCase: Boolean = true
+  ): Boolean {
+    return keywords.any { keyword ->
+      text.contains(keyword, ignoreCase) || contentDesc.contains(keyword, ignoreCase)
     }
+  }
 
-    // Check for Developer Options
-    if (text.contains("Developer options", ignoreCase = true) ||
-                    contentDesc.contains("Developer options", ignoreCase = true)
-    ) {
-      if (KavachPreferences.isBlockingEnabled(this) &&
-                      KavachPreferences.isDeveloperOptionsBlockEnabled(this)
-      ) {
-        Log.d(TAG, "PROTECTION: User detected in Developer Options - blocking")
-        showOverlay(
-                message = "Restricted Area",
-                subMessage = "Developer Options are blocked by Kavach"
-        )
+  private fun isTabSelected(tabText: String): Boolean {
+    val rootNode = rootInActiveWindow ?: return false
+    val nodes = rootNode.findAccessibilityNodeInfosByText(tabText) ?: return false
+
+    for (node in nodes) {
+      // Check if this node represents the Selected Tab
+      if (node.isSelected) {
+        Log.d(TAG, "Detected $tabText via Selected Tab")
+        return true
       }
+      // Check if parent is selected
+      val parent = node.parent
+      if (parent != null && parent.isSelected) {
+        Log.d(TAG, "Detected $tabText via Selected Parent Tab")
+        return true
+      }
+    }
+    return false
+  }
+
+  private fun navigateToAppHome(): Boolean {
+    val rootNode = rootInActiveWindow ?: return false
+    val homeNodes = rootNode.findAccessibilityNodeInfosByText(TEXT_HOME) ?: return false
+
+    for (node in homeNodes) {
+      if (node.isClickable) {
+        Log.d(TAG, "Navigating to Home via node")
+        return node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+      }
+      // Sometimes the clickable parent holds the action
+      val parent = node.parent
+      if (parent != null && parent.isClickable) {
+        Log.d(TAG, "Navigating to Home via parent")
+        return parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+      }
+    }
+    Log.d(TAG, "Home node not found")
+    return false
+  }
+
+  private fun blockAndNavigateHome(toastMessage: String) {
+    if (navigateToAppHome()) {
+      android.widget.Toast.makeText(this, toastMessage, android.widget.Toast.LENGTH_SHORT).show()
+    } else {
+      Log.d(TAG, "Home not found, performing Global Back")
+      performGlobalAction(GLOBAL_ACTION_BACK)
+      android.widget.Toast.makeText(this, "$toastMessage (Back)", android.widget.Toast.LENGTH_SHORT)
+              .show()
+    }
+  }
+
+  private fun showDebugToast(message: String) {
+    if (DEBUG_MODE) {
+      android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show()
     }
   }
 
