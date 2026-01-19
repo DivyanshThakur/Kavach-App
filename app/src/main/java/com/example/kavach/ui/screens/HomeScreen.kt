@@ -218,8 +218,6 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
 
                                                 BigPowerButton(
                                                         isLocked = isLocked,
-                                                        streakStartTime = streakStartTime,
-                                                        currentTime = currentTime,
                                                         onClick = onButtonClick
                                                 )
                                         }
@@ -301,12 +299,7 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                                         Spacer(modifier = Modifier.height(32.dp))
                                 }
 
-                                BigPowerButton(
-                                        isLocked = isLocked,
-                                        streakStartTime = streakStartTime,
-                                        currentTime = currentTime,
-                                        onClick = onButtonClick
-                                )
+                                BigPowerButton(isLocked = isLocked, onClick = onButtonClick)
 
                                 Spacer(modifier = Modifier.weight(1f))
 
@@ -467,7 +460,7 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
 
         LaunchedEffect(Unit) {
                 while (true) {
-                        delay(500) // Check every 500ms
+                        delay(1500) // Check every 1.5s - permissions don't change frequently
                         refreshTrigger++
                 }
         }

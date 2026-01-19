@@ -138,16 +138,19 @@ fun CalmScreen(
                 if (isMeditating && targetDuration > 0 && elapsedTime >= targetDuration) {
                         // Completion logic
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        var mediaPlayer: android.media.MediaPlayer? = null
                         try {
                                 val notificationUri =
                                         android.media.RingtoneManager.getDefaultUri(
                                                 android.media.RingtoneManager.TYPE_NOTIFICATION
                                         )
-                                val mediaPlayer =
+                                mediaPlayer =
                                         android.media.MediaPlayer.create(context, notificationUri)
                                 mediaPlayer?.start()
                                 mediaPlayer?.setOnCompletionListener { it.release() }
-                        } catch (e: Exception) {}
+                        } catch (e: Exception) {
+                                mediaPlayer?.release() // Ensure cleanup on error
+                        }
 
                         viewModel.completeMeditation()
                 }

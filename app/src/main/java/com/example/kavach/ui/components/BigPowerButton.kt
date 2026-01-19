@@ -34,13 +34,7 @@ import com.example.kavach.ui.theme.KavachGreen
 import com.example.kavach.ui.theme.KavachPurple
 
 @Composable
-fun BigPowerButton(
-        isLocked: Boolean,
-        onClick: () -> Unit,
-        streakStartTime: Long = 0L,
-        currentTime: Long = 0L,
-        modifier: Modifier = Modifier
-) {
+fun BigPowerButton(isLocked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
         // Animation constants
         val infiniteTransition = rememberInfiniteTransition(label = "pulse")
 
