@@ -469,6 +469,7 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
         val lifecycleOwner = LocalLifecycleOwner.current
         LaunchedEffect(Unit) {
                 lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        refreshTrigger++ // Immediate check on resume
                         while (true) {
                                 delay(500) // Check every 500ms
                                 refreshTrigger++
