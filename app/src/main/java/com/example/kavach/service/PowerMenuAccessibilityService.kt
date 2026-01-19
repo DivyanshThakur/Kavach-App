@@ -103,6 +103,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     // Debounce mechanism
     private var lastTriggerTime = 0L
+    private var lastInstagramBlockTime = 0L
+    private const val INSTAGRAM_BLOCK_COOLDOWN_MS = 2000L // 2 second cooldown after blocking
 
     var isServiceRunning = false
       private set
@@ -394,19 +396,232 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     }
   }
 
+  // ============================================================================
+  // Instagram Reels Detection (Multi-Signal Heuristic)
+  // ============================================================================
+
+  /**
+   * Main entry point for Instagram Reels detection.
+   *
+   * KEY INSIGHT: Right-side action rail is the PRIMARY signal for Reels.
+   *
+   * In ANY Reels view (Reels tab, opened from feed, from explore):
+   * - Action buttons (Like/Comment/Share) are stacked VERTICALLY on the RIGHT
+   * - This is unique to Reels viewer
+   *
+   * In regular feed posts (including Reels shown as posts):
+   * - Action buttons are BELOW the content, horizontally arranged
+   * - NO right-side vertical action rail
+   *
+   * So we ONLY need to detect the centered right-side action rail. If found → it's a Reel viewer →
+   * block.
+   */
+  private fun isInstagramReel(root: AccessibilityNodeInfo): Boolean {
+    // PRIMARY CHECK: Right-side action rail must be VERTICALLY CENTERED
+    // This is the KEY differentiator - only Reels viewer has this layout
+    val hasCenteredRightRail = detectCenteredRightActionRail(root)
+    if (!hasCenteredRightRail) {
+      Log.d(TAG, "Instagram: No centered right-side action rail - NOT a Reel")
+      return false
+    }
+
+    Log.d(TAG, "Instagram: Found centered right-side action rail - This is a REEL")
+    return true
+  }
+
+  /**
+   * Detects if Instagram's bottom navigation bar is visible. The bottom nav contains: Home, Search,
+   * Reels (create), Shop, Profile tabs.
+   *
+   * When the bottom nav is visible, user is in the main feed/browse mode. When it's hidden, user is
+   * in fullscreen content mode (Reels viewer, Stories, etc.)
+   */
+  private fun isBottomNavBarVisible(root: AccessibilityNodeInfo): Boolean {
+    val screenHeight = getScreenHeight()
+    val screenWidth = getScreenWidth()
+
+    // Bottom nav bar is typically in the bottom 15% of screen
+    val bottomNavTop = (screenHeight * 0.85).toInt()
+
+    // Look for multiple clickable items arranged horizontally at the bottom
+    // Instagram's bottom nav has 5 tabs: Home, Search, Reels, Shop, Profile
+    val clickables = ArrayList<AccessibilityNodeInfo>()
+    collectClickableNodes(root, clickables)
+
+    // Filter for nodes in the bottom nav region
+    val bottomNavNodes =
+            clickables.filter { node ->
+              val rect = android.graphics.Rect()
+              node.getBoundsInScreen(rect)
+
+              // Must be in bottom 15% of screen
+              // Must have reasonable size (not tiny)
+              // Must be roughly square or icon-sized (width roughly equals height)
+              rect.top >= bottomNavTop &&
+                      rect.width() > 30 &&
+                      rect.height() > 30 &&
+                      rect.width() < screenWidth / 3 // Not a full-width button
+            }
+
+    if (bottomNavNodes.size < 3) return false
+
+    // Check if these nodes are horizontally spread across the screen
+    // (not stacked vertically like the Reels action rail)
+    val xPositions =
+            bottomNavNodes
+                    .map { node ->
+                      val rect = android.graphics.Rect()
+                      node.getBoundsInScreen(rect)
+                      rect.centerX()
+                    }
+                    .distinct()
+                    .sorted()
+
+    // If there are 3+ distinct X positions spread across screen, it's likely the bottom nav
+    if (xPositions.size >= 3) {
+      val spread = xPositions.last() - xPositions.first()
+      val spreadRatio = spread.toFloat() / screenWidth
+
+      // Bottom nav tabs are spread across most of the screen width (>50%)
+      if (spreadRatio > 0.5f) {
+        Log.d(TAG, "Found bottom nav bar: ${bottomNavNodes.size} tabs, spread ratio: $spreadRatio")
+        return true
+      }
+    }
+
+    return false
+  }
+
+  /**
+   * Detects right-side action rail that is VERTICALLY CENTERED on screen.
+   *
+   * In fullscreen Reels: buttons are in the middle 50% of screen height In feed/other views:
+   * buttons might be on right but near edges, not centered
+   */
+  private fun detectCenteredRightActionRail(root: AccessibilityNodeInfo): Boolean {
+    val screenWidth = getScreenWidth()
+    val screenHeight = getScreenHeight()
+
+    // STRICT: rightmost 20% of screen
+    val rightEdgeThreshold = (screenWidth * 0.80).toInt()
+    val verticalCenterTop = (screenHeight * 0.20).toInt()
+    val verticalCenterBottom = (screenHeight * 0.80).toInt()
+    val minVerticalSpan = (screenHeight * 0.25).toInt() // Must span 25% of screen
+    val tolerance = 25
+
+    val clickables = ArrayList<AccessibilityNodeInfo>()
+    collectClickableNodes(root, clickables)
+
+    // Filter for nodes that are in the centered right region
+    val centeredRightNodes =
+            clickables.filter { node ->
+              val rect = android.graphics.Rect()
+              node.getBoundsInScreen(rect)
+              val centerY = rect.centerY()
+
+              rect.left >= rightEdgeThreshold &&
+                      rect.width() > 20 &&
+                      rect.height() > 20 &&
+                      centerY >= verticalCenterTop &&
+                      centerY <= verticalCenterBottom
+            }
+
+    if (centeredRightNodes.size < 4) return false // Need 4+ buttons
+
+    // Group by X coordinate to find vertical alignment
+    val columns = HashMap<Int, MutableList<AccessibilityNodeInfo>>()
+
+    for (node in centeredRightNodes) {
+      val rect = android.graphics.Rect()
+      node.getBoundsInScreen(rect)
+
+      var foundColumnKey: Int? = null
+      for (key in columns.keys) {
+        if (abs(rect.centerX() - key) <= tolerance) {
+          foundColumnKey = key
+          break
+        }
+      }
+
+      if (foundColumnKey != null) {
+        columns[foundColumnKey]?.add(node)
+      } else {
+        columns[rect.centerX()] = mutableListOf(node)
+      }
+    }
+
+    // Check for column with 4+ buttons AND significant vertical span
+    for (column in columns.values) {
+      if (column.size >= 4) {
+        val yPositions =
+                column.map { node ->
+                  val rect = android.graphics.Rect()
+                  node.getBoundsInScreen(rect)
+                  rect.centerY()
+                }
+        val verticalSpan = yPositions.maxOrNull()!! - yPositions.minOrNull()!!
+        if (verticalSpan >= minVerticalSpan) {
+          Log.d(TAG, "Reels rail: ${column.size} buttons, span: ${verticalSpan}px")
+          return true
+        }
+      }
+    }
+
+    return false
+  }
+
+  // Screen dimension helpers
+  private fun getScreenWidth(): Int {
+    val displayMetrics = resources.displayMetrics
+    return displayMetrics.widthPixels
+  }
+
+  private fun getScreenHeight(): Int {
+    val displayMetrics = resources.displayMetrics
+    return displayMetrics.heightPixels
+  }
+
   private fun handleInstagramProtection(event: AccessibilityEvent) {
     if (!KavachPreferences.isBlockingEnabled(this)) return
 
-    val text = getEventText(event)
-    val contentDesc = getEventContentDescription(event)
-
     // Check for Reels
-    if (KavachPreferences.isReelsBlockEnabled(this) &&
-                    containsKeyword(text, contentDesc, TEXT_REELS)
-    ) {
-      Log.d(TAG, "BLOCKED: Instagram Reels detected")
-      blockAndNavigateHome("Kavach: Reels Blocked")
-      return
+    if (KavachPreferences.isReelsBlockEnabled(this)) {
+      // Cooldown check: Don't block again if we just blocked recently
+      // This prevents infinite loops where blocking triggers more events
+      val currentTime = System.currentTimeMillis()
+      if (currentTime - lastInstagramBlockTime < INSTAGRAM_BLOCK_COOLDOWN_MS) {
+        return
+      }
+
+      // Debounced Structural Check - catches all Reels scenarios
+      // (from feed, explore, Reels tab, notifications, etc.)
+      //
+      // We rely on structural detection instead of tab selection because:
+      // 1. isTabSelected can match incorrectly when nav is visible
+      // 2. Structural detection (no bottom nav + centered action rail) is more accurate
+      val delayMs = 400L
+      android.os.Handler(android.os.Looper.getMainLooper())
+              .postDelayed(
+                      {
+                        try {
+                          // Check cooldown again inside the delayed callback
+                          val callbackTime = System.currentTimeMillis()
+                          if (callbackTime - lastInstagramBlockTime < INSTAGRAM_BLOCK_COOLDOWN_MS) {
+                            return@postDelayed
+                          }
+
+                          val root = rootInActiveWindow
+                          if (root != null && isInstagramReel(root)) {
+                            Log.d(TAG, "BLOCKED: Instagram Reels detected (Multi-Signal)")
+                            lastInstagramBlockTime = callbackTime
+                            blockAndNavigateHome("Kavach: Reels Blocked")
+                          }
+                        } catch (e: Exception) {
+                          Log.e(TAG, "Error checking for Instagram Reels", e)
+                        }
+                      },
+                      delayMs
+              )
     }
 
     // Check for Search / Explore
@@ -511,21 +726,65 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // CRITICAL: Ignore our own app. "Block Phone Reboot" text in settings triggers this!
     if (packageName == this.packageName) return false
 
-    // Broaden class check
+    // STEP 1: Check for definitive Power Dialog class names
+    // These class names are specific to the power menu dialog and are highly reliable
+    var isDefinitivePowerDialogClass = false
     for (pattern in POWER_DIALOG_CLASSES) {
       if (className.contains(pattern, ignoreCase = true)) {
         Log.d(TAG, "Power dialog detected via class: $className")
-        return true
+        isDefinitivePowerDialogClass = true
+        break
       }
     }
 
-    // Check text/content
+    // If the class definitively indicates a power dialog, block immediately
+    if (isDefinitivePowerDialogClass) {
+      return true
+    }
+
+    // STEP 2: For text-based detection, apply stricter filtering
+    // CRITICAL: The notification shade (StatusBar, NotificationShade) is also from systemui
+    // but we should NOT block it just because it contains "emergency" or similar words.
+    // Only proceed with text checks if we're NOT in notification shade contexts.
+
+    // Skip text-based detection for notification/status bar UI elements
+    val notificationShadePatterns =
+            listOf(
+                    "StatusBar",
+                    "NotificationShade",
+                    "NotificationPanel",
+                    "QuickSettings",
+                    "QSPanel",
+                    "KeyguardStatusBar",
+                    "ShadeHeader",
+                    "NotificationStack"
+            )
+    val isNotificationShade =
+            notificationShadePatterns.any { className.contains(it, ignoreCase = true) }
+
+    if (isNotificationShade) {
+      // This is notification shade, not power menu. Don't check text content.
+      Log.d(TAG, "Skipping power check: Notification shade context ($className)")
+      return false
+    }
+
+    // STEP 3: Text-based detection with additional validation
+    // For generic/unknown classes, we need BOTH:
+    // a) Power keywords in text
+    // b) Event type should be window state change (dialogs trigger this, not content changes)
     val text = getEventText(event)
     val contentDesc = getEventContentDescription(event)
 
     if (containsAnyKeyword(text, contentDesc, POWER_KEYWORDS)) {
-      Log.d(TAG, "Power dialog detected via content: $text")
-      return true
+      // Additional safeguard: Power dialogs typically trigger TYPE_WINDOW_STATE_CHANGED
+      // Content updates (like notification text) use TYPE_WINDOW_CONTENT_CHANGED
+      if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+        Log.d(TAG, "Power dialog detected via content (window state change): $text")
+        return true
+      } else {
+        // Log but don't block - this is likely a false positive from content updates
+        Log.d(TAG, "Power keywords found but event type is content change, ignoring: $text")
+      }
     }
 
     return false
