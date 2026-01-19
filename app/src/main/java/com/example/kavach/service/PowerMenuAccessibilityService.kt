@@ -128,6 +128,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   private var timerMonitorHandler: android.os.Handler? = null
   private val timerCheckInterval = 10000L // Check every 10 seconds
 
+  // Shared handler for all delayed operations (prevents memory leaks from creating multiple
+  // handlers)
+  private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
   private inner class BatteryReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
       if (intent.action == Intent.ACTION_BATTERY_CHANGED) {
@@ -273,6 +277,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   // App-Specific Protection Methods
   // ============================================================================
 
+  @Suppress("UNUSED_PARAMETER")
   private fun handleYouTubeProtection(event: AccessibilityEvent) {
     if (!KavachPreferences.isBlockingEnabled(this) || !KavachPreferences.isShortsBlockEnabled(this))
             return
@@ -288,21 +293,20 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // 2. Debounced Structural Check (Robust)
     // This catches Shorts opened from Home feed, Search, etc.
     val delayMs = 400L
-    android.os.Handler(android.os.Looper.getMainLooper())
-            .postDelayed(
-                    {
-                      try {
-                        val root = rootInActiveWindow
-                        if (root != null && isYouTubeShorts(root)) {
-                          Log.d(TAG, "BLOCKED: YouTube Shorts detected (Strong Signal)")
-                          blockAndNavigateHome("Kavach: Shorts Blocked")
-                        }
-                      } catch (e: Exception) {
-                        Log.e(TAG, "Error checking for Shorts", e)
-                      }
-                    },
-                    delayMs
-            )
+    mainHandler.postDelayed(
+            {
+              try {
+                val root = rootInActiveWindow
+                if (root != null && isYouTubeShorts(root)) {
+                  Log.d(TAG, "BLOCKED: YouTube Shorts detected (Strong Signal)")
+                  blockAndNavigateHome("Kavach: Shorts Blocked")
+                }
+              } catch (e: Exception) {
+                Log.e(TAG, "Error checking for Shorts", e)
+              }
+            },
+            delayMs
+    )
   }
 
   private fun isYouTubeShorts(root: AccessibilityNodeInfo): Boolean {
@@ -430,69 +434,6 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   }
 
   /**
-   * Detects if Instagram's bottom navigation bar is visible. The bottom nav contains: Home, Search,
-   * Reels (create), Shop, Profile tabs.
-   *
-   * When the bottom nav is visible, user is in the main feed/browse mode. When it's hidden, user is
-   * in fullscreen content mode (Reels viewer, Stories, etc.)
-   */
-  private fun isBottomNavBarVisible(root: AccessibilityNodeInfo): Boolean {
-    val screenHeight = getScreenHeight()
-    val screenWidth = getScreenWidth()
-
-    // Bottom nav bar is typically in the bottom 15% of screen
-    val bottomNavTop = (screenHeight * 0.85).toInt()
-
-    // Look for multiple clickable items arranged horizontally at the bottom
-    // Instagram's bottom nav has 5 tabs: Home, Search, Reels, Shop, Profile
-    val clickables = ArrayList<AccessibilityNodeInfo>()
-    collectClickableNodes(root, clickables)
-
-    // Filter for nodes in the bottom nav region
-    val bottomNavNodes =
-            clickables.filter { node ->
-              val rect = android.graphics.Rect()
-              node.getBoundsInScreen(rect)
-
-              // Must be in bottom 15% of screen
-              // Must have reasonable size (not tiny)
-              // Must be roughly square or icon-sized (width roughly equals height)
-              rect.top >= bottomNavTop &&
-                      rect.width() > 30 &&
-                      rect.height() > 30 &&
-                      rect.width() < screenWidth / 3 // Not a full-width button
-            }
-
-    if (bottomNavNodes.size < 3) return false
-
-    // Check if these nodes are horizontally spread across the screen
-    // (not stacked vertically like the Reels action rail)
-    val xPositions =
-            bottomNavNodes
-                    .map { node ->
-                      val rect = android.graphics.Rect()
-                      node.getBoundsInScreen(rect)
-                      rect.centerX()
-                    }
-                    .distinct()
-                    .sorted()
-
-    // If there are 3+ distinct X positions spread across screen, it's likely the bottom nav
-    if (xPositions.size >= 3) {
-      val spread = xPositions.last() - xPositions.first()
-      val spreadRatio = spread.toFloat() / screenWidth
-
-      // Bottom nav tabs are spread across most of the screen width (>50%)
-      if (spreadRatio > 0.5f) {
-        Log.d(TAG, "Found bottom nav bar: ${bottomNavNodes.size} tabs, spread ratio: $spreadRatio")
-        return true
-      }
-    }
-
-    return false
-  }
-
-  /**
    * Detects right-side action rail that is VERTICALLY CENTERED on screen.
    *
    * In fullscreen Reels: buttons are in the middle 50% of screen height In feed/other views:
@@ -600,28 +541,27 @@ class PowerMenuAccessibilityService : AccessibilityService() {
       // 1. isTabSelected can match incorrectly when nav is visible
       // 2. Structural detection (no bottom nav + centered action rail) is more accurate
       val delayMs = 400L
-      android.os.Handler(android.os.Looper.getMainLooper())
-              .postDelayed(
-                      {
-                        try {
-                          // Check cooldown again inside the delayed callback
-                          val callbackTime = System.currentTimeMillis()
-                          if (callbackTime - lastInstagramBlockTime < INSTAGRAM_BLOCK_COOLDOWN_MS) {
-                            return@postDelayed
-                          }
+      mainHandler.postDelayed(
+              {
+                try {
+                  // Check cooldown again inside the delayed callback
+                  val callbackTime = System.currentTimeMillis()
+                  if (callbackTime - lastInstagramBlockTime < INSTAGRAM_BLOCK_COOLDOWN_MS) {
+                    return@postDelayed
+                  }
 
-                          val root = rootInActiveWindow
-                          if (root != null && isInstagramReel(root)) {
-                            Log.d(TAG, "BLOCKED: Instagram Reels detected (Multi-Signal)")
-                            lastInstagramBlockTime = callbackTime
-                            blockAndNavigateHome("Kavach: Reels Blocked")
-                          }
-                        } catch (e: Exception) {
-                          Log.e(TAG, "Error checking for Instagram Reels", e)
-                        }
-                      },
-                      delayMs
-              )
+                  val root = rootInActiveWindow
+                  if (root != null && isInstagramReel(root)) {
+                    Log.d(TAG, "BLOCKED: Instagram Reels detected (Multi-Signal)")
+                    lastInstagramBlockTime = callbackTime
+                    blockAndNavigateHome("Kavach: Reels Blocked")
+                  }
+                } catch (e: Exception) {
+                  Log.e(TAG, "Error checking for Instagram Reels", e)
+                }
+              },
+              delayMs
+      )
     }
 
     // Check for Search / Explore
@@ -1096,7 +1036,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   }
 
   private fun postDelayed(delayMs: Long, action: () -> Unit) {
-    android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(action, delayMs)
+    mainHandler.postDelayed(action, delayMs)
   }
 
   override fun onInterrupt() {
