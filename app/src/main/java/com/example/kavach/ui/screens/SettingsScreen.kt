@@ -4,10 +4,13 @@ import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -89,24 +92,10 @@ fun SettingsScreen() {
                                                 )
                                 )
                                 .verticalScroll(rememberScrollState())
-                                .padding(16.dp),
+                                .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Column {
-                        Text(
-                                text = "Settings",
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                        )
-                        Text(
-                                text = "Configure your shield",
-                                fontSize = 16.sp,
-                                color = Color.White.copy(alpha = 0.5f)
-                        )
-                }
+                Spacer(modifier = Modifier.height(32.dp))
 
                 // Core Protection Section
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -127,30 +116,53 @@ fun SettingsScreen() {
                                                 if (isBlockingEnabled) "Protection active"
                                                 else "Protection disabled",
                                         action = {
-                                                KavachSwitch(
-                                                        checked = isBlockingEnabled,
-                                                        enabled = !isLocked || !isBlockingEnabled,
-                                                        onCheckedChange = { enabled ->
-                                                                if (enabled &&
-                                                                                !isAccessibilityEnabled
+                                                Box(
+                                                        modifier =
+                                                                Modifier.clickable(
+                                                                        enabled =
+                                                                                isLocked &&
+                                                                                        isBlockingEnabled, // Only clickable if it IS locked and thus the switch is disabled
+                                                                        indication = null,
+                                                                        interactionSource =
+                                                                                remember {
+                                                                                        MutableInteractionSource()
+                                                                                }
                                                                 ) {
                                                                         Toast.makeText(
                                                                                         context,
-                                                                                        "Enable Accessibility first",
+                                                                                        "Cannot change this while blocker is active",
                                                                                         Toast.LENGTH_SHORT
                                                                                 )
                                                                                 .show()
-                                                                        openAccessibilitySettings()
-                                                                        return@KavachSwitch
                                                                 }
-                                                                isBlockingEnabled = enabled
-                                                                KavachPreferences
-                                                                        .setBlockingEnabled(
-                                                                                context,
-                                                                                enabled
-                                                                        )
-                                                        }
-                                                )
+                                                ) {
+                                                        KavachSwitch(
+                                                                checked = isBlockingEnabled,
+                                                                enabled =
+                                                                        !isLocked ||
+                                                                                !isBlockingEnabled,
+                                                                onCheckedChange = { enabled ->
+                                                                        if (enabled &&
+                                                                                        !isAccessibilityEnabled
+                                                                        ) {
+                                                                                Toast.makeText(
+                                                                                                context,
+                                                                                                "Enable Accessibility first",
+                                                                                                Toast.LENGTH_SHORT
+                                                                                        )
+                                                                                        .show()
+                                                                                openAccessibilitySettings()
+                                                                                return@KavachSwitch
+                                                                        }
+                                                                        isBlockingEnabled = enabled
+                                                                        KavachPreferences
+                                                                                .setBlockingEnabled(
+                                                                                        context,
+                                                                                        enabled
+                                                                                )
+                                                                }
+                                                        )
+                                                }
                                         }
                                 )
 
@@ -163,20 +175,42 @@ fun SettingsScreen() {
                                                 if (isDevOptionsBlockEnabled) "Access blocked"
                                                 else "Access allowed",
                                         action = {
-                                                KavachSwitch(
-                                                        checked = isDevOptionsBlockEnabled,
-                                                        enabled =
-                                                                !isLocked ||
-                                                                        !isDevOptionsBlockEnabled,
-                                                        onCheckedChange = {
-                                                                isDevOptionsBlockEnabled = it
-                                                                KavachPreferences
-                                                                        .setDeveloperOptionsBlockEnabled(
-                                                                                context,
+                                                Box(
+                                                        modifier =
+                                                                Modifier.clickable(
+                                                                        enabled =
+                                                                                isLocked &&
+                                                                                        isDevOptionsBlockEnabled,
+                                                                        indication = null,
+                                                                        interactionSource =
+                                                                                remember {
+                                                                                        MutableInteractionSource()
+                                                                                }
+                                                                ) {
+                                                                        Toast.makeText(
+                                                                                        context,
+                                                                                        "Cannot change this while blocker is active",
+                                                                                        Toast.LENGTH_SHORT
+                                                                                )
+                                                                                .show()
+                                                                }
+                                                ) {
+                                                        KavachSwitch(
+                                                                checked = isDevOptionsBlockEnabled,
+                                                                enabled =
+                                                                        !isLocked ||
+                                                                                !isDevOptionsBlockEnabled,
+                                                                onCheckedChange = {
+                                                                        isDevOptionsBlockEnabled =
                                                                                 it
-                                                                        )
-                                                        }
-                                                )
+                                                                        KavachPreferences
+                                                                                .setDeveloperOptionsBlockEnabled(
+                                                                                        context,
+                                                                                        it
+                                                                                )
+                                                                }
+                                                        )
+                                                }
                                         }
                                 )
 
@@ -192,19 +226,41 @@ fun SettingsScreen() {
                                         title = "Block Unsupported Browser & Incognito",
                                         subtitle = "Enforce Chrome & block Incognito",
                                         action = {
-                                                KavachSwitch(
-                                                        checked = isFamilyFilterEnabled,
-                                                        enabled =
-                                                                !isLocked || !isFamilyFilterEnabled,
-                                                        onCheckedChange = {
-                                                                isFamilyFilterEnabled = it
-                                                                KavachPreferences
-                                                                        .setFamilyFilterEnabled(
-                                                                                context,
-                                                                                it
-                                                                        )
-                                                        }
-                                                )
+                                                Box(
+                                                        modifier =
+                                                                Modifier.clickable(
+                                                                        enabled =
+                                                                                isLocked &&
+                                                                                        isFamilyFilterEnabled,
+                                                                        indication = null,
+                                                                        interactionSource =
+                                                                                remember {
+                                                                                        MutableInteractionSource()
+                                                                                }
+                                                                ) {
+                                                                        Toast.makeText(
+                                                                                        context,
+                                                                                        "Cannot change this while blocker is active",
+                                                                                        Toast.LENGTH_SHORT
+                                                                                )
+                                                                                .show()
+                                                                }
+                                                ) {
+                                                        KavachSwitch(
+                                                                checked = isFamilyFilterEnabled,
+                                                                enabled =
+                                                                        !isLocked ||
+                                                                                !isFamilyFilterEnabled,
+                                                                onCheckedChange = {
+                                                                        isFamilyFilterEnabled = it
+                                                                        KavachPreferences
+                                                                                .setFamilyFilterEnabled(
+                                                                                        context,
+                                                                                        it
+                                                                                )
+                                                                }
+                                                        )
+                                                }
                                         }
                                 )
 
@@ -222,18 +278,41 @@ fun SettingsScreen() {
                                         title = "Force Phone Charging",
                                         subtitle = "Block phone usage until charged",
                                         action = {
-                                                KavachSwitch(
-                                                        checked = isBatteryOptEnabled,
-                                                        enabled = !isLocked || !isBatteryOptEnabled,
-                                                        onCheckedChange = {
-                                                                isBatteryOptEnabled = it
-                                                                KavachPreferences
-                                                                        .setBatteryOptimizationEnabled(
-                                                                                context,
-                                                                                it
-                                                                        )
-                                                        }
-                                                )
+                                                Box(
+                                                        modifier =
+                                                                Modifier.clickable(
+                                                                        enabled =
+                                                                                isLocked &&
+                                                                                        isBatteryOptEnabled,
+                                                                        indication = null,
+                                                                        interactionSource =
+                                                                                remember {
+                                                                                        MutableInteractionSource()
+                                                                                }
+                                                                ) {
+                                                                        Toast.makeText(
+                                                                                        context,
+                                                                                        "Cannot change this while blocker is active",
+                                                                                        Toast.LENGTH_SHORT
+                                                                                )
+                                                                                .show()
+                                                                }
+                                                ) {
+                                                        KavachSwitch(
+                                                                checked = isBatteryOptEnabled,
+                                                                enabled =
+                                                                        !isLocked ||
+                                                                                !isBatteryOptEnabled,
+                                                                onCheckedChange = {
+                                                                        isBatteryOptEnabled = it
+                                                                        KavachPreferences
+                                                                                .setBatteryOptimizationEnabled(
+                                                                                        context,
+                                                                                        it
+                                                                                )
+                                                                }
+                                                        )
+                                                }
                                         }
                                 )
                         }
@@ -264,20 +343,43 @@ fun SettingsScreen() {
                                         title = "Block Distracting Apps",
                                         subtitle = "Main toggle for app blocker",
                                         action = {
-                                                KavachSwitch(
-                                                        checked = isDistractingAppsBlockEnabled,
-                                                        enabled =
-                                                                !isLocked ||
-                                                                        !isDistractingAppsBlockEnabled,
-                                                        onCheckedChange = {
-                                                                isDistractingAppsBlockEnabled = it
-                                                                KavachPreferences
-                                                                        .setDistractingAppsBlockEnabled(
-                                                                                context,
+                                                Box(
+                                                        modifier =
+                                                                Modifier.clickable(
+                                                                        enabled =
+                                                                                isLocked &&
+                                                                                        isDistractingAppsBlockEnabled,
+                                                                        indication = null,
+                                                                        interactionSource =
+                                                                                remember {
+                                                                                        MutableInteractionSource()
+                                                                                }
+                                                                ) {
+                                                                        Toast.makeText(
+                                                                                        context,
+                                                                                        "Cannot change this while blocker is active",
+                                                                                        Toast.LENGTH_SHORT
+                                                                                )
+                                                                                .show()
+                                                                }
+                                                ) {
+                                                        KavachSwitch(
+                                                                checked =
+                                                                        isDistractingAppsBlockEnabled,
+                                                                enabled =
+                                                                        !isLocked ||
+                                                                                !isDistractingAppsBlockEnabled,
+                                                                onCheckedChange = {
+                                                                        isDistractingAppsBlockEnabled =
                                                                                 it
-                                                                        )
-                                                        }
-                                                )
+                                                                        KavachPreferences
+                                                                                .setDistractingAppsBlockEnabled(
+                                                                                        context,
+                                                                                        it
+                                                                                )
+                                                                }
+                                                        )
+                                                }
                                         }
                                 )
 
@@ -292,7 +394,7 @@ fun SettingsScreen() {
                                         onClick = { showAppSelectionDialog.value = true },
                                         action = {
                                                 Icon(
-                                                        Icons.Default.ArrowForward,
+                                                        Icons.AutoMirrored.Filled.ArrowForward,
                                                         contentDescription = null,
                                                         tint = Color.White.copy(alpha = 0.5f),
                                                         modifier = Modifier.size(20.dp)
@@ -327,19 +429,41 @@ fun SettingsScreen() {
                                         icon = Icons.Default.PlayCircle,
                                         title = "Block YouTube Shorts",
                                         action = {
-                                                KavachSwitch(
-                                                        checked = isShortsBlockEnabled,
-                                                        enabled =
-                                                                !isLocked || !isShortsBlockEnabled,
-                                                        onCheckedChange = {
-                                                                isShortsBlockEnabled = it
-                                                                KavachPreferences
-                                                                        .setShortsBlockEnabled(
-                                                                                context,
-                                                                                it
-                                                                        )
-                                                        }
-                                                )
+                                                Box(
+                                                        modifier =
+                                                                Modifier.clickable(
+                                                                        enabled =
+                                                                                isLocked &&
+                                                                                        isShortsBlockEnabled,
+                                                                        indication = null,
+                                                                        interactionSource =
+                                                                                remember {
+                                                                                        MutableInteractionSource()
+                                                                                }
+                                                                ) {
+                                                                        Toast.makeText(
+                                                                                        context,
+                                                                                        "Cannot change this while blocker is active",
+                                                                                        Toast.LENGTH_SHORT
+                                                                                )
+                                                                                .show()
+                                                                }
+                                                ) {
+                                                        KavachSwitch(
+                                                                checked = isShortsBlockEnabled,
+                                                                enabled =
+                                                                        !isLocked ||
+                                                                                !isShortsBlockEnabled,
+                                                                onCheckedChange = {
+                                                                        isShortsBlockEnabled = it
+                                                                        KavachPreferences
+                                                                                .setShortsBlockEnabled(
+                                                                                        context,
+                                                                                        it
+                                                                                )
+                                                                }
+                                                        )
+                                                }
                                         }
                                 )
 
@@ -349,18 +473,41 @@ fun SettingsScreen() {
                                         icon = Icons.Default.Movie,
                                         title = "Block Instagram Reels",
                                         action = {
-                                                KavachSwitch(
-                                                        checked = isReelsBlockEnabled,
-                                                        enabled = !isLocked || !isReelsBlockEnabled,
-                                                        onCheckedChange = {
-                                                                isReelsBlockEnabled = it
-                                                                KavachPreferences
-                                                                        .setReelsBlockEnabled(
-                                                                                context,
-                                                                                it
-                                                                        )
-                                                        }
-                                                )
+                                                Box(
+                                                        modifier =
+                                                                Modifier.clickable(
+                                                                        enabled =
+                                                                                isLocked &&
+                                                                                        isReelsBlockEnabled,
+                                                                        indication = null,
+                                                                        interactionSource =
+                                                                                remember {
+                                                                                        MutableInteractionSource()
+                                                                                }
+                                                                ) {
+                                                                        Toast.makeText(
+                                                                                        context,
+                                                                                        "Cannot change this while blocker is active",
+                                                                                        Toast.LENGTH_SHORT
+                                                                                )
+                                                                                .show()
+                                                                }
+                                                ) {
+                                                        KavachSwitch(
+                                                                checked = isReelsBlockEnabled,
+                                                                enabled =
+                                                                        !isLocked ||
+                                                                                !isReelsBlockEnabled,
+                                                                onCheckedChange = {
+                                                                        isReelsBlockEnabled = it
+                                                                        KavachPreferences
+                                                                                .setReelsBlockEnabled(
+                                                                                        context,
+                                                                                        it
+                                                                                )
+                                                                }
+                                                        )
+                                                }
                                         }
                                 )
 
@@ -370,20 +517,42 @@ fun SettingsScreen() {
                                         icon = Icons.Default.Search,
                                         title = "Block Instagram Search",
                                         action = {
-                                                KavachSwitch(
-                                                        checked = isInstaSearchBlockEnabled,
-                                                        enabled =
-                                                                !isLocked ||
-                                                                        !isInstaSearchBlockEnabled,
-                                                        onCheckedChange = {
-                                                                isInstaSearchBlockEnabled = it
-                                                                KavachPreferences
-                                                                        .setInstaSearchBlockEnabled(
-                                                                                context,
+                                                Box(
+                                                        modifier =
+                                                                Modifier.clickable(
+                                                                        enabled =
+                                                                                isLocked &&
+                                                                                        isInstaSearchBlockEnabled,
+                                                                        indication = null,
+                                                                        interactionSource =
+                                                                                remember {
+                                                                                        MutableInteractionSource()
+                                                                                }
+                                                                ) {
+                                                                        Toast.makeText(
+                                                                                        context,
+                                                                                        "Cannot change this while blocker is active",
+                                                                                        Toast.LENGTH_SHORT
+                                                                                )
+                                                                                .show()
+                                                                }
+                                                ) {
+                                                        KavachSwitch(
+                                                                checked = isInstaSearchBlockEnabled,
+                                                                enabled =
+                                                                        !isLocked ||
+                                                                                !isInstaSearchBlockEnabled,
+                                                                onCheckedChange = {
+                                                                        isInstaSearchBlockEnabled =
                                                                                 it
-                                                                        )
-                                                        }
-                                                )
+                                                                        KavachPreferences
+                                                                                .setInstaSearchBlockEnabled(
+                                                                                        context,
+                                                                                        it
+                                                                                )
+                                                                }
+                                                        )
+                                                }
                                         }
                                 )
                         }

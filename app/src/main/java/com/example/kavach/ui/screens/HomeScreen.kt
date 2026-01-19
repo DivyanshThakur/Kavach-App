@@ -444,7 +444,8 @@ fun LockStatusOverlay(
 
                                 TextButton(
                                         onClick = onDismiss,
-                                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                                        shape = RoundedCornerShape(12.dp)
                                 ) {
                                         Text(
                                                 "Close",
@@ -738,7 +739,8 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
 
                                 TextButton(
                                         onClick = onDismiss,
-                                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                                        shape = RoundedCornerShape(12.dp)
                                 ) {
                                         Text(
                                                 "Close",
