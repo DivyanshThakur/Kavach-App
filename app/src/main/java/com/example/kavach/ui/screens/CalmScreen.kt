@@ -1,6 +1,7 @@
 package com.example.kavach.ui.screens
 
 import android.content.res.Configuration
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -197,7 +198,16 @@ fun CalmScreen(
                 if (isLandscape) {
                         // Landscape Layout (Keeping mostly same structure but updated content)
                         Row(
-                                modifier = Modifier.fillMaxSize().padding(24.dp),
+                                modifier =
+                                        Modifier.fillMaxSize()
+                                                .padding(24.dp)
+                                                .animateContentSize(
+                                                        animationSpec =
+                                                                spring(
+                                                                        stiffness =
+                                                                                Spring.StiffnessLow
+                                                                )
+                                                ),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
@@ -271,7 +281,14 @@ fun CalmScreen(
                         Column(
                                 modifier =
                                         Modifier.fillMaxSize()
-                                                .padding(start = 24.dp, end = 24.dp, top = 24.dp),
+                                                .padding(start = 24.dp, end = 24.dp, top = 24.dp)
+                                                .animateContentSize(
+                                                        animationSpec =
+                                                                spring(
+                                                                        stiffness =
+                                                                                Spring.StiffnessLow
+                                                                )
+                                                ),
                                 horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                                 Spacer(modifier = Modifier.height(32.dp))

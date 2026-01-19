@@ -17,35 +17,79 @@ import java.util.concurrent.TimeUnit
 
 @Composable
 fun FlipClockTimer(durationMillis: Long, modifier: Modifier = Modifier) {
-        val days = TimeUnit.MILLISECONDS.toDays(durationMillis)
+        val totalDays = TimeUnit.MILLISECONDS.toDays(durationMillis)
+        val years = totalDays / 365
+        val days = totalDays % 365
         val hours = TimeUnit.MILLISECONDS.toHours(durationMillis) % 24
         val minutes = TimeUnit.MILLISECONDS.toMinutes(durationMillis) % 60
         val seconds = TimeUnit.MILLISECONDS.toSeconds(durationMillis) % 60
 
-        // Compact Layout
-        Row(
+        val isLongDuration = years > 0 || totalDays >= 100
+
+        Column(
                 modifier = modifier,
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
         ) {
-                if (days > 0) {
-                        FlipDigitGroup(value = days.toInt(), label = "DAYS")
-                        Spacer(modifier = Modifier.width(4.dp))
-                        ClockSeparator()
-                        Spacer(modifier = Modifier.width(4.dp))
+                if (isLongDuration) {
+                        // Multi-row Layout for long durations
+                        Row(
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
+                                if (years > 0) {
+                                        FlipDigitGroup(value = years.toInt(), label = "YEARS")
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        ClockSeparator()
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                }
+                                FlipDigitGroup(value = days.toInt(), label = "DAYS")
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Row(
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
+                                FlipDigitGroup(value = hours.toInt(), label = "HRS")
+                                Spacer(modifier = Modifier.width(4.dp))
+                                ClockSeparator()
+                                Spacer(modifier = Modifier.width(4.dp))
+
+                                FlipDigitGroup(value = minutes.toInt(), label = "MINS")
+                                Spacer(modifier = Modifier.width(4.dp))
+                                ClockSeparator()
+                                Spacer(modifier = Modifier.width(4.dp))
+
+                                FlipDigitGroup(value = seconds.toInt(), label = "SECS")
+                        }
+                } else {
+                        // Single Row Layout for short durations
+                        Row(
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
+                                if (days > 0) {
+                                        FlipDigitGroup(value = days.toInt(), label = "DAYS")
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        ClockSeparator()
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                }
+
+                                FlipDigitGroup(value = hours.toInt(), label = "HRS")
+                                Spacer(modifier = Modifier.width(4.dp))
+                                ClockSeparator()
+                                Spacer(modifier = Modifier.width(4.dp))
+
+                                FlipDigitGroup(value = minutes.toInt(), label = "MINS")
+                                Spacer(modifier = Modifier.width(4.dp))
+                                ClockSeparator()
+                                Spacer(modifier = Modifier.width(4.dp))
+
+                                FlipDigitGroup(value = seconds.toInt(), label = "SECS")
+                        }
                 }
-
-                FlipDigitGroup(value = hours.toInt(), label = "HRS")
-                Spacer(modifier = Modifier.width(4.dp))
-                ClockSeparator()
-                Spacer(modifier = Modifier.width(4.dp))
-
-                FlipDigitGroup(value = minutes.toInt(), label = "MINS")
-                Spacer(modifier = Modifier.width(4.dp))
-                ClockSeparator()
-                Spacer(modifier = Modifier.width(4.dp))
-
-                FlipDigitGroup(value = seconds.toInt(), label = "SECS")
         }
 }
 
@@ -64,11 +108,17 @@ fun ClockSeparator() {
 fun FlipDigitGroup(value: Int, label: String) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        val valClamped = value.coerceAtMost(99)
-                        val tens = valClamped / 10
-                        val ones = valClamped % 10
-                        FlipCard(tens)
-                        FlipCard(ones)
+                        val digits = value.toString().map { it.toString().toInt() }
+                        // Ensure at least 2 digits for consistency like 05, but for days allow
+                        // growing
+                        // However, standard implementation usually pads with 0 only if needed.
+                        // For Days, we just show what we have, e.g. 1, 12, 123.
+                        // But looking at existing code for generic usage (HRS, MINS, SECS) they
+                        // expect 2 digits.
+                        // Let's pad to 2 digits minimum.
+
+                        val paddedValue = if (value < 10) "0$value" else "$value"
+                        paddedValue.forEach { FlipCard(it.toString().toInt()) }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(

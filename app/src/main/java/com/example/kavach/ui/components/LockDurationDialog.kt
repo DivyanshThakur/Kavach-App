@@ -48,6 +48,7 @@ fun LockDurationDialog(
 
         val durationOptions = remember {
                 listOf(
+                        "15 Secs" to TimeUnit.SECONDS.toMillis(15),
                         "1 Min" to TimeUnit.MINUTES.toMillis(1),
                         "15 Mins" to TimeUnit.MINUTES.toMillis(15),
                         "30 Mins" to TimeUnit.MINUTES.toMillis(30),
@@ -60,7 +61,11 @@ fun LockDurationDialog(
                         "5 Days" to TimeUnit.DAYS.toMillis(5),
                         "7 Days" to TimeUnit.DAYS.toMillis(7),
                         "14 Days" to TimeUnit.DAYS.toMillis(14),
-                        "30 Days" to TimeUnit.DAYS.toMillis(30)
+                        "30 Days" to TimeUnit.DAYS.toMillis(30),
+                        "60 Days" to TimeUnit.DAYS.toMillis(60),
+                        "90 Days" to TimeUnit.DAYS.toMillis(90),
+                        "180 Days" to TimeUnit.DAYS.toMillis(180),
+                        "365 Days" to TimeUnit.DAYS.toMillis(365)
                 )
         }
 
@@ -68,7 +73,7 @@ fun LockDurationDialog(
         val now = System.currentTimeMillis()
         // If extending, start valid dates from the lock end time, otherwise from now
         val minValidDate = if (isExtending && currentLockEndTime > now) currentLockEndTime else now
-        val maxDate = now + TimeUnit.DAYS.toMillis(100)
+        val maxDate = now + TimeUnit.DAYS.toMillis(365 * 5)
 
         val datePickerState =
                 rememberDatePickerState(

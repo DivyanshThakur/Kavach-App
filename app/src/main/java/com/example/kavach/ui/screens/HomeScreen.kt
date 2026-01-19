@@ -5,6 +5,14 @@ import android.content.res.Configuration
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -78,7 +86,7 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                 }
 
         // State
-        val isLocked = KavachPreferences.isLocked(context)
+        val isLocked = remember(currentTime) { KavachPreferences.isLocked(context) }
         val lockEndTime = KavachPreferences.getLockEndTime(context)
         val streakStartTime = KavachPreferences.getStreakStartTime(context)
 
@@ -138,7 +146,16 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                 if (isLandscape) {
                         // Landscape Layout
                         Row(
-                                modifier = Modifier.fillMaxSize().padding(24.dp),
+                                modifier =
+                                        Modifier.fillMaxSize()
+                                                .padding(24.dp)
+                                                .animateContentSize(
+                                                        animationSpec =
+                                                                spring(
+                                                                        stiffness =
+                                                                                Spring.StiffnessLow
+                                                                )
+                                                ),
                                 verticalAlignment = Alignment.CenterVertically, // Center vertically
                                 horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
@@ -148,49 +165,77 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                                         verticalArrangement = Arrangement.Center,
                                         modifier = Modifier.weight(1f)
                                 ) {
-                                        if (isLocked) {
-                                                Surface(
-                                                        color = KavachGreen.copy(alpha = 0.2f),
-                                                        shape = MaterialTheme.shapes.medium,
-                                                        modifier = Modifier.padding(bottom = 16.dp)
+                                        AnimatedVisibility(
+                                                visible = isLocked,
+                                                enter = fadeIn() + expandVertically(),
+                                                exit = fadeOut() + shrinkVertically()
+                                        ) {
+                                                Column(
+                                                        horizontalAlignment =
+                                                                Alignment.CenterHorizontally
                                                 ) {
-                                                        Row(
-                                                                verticalAlignment =
-                                                                        Alignment.CenterVertically,
+                                                        Surface(
+                                                                color =
+                                                                        KavachGreen.copy(
+                                                                                alpha = 0.2f
+                                                                        ),
+                                                                shape = MaterialTheme.shapes.medium,
                                                                 modifier =
                                                                         Modifier.padding(
-                                                                                horizontal = 12.dp,
-                                                                                vertical = 6.dp
+                                                                                bottom = 16.dp
                                                                         )
                                                         ) {
-                                                                Icon(
-                                                                        Icons.Default.Lock,
-                                                                        contentDescription = null,
-                                                                        tint = KavachGreen,
+                                                                Row(
+                                                                        verticalAlignment =
+                                                                                Alignment
+                                                                                        .CenterVertically,
                                                                         modifier =
-                                                                                Modifier.size(16.dp)
-                                                                )
-                                                                Spacer(
-                                                                        modifier =
-                                                                                Modifier.width(8.dp)
-                                                                )
-                                                                Text(
-                                                                        text = "System Secured",
-                                                                        color = KavachGreen,
-                                                                        fontSize = 14.sp,
-                                                                        fontWeight =
-                                                                                FontWeight.SemiBold
-                                                                )
+                                                                                Modifier.padding(
+                                                                                        horizontal =
+                                                                                                12.dp,
+                                                                                        vertical =
+                                                                                                6.dp
+                                                                                )
+                                                                ) {
+                                                                        Icon(
+                                                                                Icons.Default.Lock,
+                                                                                contentDescription =
+                                                                                        null,
+                                                                                tint = KavachGreen,
+                                                                                modifier =
+                                                                                        Modifier.size(
+                                                                                                16.dp
+                                                                                        )
+                                                                        )
+                                                                        Spacer(
+                                                                                modifier =
+                                                                                        Modifier.width(
+                                                                                                8.dp
+                                                                                        )
+                                                                        )
+                                                                        Text(
+                                                                                text =
+                                                                                        "System Secured",
+                                                                                color = KavachGreen,
+                                                                                fontSize = 14.sp,
+                                                                                fontWeight =
+                                                                                        FontWeight
+                                                                                                .SemiBold
+                                                                        )
+                                                                }
                                                         }
-                                                }
 
-                                                Text(
-                                                        text =
-                                                                "Strict Mode Active • Settings Locked",
-                                                        color = Color.White.copy(alpha = 0.5f),
-                                                        fontSize = 14.sp,
-                                                        textAlign = TextAlign.Center
-                                                )
+                                                        Text(
+                                                                text =
+                                                                        "Strict Mode Active • Settings Locked",
+                                                                color =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.5f
+                                                                        ),
+                                                                fontSize = 14.sp,
+                                                                textAlign = TextAlign.Center
+                                                        )
+                                                }
                                         }
                                 }
 
@@ -203,25 +248,45 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                                 verticalArrangement = Arrangement.Center
                                         ) {
-                                                if (isLocked) {
-                                                        Text(
-                                                                text = "Time Protected",
-                                                                color =
-                                                                        Color.White.copy(
-                                                                                alpha = 0.7f
-                                                                        ),
-                                                                fontSize = 14.sp,
-                                                                fontWeight = FontWeight.Medium
-                                                        )
-                                                        Spacer(modifier = Modifier.height(8.dp))
-                                                        FlipClockTimer(
-                                                                durationMillis =
-                                                                        if (isLocked)
-                                                                                currentTime -
-                                                                                        streakStartTime
-                                                                        else 0L
-                                                        )
-                                                        Spacer(modifier = Modifier.height(32.dp))
+                                                AnimatedVisibility(
+                                                        visible = isLocked,
+                                                        enter = fadeIn() + expandVertically(),
+                                                        exit = fadeOut() + shrinkVertically()
+                                                ) {
+                                                        Column(
+                                                                horizontalAlignment =
+                                                                        Alignment.CenterHorizontally
+                                                        ) {
+                                                                Text(
+                                                                        text = "Time Protected",
+                                                                        color =
+                                                                                Color.White.copy(
+                                                                                        alpha = 0.7f
+                                                                                ),
+                                                                        fontSize = 14.sp,
+                                                                        fontWeight =
+                                                                                FontWeight.Medium
+                                                                )
+                                                                Spacer(
+                                                                        modifier =
+                                                                                Modifier.height(
+                                                                                        8.dp
+                                                                                )
+                                                                )
+                                                                FlipClockTimer(
+                                                                        durationMillis =
+                                                                                if (isLocked)
+                                                                                        currentTime -
+                                                                                                streakStartTime
+                                                                                else 0L
+                                                                )
+                                                                Spacer(
+                                                                        modifier =
+                                                                                Modifier.height(
+                                                                                        32.dp
+                                                                                )
+                                                                )
+                                                        }
                                                 }
 
                                                 BigPowerButton(
@@ -235,12 +300,53 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                         // Portrait Layout
                         Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier.fillMaxSize().padding(24.dp)
+                                modifier =
+                                        Modifier.fillMaxSize()
+                                                .padding(24.dp)
+                                                .animateContentSize(
+                                                        animationSpec =
+                                                                spring(
+                                                                        stiffness =
+                                                                                Spring.StiffnessLow
+                                                                )
+                                                )
                         ) {
                                 Spacer(modifier = Modifier.height(32.dp))
 
                                 // Status Chip Placement
-                                if (isLocked) {
+                                AnimatedVisibility(
+                                        visible = isLocked,
+                                        enter =
+                                                fadeIn(
+                                                        animationSpec =
+                                                                spring(
+                                                                        stiffness =
+                                                                                Spring.StiffnessLow
+                                                                )
+                                                ) +
+                                                        expandVertically(
+                                                                animationSpec =
+                                                                        spring(
+                                                                                stiffness =
+                                                                                        Spring.StiffnessLow
+                                                                        )
+                                                        ),
+                                        exit =
+                                                fadeOut(
+                                                        animationSpec =
+                                                                spring(
+                                                                        stiffness =
+                                                                                Spring.StiffnessLow
+                                                                )
+                                                ) +
+                                                        shrinkVertically(
+                                                                animationSpec =
+                                                                        spring(
+                                                                                stiffness =
+                                                                                        Spring.StiffnessLow
+                                                                        )
+                                                        )
+                                ) {
                                         Surface(
                                                 color = KavachGreen.copy(alpha = 0.2f),
                                                 shape = MaterialTheme.shapes.extraLarge,
@@ -270,7 +376,41 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                                                         )
                                                 }
                                         }
-                                } else {
+                                }
+
+                                AnimatedVisibility(
+                                        visible = !isLocked,
+                                        enter =
+                                                fadeIn(
+                                                        animationSpec =
+                                                                spring(
+                                                                        stiffness =
+                                                                                Spring.StiffnessLow
+                                                                )
+                                                ) +
+                                                        expandVertically(
+                                                                animationSpec =
+                                                                        spring(
+                                                                                stiffness =
+                                                                                        Spring.StiffnessLow
+                                                                        )
+                                                        ),
+                                        exit =
+                                                fadeOut(
+                                                        animationSpec =
+                                                                spring(
+                                                                        stiffness =
+                                                                                Spring.StiffnessLow
+                                                                )
+                                                ) +
+                                                        shrinkVertically(
+                                                                animationSpec =
+                                                                        spring(
+                                                                                stiffness =
+                                                                                        Spring.StiffnessLow
+                                                                        )
+                                                        )
+                                ) {
                                         Surface(
                                                 color = Color.White.copy(alpha = 0.05f),
                                                 shape = MaterialTheme.shapes.extraLarge,
@@ -291,27 +431,95 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
 
                                 Spacer(modifier = Modifier.weight(1f))
 
-                                if (isLocked) {
-                                        Text(
-                                                text = "Time Protected",
-                                                color = Color.White.copy(alpha = 0.7f),
-                                                fontSize = 14.sp,
-                                                fontWeight = FontWeight.Medium
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        FlipClockTimer(
-                                                durationMillis =
-                                                        if (isLocked) currentTime - streakStartTime
-                                                        else 0L
-                                        )
-                                        Spacer(modifier = Modifier.height(32.dp))
+                                AnimatedVisibility(
+                                        visible = isLocked,
+                                        enter =
+                                                fadeIn(
+                                                        animationSpec =
+                                                                spring(
+                                                                        stiffness =
+                                                                                Spring.StiffnessLow
+                                                                )
+                                                ) +
+                                                        expandVertically(
+                                                                animationSpec =
+                                                                        spring(
+                                                                                stiffness =
+                                                                                        Spring.StiffnessLow
+                                                                        )
+                                                        ),
+                                        exit =
+                                                fadeOut(
+                                                        animationSpec =
+                                                                spring(
+                                                                        stiffness =
+                                                                                Spring.StiffnessLow
+                                                                )
+                                                ) +
+                                                        shrinkVertically(
+                                                                animationSpec =
+                                                                        spring(
+                                                                                stiffness =
+                                                                                        Spring.StiffnessLow
+                                                                        )
+                                                        )
+                                ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                                Text(
+                                                        text = "Time Protected",
+                                                        color = Color.White.copy(alpha = 0.7f),
+                                                        fontSize = 14.sp,
+                                                        fontWeight = FontWeight.Medium
+                                                )
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                FlipClockTimer(
+                                                        durationMillis =
+                                                                if (isLocked)
+                                                                        currentTime -
+                                                                                streakStartTime
+                                                                else 0L
+                                                )
+                                                Spacer(modifier = Modifier.height(32.dp))
+                                        }
                                 }
 
                                 BigPowerButton(isLocked = isLocked, onClick = onButtonClick)
 
                                 Spacer(modifier = Modifier.weight(1f))
 
-                                if (isLocked) {
+                                AnimatedVisibility(
+                                        visible = isLocked,
+                                        enter =
+                                                fadeIn(
+                                                        animationSpec =
+                                                                spring(
+                                                                        stiffness =
+                                                                                Spring.StiffnessLow
+                                                                )
+                                                ) +
+                                                        expandVertically(
+                                                                animationSpec =
+                                                                        spring(
+                                                                                stiffness =
+                                                                                        Spring.StiffnessLow
+                                                                        )
+                                                        ),
+                                        exit =
+                                                fadeOut(
+                                                        animationSpec =
+                                                                spring(
+                                                                        stiffness =
+                                                                                Spring.StiffnessLow
+                                                                )
+                                                ) +
+                                                        shrinkVertically(
+                                                                animationSpec =
+                                                                        spring(
+                                                                                stiffness =
+                                                                                        Spring.StiffnessLow
+                                                                        )
+                                                        )
+                                ) {
                                         Text(
                                                 text = "Strict Mode Active • Settings Locked",
                                                 color = Color.White.copy(alpha = 0.5f),
