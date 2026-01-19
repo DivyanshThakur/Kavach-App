@@ -104,7 +104,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // Debounce mechanism
     private var lastTriggerTime = 0L
     private var lastInstagramBlockTime = 0L
-    private const val INSTAGRAM_BLOCK_COOLDOWN_MS = 2000L // 2 second cooldown after blocking
+    private const val INSTAGRAM_BLOCK_COOLDOWN_MS = 400L // 400ms cooldown after blocking
 
     var isServiceRunning = false
       private set
@@ -131,6 +131,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   // Shared handler for all delayed operations (prevents memory leaks from creating multiple
   // handlers)
   private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+  // Track pending callbacks for proper cleanup
+  private var pendingYouTubeCheck: Runnable? = null
+  private var pendingInstagramCheck: Runnable? = null
 
   private inner class BatteryReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -223,8 +227,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     val packageName = event.packageName?.toString() ?: return
     val className = event.className?.toString() ?: ""
 
-    // Broad logging for debugging
-    Log.d(TAG, "Event: pkg=$packageName, class=$className, type=${event.eventType}")
+    // Debug logging (only in debug mode to reduce overhead)
+    if (DEBUG_MODE) {
+      Log.d(TAG, "Event: pkg=$packageName, class=$className, type=${event.eventType}")
+    }
 
     // 1. Check for Power Dialog
     if (isPowerDialog(className, event, packageName)) {
@@ -1061,6 +1067,11 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // Stop Timer Monitoring
     timerMonitorHandler?.removeCallbacksAndMessages(null)
     timerMonitorHandler = null
+
+    // Cancel pending handler callbacks to prevent leaks
+    pendingYouTubeCheck?.let { mainHandler.removeCallbacks(it) }
+    pendingInstagramCheck?.let { mainHandler.removeCallbacks(it) }
+    mainHandler.removeCallbacksAndMessages(null)
 
     Log.d(TAG, "Kavach Accessibility Service destroyed")
   }
