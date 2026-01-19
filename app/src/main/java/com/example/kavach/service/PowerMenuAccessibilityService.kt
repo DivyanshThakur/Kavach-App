@@ -68,6 +68,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     private const val TEXT_HOME = "Home"
     private const val TEXT_KAVACH = "Kavach"
     private const val TEXT_DEV_OPTIONS = "Developer options"
+    private const val TEXT_APP_INFO = "App info"
+    private const val TEXT_DEVICE_ADMIN = "Device admin app"
 
     // YouTube Shorts Detection IDs
     private val REEL_IDS =
@@ -592,15 +594,30 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     val text = getEventText(event)
     val contentDesc = getEventContentDescription(event)
 
+    // 1. Text-based Fallback (Legacy/Quick Check)
     // If user is looking at Kavach settings, kick them out
     if (containsKeyword(text, contentDesc, TEXT_KAVACH)) {
-      Log.d(TAG, "PROTECTION: User detected in Settings > Kavach - redirecting")
-      performGlobalAction(GLOBAL_ACTION_BACK)
-      performGlobalAction(GLOBAL_ACTION_HOME)
-      return
+      // We double check with more robust detection to ensure we don't block
+      // innocent lists containing "Kavach" unless strictly needed, but for now
+      // the keyword "Kavach" in Settings is suspicious enough if we are not in our own app.
+      // However, we want to specific logic for "App Info" and "Device Admin"
     }
 
-    // Check for Developer Options
+    // 2. Robust Screen Scanning (App Info & Device Admin)
+    // This handles "App info" and "Device admin app" screens specifically for Kavach
+    val root = rootInActiveWindow
+    if (root != null) {
+      if (isKavachAppInfoOrDeviceAdmin(root)) {
+        Log.d(TAG, "PROTECTION: Blocked App Info or Device Admin for Kavach")
+        performGlobalAction(GLOBAL_ACTION_BACK)
+        performGlobalAction(GLOBAL_ACTION_HOME)
+        android.widget.Toast.makeText(this, "Restricted Area", android.widget.Toast.LENGTH_SHORT)
+                .show()
+        return
+      }
+    }
+
+    // 3. Developer Options
     if (containsKeyword(text, contentDesc, TEXT_DEV_OPTIONS)) {
       if (KavachPreferences.isBlockingEnabled(this) &&
                       KavachPreferences.isDeveloperOptionsBlockEnabled(this)
@@ -612,6 +629,28 @@ class PowerMenuAccessibilityService : AccessibilityService() {
         )
       }
     }
+  }
+
+  private fun isKavachAppInfoOrDeviceAdmin(root: AccessibilityNodeInfo): Boolean {
+    // We look for "Kavach" on the screen
+    val kavachNodes = root.findAccessibilityNodeInfosByText(TEXT_KAVACH)
+    if (kavachNodes.isNullOrEmpty()) return false
+
+    // If Kavach is present, checks if it's the "App info" screen
+    val appInfoNodes = root.findAccessibilityNodeInfosByText(TEXT_APP_INFO)
+    if (!appInfoNodes.isNullOrEmpty()) {
+      Log.d(TAG, "Detected 'App info' + 'Kavach'")
+      return true
+    }
+
+    // Check for "Device admin app" screen
+    val deviceAdminNodes = root.findAccessibilityNodeInfosByText(TEXT_DEVICE_ADMIN)
+    if (!deviceAdminNodes.isNullOrEmpty()) {
+      Log.d(TAG, "Detected 'Device admin app' + 'Kavach'")
+      return true
+    }
+
+    return false
   }
 
   private fun handleFamilyFilterProtection(event: AccessibilityEvent) {
