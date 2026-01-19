@@ -19,9 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.kavach.ui.components.AppSelectionDialog
 import com.example.kavach.ui.components.KavachGlassCard
 import com.example.kavach.ui.components.KavachSettingsItem
@@ -71,10 +74,13 @@ fun SettingsScreen() {
                         .show()
         }
 
+        val lifecycleOwner = LocalLifecycleOwner.current
         LaunchedEffect(Unit) {
-                while (true) {
-                        delay(1000)
-                        refreshTrigger++
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        while (true) {
+                                delay(1000)
+                                refreshTrigger++
+                        }
                 }
         }
 

@@ -28,11 +28,14 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.kavach.ui.components.BigPowerButton
 import com.example.kavach.ui.components.FlipClockTimer
 import com.example.kavach.ui.components.LockDurationDialog
@@ -48,22 +51,27 @@ import kotlinx.coroutines.delay
 fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown: () -> Unit = {}) {
         val context = LocalContext.current
         val haptic = LocalHapticFeedback.current
+        val lifecycleOwner = LocalLifecycleOwner.current
         val currentTime by
                 produceState(initialValue = System.currentTimeMillis()) {
-                        while (true) {
-                                delay(1000)
-                                value = System.currentTimeMillis()
+                        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                                while (true) {
+                                        delay(1000)
+                                        value = System.currentTimeMillis()
 
-                                // Permission Sync: Reset lock if permissions are lost
-                                if (KavachPreferences.isLocked(context)) {
-                                        val hasAccessibility =
-                                                PermissionUtils.isAccessibilityServiceEnabled(
-                                                        context
-                                                )
-                                        val hasAdmin = PermissionUtils.isDeviceAdminActive(context)
+                                        // Permission Sync: Reset lock if permissions are lost
+                                        if (KavachPreferences.isLocked(context)) {
+                                                val hasAccessibility =
+                                                        PermissionUtils
+                                                                .isAccessibilityServiceEnabled(
+                                                                        context
+                                                                )
+                                                val hasAdmin =
+                                                        PermissionUtils.isDeviceAdminActive(context)
 
-                                        if (!hasAccessibility || !hasAdmin) {
-                                                KavachPreferences.setLockEndTime(context, 0)
+                                                if (!hasAccessibility || !hasAdmin) {
+                                                        KavachPreferences.setLockEndTime(context, 0)
+                                                }
                                         }
                                 }
                         }
@@ -458,10 +466,13 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
         // Auto-refresh permission status to detect when user grants them
         var refreshTrigger by remember { mutableIntStateOf(0) }
 
+        val lifecycleOwner = LocalLifecycleOwner.current
         LaunchedEffect(Unit) {
-                while (true) {
-                        delay(1500) // Check every 1.5s - permissions don't change frequently
-                        refreshTrigger++
+                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        while (true) {
+                                delay(500) // Check every 500ms
+                                refreshTrigger++
+                        }
                 }
         }
 
