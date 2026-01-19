@@ -104,6 +104,101 @@ fun SettingsScreen() {
         ) {
                 Spacer(modifier = Modifier.height(32.dp))
 
+                // Device Setup Section (New)
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(
+                                text = "DEVICE SETUP",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF8e2de2),
+                                letterSpacing = 1.sp,
+                                modifier = Modifier.padding(start = 8.dp)
+                        )
+
+                        KavachGlassCard {
+                                val isAutoStartAvailable = remember {
+                                        com.example.kavach.util.AutoStartPermissionHelper
+                                                .isAutoStartPermissionAvailable()
+                                }
+
+                                if (isAutoStartAvailable) {
+                                        KavachSettingsItem(
+                                                icon = Icons.Default.SettingsSystemDaydream,
+                                                title = "Enable Autostart",
+                                                subtitle = "Required for background protection",
+                                                action = {
+                                                        Icon(
+                                                                Icons.AutoMirrored.Filled
+                                                                        .ArrowForward,
+                                                                contentDescription = null,
+                                                                tint =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.5f
+                                                                        ),
+                                                                modifier = Modifier.size(20.dp)
+                                                        )
+                                                },
+                                                onClick = {
+                                                        val success =
+                                                                com.example.kavach.util
+                                                                        .AutoStartPermissionHelper
+                                                                        .getAutoStartPermission(
+                                                                                context
+                                                                        )
+                                                        if (!success) {
+                                                                Toast.makeText(
+                                                                                context,
+                                                                                "Autostart settings not found",
+                                                                                Toast.LENGTH_SHORT
+                                                                        )
+                                                                        .show()
+                                                        }
+                                                }
+                                        )
+                                        HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+                                }
+
+                                KavachSettingsItem(
+                                        icon = Icons.Default.BatteryStd,
+                                        title = "Ignore Battery Optimization",
+                                        subtitle =
+                                                if (PermissionUtils.isBatteryOptimizationIgnored(
+                                                                context
+                                                        )
+                                                )
+                                                        "Optimized"
+                                                else "Action Required",
+                                        action = {
+                                                Icon(
+                                                        Icons.AutoMirrored.Filled.ArrowForward,
+                                                        contentDescription = null,
+                                                        tint = Color.White.copy(alpha = 0.5f),
+                                                        modifier = Modifier.size(20.dp)
+                                                )
+                                        },
+                                        onClick = {
+                                                if (!PermissionUtils.isBatteryOptimizationIgnored(
+                                                                context
+                                                        )
+                                                ) {
+                                                        val intent =
+                                                                Intent(
+                                                                        Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS
+                                                                )
+                                                        context.startActivity(intent)
+                                                } else {
+                                                        Toast.makeText(
+                                                                        context,
+                                                                        "Battery optimization already ignored",
+                                                                        Toast.LENGTH_SHORT
+                                                                )
+                                                                .show()
+                                                }
+                                        }
+                                )
+                        }
+                }
+
                 // Core Protection Section
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Text(

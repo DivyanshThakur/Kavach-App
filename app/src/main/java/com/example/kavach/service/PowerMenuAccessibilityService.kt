@@ -629,13 +629,13 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // Is it an unsupported known browser?
     val isUnsupportedBrowser = KNOWN_BROWSERS_PREFIXES.any { packageName.startsWith(it) }
     if (isUnsupportedBrowser) {
-      Log.d(TAG, "BLOCKED: Unsupported Browser detected: $packageName")
-      // Show overlay to explain why
-      showOverlay(
-              message = "Browser Restricted",
-              subMessage = "This browser is not supported by Kavach.\nPlease use Chrome."
-      )
-      // Also try to go home/back after a short delay or let overlay handle it
+      Log.d(TAG, "ALLOWED: Unsupported Browser detected: $packageName")
+      // Don't block, just warn that protection is limited
+      // We limit this to debug or a single toast to avoid spamming, but for now a simple check is
+      // fine
+      // or we can just rely on the user knowing.
+      // Let's show a toast occasionally? Or just allow it.
+      // For now, silently allow to prevent user frustration, as per "Global Support" goal.
       return
     }
   }
