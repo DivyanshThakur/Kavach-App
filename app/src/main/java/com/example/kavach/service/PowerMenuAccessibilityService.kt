@@ -24,6 +24,9 @@ import com.example.kavach.ui.BlockingScreen
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.OverlayLifecycleOwner
 import com.example.kavach.util.TimerNotificationManager
+import java.util.ArrayList
+import java.util.HashMap
+import kotlin.math.abs
 
 class PowerMenuAccessibilityService : AccessibilityService() {
 
@@ -65,6 +68,15 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     private const val TEXT_HOME = "Home"
     private const val TEXT_KAVACH = "Kavach"
     private const val TEXT_DEV_OPTIONS = "Developer options"
+
+    // YouTube Shorts Detection IDs
+    private val REEL_IDS =
+            listOf(
+                    "com.google.android.youtube:id/reel_player",
+                    "com.google.android.youtube:id/reel_recycler",
+                    "com.google.android.youtube:id/reel_watch_layout"
+            )
+    private const val ID_PLAYER_SEEKBAR = "com.google.android.youtube:id/player_seekbar"
 
     // Family Filter - Incognito Detection
     // Browsers
@@ -263,19 +275,122 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     if (!KavachPreferences.isBlockingEnabled(this) || !KavachPreferences.isShortsBlockEnabled(this))
             return
 
-    val text = getEventText(event)
-    val contentDesc = getEventContentDescription(event)
-
-    var isShortsDetected = containsKeyword(text, contentDesc, TEXT_SHORTS)
-
-    // Scan Window Content for more reliable detection
-    if (!isShortsDetected) {
-      isShortsDetected = isTabSelected(TEXT_SHORTS)
+    // 1. Immediate Tab Check (Restored)
+    // This catches users explicitly tapping the "Shorts" tab
+    if (isTabSelected(TEXT_SHORTS)) {
+      Log.d(TAG, "BLOCKED: YouTube Shorts detected (Tab Selected)")
+      blockAndNavigateHome("Kavach: Shorts Blocked")
+      return
     }
 
-    if (isShortsDetected) {
-      Log.d(TAG, "BLOCKED: YouTube Shorts detected")
-      blockAndNavigateHome("Kavach: Shorts Blocked")
+    // 2. Debounced Structural Check (Robust)
+    // This catches Shorts opened from Home feed, Search, etc.
+    val delayMs = 400L
+    android.os.Handler(android.os.Looper.getMainLooper())
+            .postDelayed(
+                    {
+                      try {
+                        val root = rootInActiveWindow
+                        if (root != null && isYouTubeShorts(root)) {
+                          Log.d(TAG, "BLOCKED: YouTube Shorts detected (Strong Signal)")
+                          blockAndNavigateHome("Kavach: Shorts Blocked")
+                        }
+                      } catch (e: Exception) {
+                        Log.e(TAG, "Error checking for Shorts", e)
+                      }
+                    },
+                    delayMs
+            )
+  }
+
+  private fun isYouTubeShorts(root: AccessibilityNodeInfo): Boolean {
+    val hasReel = findByIds(root, REEL_IDS)
+    val hasNoSeekBar = !findById(root, ID_PLAYER_SEEKBAR)
+    val hasVerticalActions = detectVerticalActionStack(root)
+
+    val isShort = hasReel && hasNoSeekBar && hasVerticalActions
+    if (isShort) {
+      Log.d(
+              TAG,
+              "Shorts Detected: Reel=$hasReel, NoSeekBar=$hasNoSeekBar, VerticalStack=$hasVerticalActions"
+      )
+    }
+    return isShort
+  }
+
+  private fun findByIds(root: AccessibilityNodeInfo, ids: List<String>): Boolean {
+    for (id in ids) {
+      if (root.findAccessibilityNodeInfosByViewId(id)?.isNotEmpty() == true) return true
+    }
+    return false
+  }
+
+  private fun findById(root: AccessibilityNodeInfo, id: String): Boolean {
+    return root.findAccessibilityNodeInfosByViewId(id)?.isNotEmpty() == true
+  }
+
+  private fun detectVerticalActionStack(root: AccessibilityNodeInfo): Boolean {
+    // Collect all clickable nodes
+    val clickables = ArrayList<AccessibilityNodeInfo>()
+    collectClickableNodes(root, clickables)
+
+    // Group by X coordinates (with some tolerance)
+    val columns = HashMap<Int, MutableList<AccessibilityNodeInfo>>()
+    val tolerance = 20 // pixels
+
+    for (node in clickables) {
+      val rect = android.graphics.Rect()
+      node.getBoundsInScreen(rect)
+
+      // Filter out small/invisible nodes
+      if (rect.width() < 20 || rect.height() < 20) continue
+
+      // Find a matching column
+      var foundColumnKey: Int? = null
+      for (key in columns.keys) {
+        if (abs(rect.left - key) <= tolerance) {
+          foundColumnKey = key
+          break
+        }
+      }
+
+      if (foundColumnKey != null) {
+        columns[foundColumnKey]?.add(node)
+      } else {
+        columns[rect.left] = mutableListOf(node)
+      }
+    }
+
+    // Check for a stack of 3+ buttons
+    for (column in columns.values) {
+      if (column.size >= 3) {
+        // Sort by Y to ensure they are stacked vertically
+        column.sortBy {
+          val r = android.graphics.Rect()
+          it.getBoundsInScreen(r)
+          r.top
+        }
+
+        // Verify implicit vertical structure (checking if they are roughly same width and aligned)
+        // For now, having 3+ clickable items in a strict vertical alignment is a strong signal for
+        // the side bar
+        return true
+      }
+    }
+
+    return false
+  }
+
+  private fun collectClickableNodes(
+          node: AccessibilityNodeInfo?,
+          list: MutableList<AccessibilityNodeInfo>
+  ) {
+    if (node == null) return
+    if (node.isClickable && node.isVisibleToUser) {
+      list.add(node)
+    }
+    for (i in 0 until node.childCount) {
+      collectClickableNodes(node.getChild(i), list)
     }
   }
 
@@ -752,7 +867,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   }
 
   private fun getEventText(event: AccessibilityEvent): String {
-    return event.text?.joinToString(" ") ?: ""
+    return event.text.joinToString(" ")
   }
 
   private fun getEventContentDescription(event: AccessibilityEvent): String {
