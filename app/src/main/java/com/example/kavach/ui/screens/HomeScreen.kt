@@ -45,8 +45,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.kavach.ui.components.BigPowerButton
+import com.example.kavach.ui.components.DelayLockDialog
+import com.example.kavach.ui.components.DelayUnlockWaitingDialog
 import com.example.kavach.ui.components.FlipClockTimer
 import com.example.kavach.ui.components.LockDurationDialog
+import com.example.kavach.ui.components.LockTypeOption
+import com.example.kavach.ui.components.LockTypeSelectionDialog
+import com.example.kavach.ui.components.RandomTextLockConfigDialog
+import com.example.kavach.ui.components.RandomTextUnlockDialog
 import com.example.kavach.ui.theme.KavachBlueDark
 import com.example.kavach.ui.theme.KavachBlueMedium
 import com.example.kavach.ui.theme.KavachGreen
@@ -86,15 +92,26 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                 }
 
         // State
-        val isLocked = remember(currentTime) { KavachPreferences.isLocked(context) }
+        val isLocked =
+                remember(currentTime) { KavachPreferences.isBlockerEffectivelyActive(context) }
         val lockEndTime = KavachPreferences.getLockEndTime(context)
         val streakStartTime = KavachPreferences.getStreakStartTime(context)
+        val lockType = remember(currentTime) { KavachPreferences.getLockType(context) }
 
         // Dialogs
         var showLockDialog by remember { mutableStateOf(false) }
         var showStatusOverlay by remember { mutableStateOf(false) }
-
         var showPermissionDialog by remember { mutableStateOf(false) }
+
+        // Lock Type Selection Dialogs
+        var showLockTypeSelection by remember { mutableStateOf(false) }
+        var showDelayConfigDialog by remember { mutableStateOf(false) }
+        var showRandomTextConfigDialog by remember { mutableStateOf(false) }
+
+        // Unlock Dialogs
+        var showDelayUnlockDialog by remember { mutableStateOf(false) }
+        var showRandomTextUnlockDialog by remember { mutableStateOf(false) }
+        var showNoneUnlockConfirmDialog by remember { mutableStateOf(false) }
 
         // Handle external trigger from notification
         LaunchedEffect(externalTriggerExtendDialog) {
@@ -104,13 +121,13 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                 }
         }
 
-        // Check permissions
-        fun checkPermissionsAndShowDialog() {
+        // Check permissions and show lock type selection
+        fun checkPermissionsAndShowLockTypeDialog() {
                 val hasAccessibility = PermissionUtils.isAccessibilityServiceEnabled(context)
                 val hasAdmin = PermissionUtils.isDeviceAdminActive(context)
 
                 if (hasAccessibility && hasAdmin) {
-                        showLockDialog = true
+                        showLockTypeSelection = true
                 } else {
                         showPermissionDialog = true
                 }
@@ -137,9 +154,16 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                 val onButtonClick: () -> Unit = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         if (isLocked) {
-                                showStatusOverlay = true
+                                // Show unlock dialog based on lock type
+                                when (lockType) {
+                                        "NONE" -> showNoneUnlockConfirmDialog = true
+                                        "TIMER" -> showStatusOverlay = true
+                                        "DELAY" -> showDelayUnlockDialog = true
+                                        "RANDOM_TEXT" -> showRandomTextUnlockDialog = true
+                                        else -> showStatusOverlay = true
+                                }
                         } else {
-                                checkPermissionsAndShowDialog()
+                                checkPermissionsAndShowLockTypeDialog()
                         }
                 }
 
@@ -536,6 +560,51 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                         PermissionRequirementDialog(onDismiss = { showPermissionDialog = false })
                 }
 
+                // Lock Type Selection Dialog
+                if (showLockTypeSelection) {
+                        LockTypeSelectionDialog(
+                                onDismiss = { showLockTypeSelection = false },
+                                onLockTypeSelected = { option ->
+                                        showLockTypeSelection = false
+                                        when (option) {
+                                                LockTypeOption.NONE -> {
+                                                        // Activate immediately with no lock
+                                                        val now = System.currentTimeMillis()
+                                                        KavachPreferences.setLockType(
+                                                                context,
+                                                                "NONE"
+                                                        )
+                                                        KavachPreferences.setLockEndTime(
+                                                                context,
+                                                                Long.MAX_VALUE
+                                                        )
+                                                        // Only set streak if not already locked
+                                                        // (should normally be the case for NONE
+                                                        // selection)
+                                                        if (!isLocked) {
+                                                                KavachPreferences
+                                                                        .setStreakStartTime(
+                                                                                context,
+                                                                                now
+                                                                        )
+                                                        }
+                                                }
+                                                LockTypeOption.TIMER -> {
+                                                        showLockDialog = true
+                                                }
+                                                LockTypeOption.DELAY -> {
+                                                        showDelayConfigDialog = true
+                                                }
+                                                LockTypeOption.RANDOM_TEXT -> {
+                                                        showRandomTextConfigDialog = true
+                                                }
+                                        }
+                                },
+                                showNoLockOption = !isLocked
+                        )
+                }
+
+                // Timer Lock Dialog (Duration selection)
                 if (showLockDialog) {
                         LockDurationDialog(
                                 onDismiss = { showLockDialog = false },
@@ -543,9 +612,11 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                                         val now = System.currentTimeMillis()
                                         // If extending, add to existing end time, else add to now
                                         val newEndTime =
-                                                if (isLocked) lockEndTime + durationMs
+                                                if (isLocked && lockType == "TIMER")
+                                                        lockEndTime + durationMs
                                                 else now + durationMs
 
+                                        KavachPreferences.setLockType(context, "TIMER")
                                         KavachPreferences.setLockEndTime(context, newEndTime)
                                         // Reset streak only if starting fresh
                                         if (!isLocked) {
@@ -553,11 +624,49 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                                         }
                                         showLockDialog = false
                                 },
-                                isExtending = isLocked,
+                                isExtending = isLocked && lockType == "TIMER",
                                 currentLockEndTime = lockEndTime
                         )
                 }
 
+                // Delay Lock Config Dialog
+                if (showDelayConfigDialog) {
+                        DelayLockDialog(
+                                onDismiss = { showDelayConfigDialog = false },
+                                onConfirm = { delayMs ->
+                                        val now = System.currentTimeMillis()
+                                        KavachPreferences.setLockType(context, "DELAY")
+                                        KavachPreferences.setDelayDuration(context, delayMs)
+                                        KavachPreferences.setDelayUnlockRequestTime(context, 0L)
+                                        KavachPreferences.setLockEndTime(context, Long.MAX_VALUE)
+                                        if (!isLocked) {
+                                                KavachPreferences.setStreakStartTime(context, now)
+                                        }
+                                        showDelayConfigDialog = false
+                                },
+                                initialDelayMs = KavachPreferences.getDelayDuration(context)
+                        )
+                }
+
+                // Random Text Lock Config Dialog
+                if (showRandomTextConfigDialog) {
+                        RandomTextLockConfigDialog(
+                                onDismiss = { showRandomTextConfigDialog = false },
+                                onConfirm = { textLength ->
+                                        val now = System.currentTimeMillis()
+                                        KavachPreferences.setLockType(context, "RANDOM_TEXT")
+                                        KavachPreferences.setRandomTextLength(context, textLength)
+                                        KavachPreferences.setLockEndTime(context, Long.MAX_VALUE)
+                                        if (!isLocked) {
+                                                KavachPreferences.setStreakStartTime(context, now)
+                                        }
+                                        showRandomTextConfigDialog = false
+                                },
+                                initialLength = KavachPreferences.getRandomTextLength(context)
+                        )
+                }
+
+                // Timer Lock Status Overlay
                 if (showStatusOverlay) {
                         LockStatusOverlay(
                                 lockEndTime = lockEndTime,
@@ -566,6 +675,70 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                                 onExtend = {
                                         showStatusOverlay = false
                                         showLockDialog = true
+                                }
+                        )
+                }
+
+                // None Lock - Confirm Unlock Dialog
+                if (showNoneUnlockConfirmDialog) {
+                        NoneUnlockConfirmDialog(
+                                onDismiss = { showNoneUnlockConfirmDialog = false },
+                                onConfirm = {
+                                        KavachPreferences.clearLockState(context)
+                                        showNoneUnlockConfirmDialog = false
+                                },
+                                onAddLock = {
+                                        showNoneUnlockConfirmDialog = false
+                                        showLockTypeSelection = true
+                                }
+                        )
+                }
+
+                // Delay Unlock Dialog
+                if (showDelayUnlockDialog) {
+                        val requestTime = KavachPreferences.getDelayUnlockRequestTime(context)
+                        val delayDuration = KavachPreferences.getDelayDuration(context)
+                        val isWaiting = requestTime > 0
+                        val remainingTime =
+                                if (isWaiting) {
+                                        KavachPreferences.getDelayRemainingTime(context)
+                                } else {
+                                        delayDuration
+                                }
+
+                        DelayUnlockWaitingDialog(
+                                remainingTimeMs = remainingTime,
+                                isWaiting = isWaiting,
+                                onStartWaiting = {
+                                        KavachPreferences.setDelayUnlockRequestTime(
+                                                context,
+                                                System.currentTimeMillis()
+                                        )
+                                },
+                                onCancelUnlock = {
+                                        // Reset the unlock request time to cancel the countdown
+                                        KavachPreferences.setDelayUnlockRequestTime(context, 0L)
+                                        showDelayUnlockDialog = false
+                                },
+                                onDismiss = { showDelayUnlockDialog = false },
+                                onUnlock = {
+                                        if (KavachPreferences.isDelayUnlockReady(context)) {
+                                                KavachPreferences.clearLockState(context)
+                                                showDelayUnlockDialog = false
+                                        }
+                                }
+                        )
+                }
+
+                // Random Text Unlock Dialog
+                if (showRandomTextUnlockDialog) {
+                        val textLength = KavachPreferences.getRandomTextLength(context)
+                        RandomTextUnlockDialog(
+                                textLength = textLength,
+                                onDismiss = { showRandomTextUnlockDialog = false },
+                                onUnlock = {
+                                        KavachPreferences.clearLockState(context)
+                                        showRandomTextUnlockDialog = false
                                 }
                         )
                 }
@@ -662,6 +835,132 @@ fun LockStatusOverlay(
                                                 fontSize = 16.sp
                                         )
                                 }
+                        }
+                }
+        }
+}
+
+@Composable
+fun NoneUnlockConfirmDialog(onDismiss: () -> Unit, onConfirm: () -> Unit, onAddLock: () -> Unit) {
+        val haptic = LocalHapticFeedback.current
+
+        Dialog(onDismissRequest = onDismiss) {
+                Column(
+                        modifier =
+                                Modifier.fillMaxWidth()
+                                        .clip(RoundedCornerShape(24.dp))
+                                        .background(
+                                                Brush.verticalGradient(
+                                                        colors =
+                                                                listOf(
+                                                                        Color(0xFF1a1a2e),
+                                                                        Color(0xFF16213e)
+                                                                )
+                                                )
+                                        )
+                                        .border(
+                                                BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
+                                                RoundedCornerShape(24.dp)
+                                        )
+                                        .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                        Icon(
+                                Icons.Default.Lock,
+                                contentDescription = null,
+                                tint = KavachPurple,
+                                modifier = Modifier.size(48.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Text(
+                                "Blocker Active",
+                                color = Color.White,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                                text =
+                                        "You currently have no lock set. You can add a lock for better protection or turn off the blocker.",
+                                color = Color.White.copy(alpha = 0.7f),
+                                textAlign = TextAlign.Center,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        // Row for main actions (50-50 split)
+                        Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                                // Turn Off Button (Secondary/Destructive style but outlined to
+                                // de-emphasize vs Add Lock)
+                                OutlinedButton(
+                                        onClick = {
+                                                haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress
+                                                )
+                                                onConfirm()
+                                        },
+                                        modifier = Modifier.weight(1f).height(50.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        border =
+                                                BorderStroke(
+                                                        1.dp,
+                                                        Color(0xFFef4444).copy(alpha = 0.5f)
+                                                ),
+                                        colors =
+                                                ButtonDefaults.outlinedButtonColors(
+                                                        contentColor = Color(0xFFef4444)
+                                                )
+                                ) {
+                                        Text(
+                                                "Turn Off",
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1
+                                        )
+                                }
+
+                                // Add Lock Button (Primary)
+                                Button(
+                                        onClick = {
+                                                haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress
+                                                )
+                                                onAddLock()
+                                        },
+                                        modifier = Modifier.weight(1f).height(50.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        colors =
+                                                ButtonDefaults.buttonColors(
+                                                        containerColor = KavachPurple,
+                                                        contentColor = Color.White
+                                                )
+                                ) {
+                                        Text(
+                                                "Add Lock",
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1
+                                        )
+                                }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                        "Cancel",
+                                        color = Color.White.copy(alpha = 0.5f),
+                                        fontSize = 16.sp
+                                )
                         }
                 }
         }

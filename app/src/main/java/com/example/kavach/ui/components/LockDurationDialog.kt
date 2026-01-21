@@ -110,7 +110,8 @@ fun LockDurationDialog(
                                                 RoundedCornerShape(24.dp)
                                         )
                                         .padding(24.dp)
-                                        .verticalScroll(rememberScrollState())
+                                        .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                         Text(
                                 text = if (isExtending) "Extend Lock Time" else "Activate Kavach",
@@ -489,6 +490,20 @@ fun LockDurationDialog(
                                                 }
                                         }
                                 }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        TextButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp)
+                        ) {
+                                Text(
+                                        "Cancel",
+                                        color = Color.White.copy(alpha = 0.5f),
+                                        fontSize = 16.sp
+                                )
                         }
                 }
         }

@@ -274,7 +274,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
   private fun handleDistractingAppsProtection(event: AccessibilityEvent) {
     // MASTER CHECK: Only proceed if timer session is active (locked)
-    if (!KavachPreferences.isLocked(this)) return
+    if (!KavachPreferences.isBlockerEffectivelyActive(this)) return
 
     val packageName = event.packageName?.toString() ?: return
 
@@ -297,7 +297,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   @Suppress("UNUSED_PARAMETER")
   private fun handleYouTubeProtection(event: AccessibilityEvent) {
     // MASTER CHECK: Only proceed if timer session is active (locked)
-    if (!KavachPreferences.isLocked(this) || !KavachPreferences.isShortsBlockEnabled(this)) return
+    if (!KavachPreferences.isBlockerEffectivelyActive(this) ||
+                    !KavachPreferences.isShortsBlockEnabled(this)
+    )
+            return
 
     // 1. Immediate Tab Check (Restored)
     // This catches users explicitly tapping the "Shorts" tab
@@ -541,7 +544,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
   private fun handleInstagramProtection(event: AccessibilityEvent) {
     // MASTER CHECK: Only proceed if timer session is active (locked)
-    if (!KavachPreferences.isLocked(this)) return
+    if (!KavachPreferences.isBlockerEffectivelyActive(this)) return
 
     // Check for Reels
     if (KavachPreferences.isReelsBlockEnabled(this)) {
@@ -602,7 +605,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
   private fun handleSettingsProtection(event: AccessibilityEvent) {
     // MASTER CHECK: Only proceed if timer session is active (locked)
-    if (!KavachPreferences.isLocked(this)) return
+    if (!KavachPreferences.isBlockerEffectivelyActive(this)) return
 
     val root = rootInActiveWindow ?: return
 
@@ -775,7 +778,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
   private fun handleFamilyFilterProtection(event: AccessibilityEvent) {
     // MASTER CHECK: Only proceed if timer session is active (locked)
-    if (!KavachPreferences.isLocked(this)) return
+    if (!KavachPreferences.isBlockerEffectivelyActive(this)) return
 
     val packageName = event.packageName?.toString() ?: return
 
@@ -900,7 +903,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
   private fun handlePowerDialogDetected() {
     // MASTER CHECK: Only proceed if timer session is active (locked)
-    if (!KavachPreferences.isLocked(this)) {
+    if (!KavachPreferences.isBlockerEffectivelyActive(this)) {
       Log.d(TAG, "Power dialog detected but timer is not active")
       return
     }
@@ -1005,7 +1008,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
   private fun checkTimerThreshold() {
     // Only check if we're in a locked state
-    if (!KavachPreferences.isLocked(this)) {
+    if (!KavachPreferences.isBlockerEffectivelyActive(this)) {
       return
     }
 
