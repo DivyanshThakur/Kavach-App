@@ -119,12 +119,21 @@ fun HomeScreen() {
         var showNoneUnlockConfirmDialog by remember { mutableStateOf(false) }
 
         // Check for Timer Expiry and handle Auto-Disable logic
-        LaunchedEffect(isLocked) {
+        LaunchedEffect(currentTime) {
                 val currentType = KavachPreferences.getLockType(context)
                 val currentEndTime = KavachPreferences.getLockEndTime(context)
-                // If we were in TIMER mode and now unlocked (expired), trigger transition
-                if (currentType == "TIMER" && !isLocked && currentEndTime > 0) {
-                        KavachPreferences.clearLockState(context)
+
+                // If we are in TIMER mode and the time has expired, seamless transition to NONE
+                // Use >= to ensure we trigger as soon as it hits 0 or passes it
+                if (currentType == "TIMER" && currentEndTime > 0 && currentTime >= currentEndTime) {
+                        KavachPreferences.clearLockState(context, forceDisable = false)
+                }
+        }
+
+        // Auto-dismiss Timer Status Overlay if lock type changes (e.g. Timer -> None)
+        LaunchedEffect(lockType) {
+                if (lockType != "TIMER" && showStatusOverlay) {
+                        showStatusOverlay = false
                 }
         }
 

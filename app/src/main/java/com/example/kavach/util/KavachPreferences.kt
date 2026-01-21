@@ -174,11 +174,7 @@ object KavachPreferences {
 
   // Lock Type Preferences
   private const val KEY_LOCK_TYPE = "lock_type"
-  private const val KEY_TIME_RANGE_START_HOUR = "time_range_start_hour"
-  private const val KEY_TIME_RANGE_START_MINUTE = "time_range_start_minute"
-  private const val KEY_TIME_RANGE_END_HOUR = "time_range_end_hour"
-  private const val KEY_TIME_RANGE_END_MINUTE = "time_range_end_minute"
-  private const val KEY_TIME_RANGE_ACTIVE_DAYS = "time_range_active_days"
+
   private const val KEY_DELAY_DURATION = "delay_duration"
   private const val KEY_DELAY_UNLOCK_REQUEST_TIME = "delay_unlock_request_time"
   private const val KEY_RANDOM_TEXT_LENGTH = "random_text_length"
@@ -189,61 +185,6 @@ object KavachPreferences {
 
   fun setLockType(context: Context, type: String) {
     getPrefs(context).edit(commit = true) { putString(KEY_LOCK_TYPE, type) }
-  }
-
-  // Time Range Lock Config
-  fun getTimeRangeConfig(context: Context): TimeRangeConfig {
-    val prefs = getPrefs(context)
-    return TimeRangeConfig(
-            startHour = prefs.getInt(KEY_TIME_RANGE_START_HOUR, 9),
-            startMinute = prefs.getInt(KEY_TIME_RANGE_START_MINUTE, 0),
-            endHour = prefs.getInt(KEY_TIME_RANGE_END_HOUR, 17),
-            endMinute = prefs.getInt(KEY_TIME_RANGE_END_MINUTE, 0),
-            activeDays =
-                    prefs.getStringSet(KEY_TIME_RANGE_ACTIVE_DAYS, setOf("2", "3", "4", "5", "6"))
-                            ?.mapNotNull { it.toIntOrNull() }
-                            ?.toSet()
-                            ?: setOf(2, 3, 4, 5, 6) // Mon-Fri
-    )
-  }
-
-  fun setTimeRangeConfig(context: Context, config: TimeRangeConfig) {
-    getPrefs(context).edit(commit = true) {
-      putInt(KEY_TIME_RANGE_START_HOUR, config.startHour)
-      putInt(KEY_TIME_RANGE_START_MINUTE, config.startMinute)
-      putInt(KEY_TIME_RANGE_END_HOUR, config.endHour)
-      putInt(KEY_TIME_RANGE_END_MINUTE, config.endMinute)
-      putStringSet(KEY_TIME_RANGE_ACTIVE_DAYS, config.activeDays.map { it.toString() }.toSet())
-    }
-  }
-
-  data class TimeRangeConfig(
-          val startHour: Int,
-          val startMinute: Int,
-          val endHour: Int,
-          val endMinute: Int,
-          val activeDays: Set<Int>
-  ) {
-    fun isCurrentlyActive(): Boolean {
-      val now = java.util.Calendar.getInstance()
-      val currentDay = now.get(java.util.Calendar.DAY_OF_WEEK)
-
-      // Check if today is an active day
-      if (currentDay !in activeDays) return false
-
-      val currentHour = now.get(java.util.Calendar.HOUR_OF_DAY)
-      val currentMinute = now.get(java.util.Calendar.MINUTE)
-      val currentTimeMinutes = currentHour * 60 + currentMinute
-      val startTimeMinutes = startHour * 60 + startMinute
-      val endTimeMinutes = endHour * 60 + endMinute
-
-      // Handle overnight ranges (e.g., 22:00 to 06:00)
-      return if (startTimeMinutes <= endTimeMinutes) {
-        currentTimeMinutes in startTimeMinutes..endTimeMinutes
-      } else {
-        currentTimeMinutes >= startTimeMinutes || currentTimeMinutes <= endTimeMinutes
-      }
-    }
   }
 
   // Delay Lock Config
@@ -292,8 +233,7 @@ object KavachPreferences {
     val lockType = getLockType(context)
     return when (lockType) {
       "NONE" -> getLockEndTime(context) > 0 // Uses lockEndTime > 0 as "enabled" flag
-      "TIMER" -> isLocked(context)
-      "TIME_RANGE" -> getTimeRangeConfig(context).isCurrentlyActive()
+      "TIMER" -> getLockEndTime(context) > 0 // Always active until cleared
       "DELAY" -> getLockEndTime(context) > 0 // Always active when enabled
       "RANDOM_TEXT" -> getLockEndTime(context) > 0 // Always active when enabled
       else -> false

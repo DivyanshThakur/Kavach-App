@@ -242,7 +242,7 @@ fun DelayUnlockWaitingDialog(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                                text = "Stay strong! The unlock delay is almost over.",
+                                text = "Don't give up!\nYou can still cancel to stay focused.",
                                 fontSize = 14.sp,
                                 color = Color.White.copy(alpha = 0.6f),
                                 textAlign = TextAlign.Center
@@ -257,10 +257,9 @@ fun DelayUnlockWaitingDialog(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         // Cancel Unlock Button
-                        KavachSecondaryButton(
+                        KavachPrimaryButton(
                                 text = "Cancel Unlock",
                                 onClick = onCancelUnlock,
-                                isOutlined = true
                         )
                 } else {
                         Text(
