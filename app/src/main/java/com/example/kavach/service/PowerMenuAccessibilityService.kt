@@ -71,6 +71,12 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     private const val TEXT_APP_INFO = "App info"
     private const val TEXT_DEVICE_ADMIN = "Device admin app"
 
+    // Dangerous Action Keywords
+    private const val TEXT_UNINSTALL = "Uninstall"
+    private const val TEXT_FORCE_STOP = "Force stop"
+    private const val TEXT_DEACTIVATE = "Deactivate"
+    private const val TEXT_ACCESSIBILITY = "Accessibility"
+
     // YouTube Shorts Detection IDs
     private val REEL_IDS =
             listOf(
@@ -598,33 +604,35 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // MASTER CHECK: Only proceed if timer session is active (locked)
     if (!KavachPreferences.isLocked(this)) return
 
+    val root = rootInActiveWindow ?: return
+
+    // Priority 1: Block Device Admin screen for Kavach
+    // User should NOT be able to deactivate Kavach as device admin
+    if (isKavachDeviceAdminScreen(root)) {
+      Log.d(TAG, "PROTECTION: Blocked Device Admin screen for Kavach")
+      blockSettingsAndNavigateBack("Device Admin Protected")
+      return
+    }
+
+    // Priority 2: Block Accessibility screen for Kavach
+    // User should NOT be able to disable Kavach accessibility service
+    if (isKavachAccessibilityScreen(root)) {
+      Log.d(TAG, "PROTECTION: Blocked Accessibility screen for Kavach")
+      blockSettingsAndNavigateBack("Accessibility Protected")
+      return
+    }
+
+    // Priority 3: Allow App Info viewing, but block Uninstall/Force Stop attempts
+    // User CAN view App Info, but CANNOT uninstall or force stop
+    if (isKavachDangerousAction(root)) {
+      Log.d(TAG, "PROTECTION: Blocked dangerous action on Kavach App Info")
+      blockSettingsAndNavigateBack("Action Blocked")
+      return
+    }
+
+    // Developer Options blocking (existing logic)
     val text = getEventText(event)
     val contentDesc = getEventContentDescription(event)
-
-    // 1. Text-based Fallback (Legacy/Quick Check)
-    // If user is looking at Kavach settings, kick them out
-    if (containsKeyword(text, contentDesc, TEXT_KAVACH)) {
-      // We double check with more robust detection to ensure we don't block
-      // innocent lists containing "Kavach" unless strictly needed, but for now
-      // the keyword "Kavach" in Settings is suspicious enough if we are not in our own app.
-      // However, we want to specific logic for "App Info" and "Device Admin"
-    }
-
-    // 2. Robust Screen Scanning (App Info & Device Admin)
-    // This handles "App info" and "Device admin app" screens specifically for Kavach
-    val root = rootInActiveWindow
-    if (root != null) {
-      if (isKavachAppInfoOrDeviceAdmin(root)) {
-        Log.d(TAG, "PROTECTION: Blocked App Info or Device Admin for Kavach")
-        performGlobalAction(GLOBAL_ACTION_BACK)
-        performGlobalAction(GLOBAL_ACTION_HOME)
-        android.widget.Toast.makeText(this, "Restricted Area", android.widget.Toast.LENGTH_SHORT)
-                .show()
-        return
-      }
-    }
-
-    // 3. Developer Options
     if (containsKeyword(text, contentDesc, TEXT_DEV_OPTIONS)) {
       if (KavachPreferences.isBlockingEnabled(this) &&
                       KavachPreferences.isDeveloperOptionsBlockEnabled(this)
@@ -638,22 +646,127 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     }
   }
 
-  private fun isKavachAppInfoOrDeviceAdmin(root: AccessibilityNodeInfo): Boolean {
-    // We look for "Kavach" on the screen
+  /** Helper to block settings access and navigate back with feedback. */
+  private fun blockSettingsAndNavigateBack(toastMessage: String) {
+    performGlobalAction(GLOBAL_ACTION_BACK)
+    performGlobalAction(GLOBAL_ACTION_HOME)
+    android.widget.Toast.makeText(this, toastMessage, android.widget.Toast.LENGTH_SHORT).show()
+  }
+
+  /**
+   * Detects if user is on Device Admin settings screen for Kavach. This screen allows deactivating
+   * device admin which we must block.
+   */
+  private fun isKavachDeviceAdminScreen(root: AccessibilityNodeInfo): Boolean {
     val kavachNodes = root.findAccessibilityNodeInfosByText(TEXT_KAVACH)
     if (kavachNodes.isNullOrEmpty()) return false
 
-    // If Kavach is present, checks if it's the "App info" screen
-    val appInfoNodes = root.findAccessibilityNodeInfosByText(TEXT_APP_INFO)
-    if (!appInfoNodes.isNullOrEmpty()) {
-      Log.d(TAG, "Detected 'App info' + 'Kavach'")
+    // Check for "Device admin app" or "Deactivate" button
+    val deviceAdminNodes = root.findAccessibilityNodeInfosByText(TEXT_DEVICE_ADMIN)
+    val deactivateNodes = root.findAccessibilityNodeInfosByText(TEXT_DEACTIVATE)
+
+    if (!deviceAdminNodes.isNullOrEmpty()) {
+      Log.d(TAG, "Detected Device Admin screen with Kavach")
       return true
     }
 
-    // Check for "Device admin app" screen
-    val deviceAdminNodes = root.findAccessibilityNodeInfosByText(TEXT_DEVICE_ADMIN)
-    if (!deviceAdminNodes.isNullOrEmpty()) {
-      Log.d(TAG, "Detected 'Device admin app' + 'Kavach'")
+    if (!deactivateNodes.isNullOrEmpty()) {
+      Log.d(TAG, "Detected Deactivate button with Kavach")
+      return true
+    }
+
+    return false
+  }
+
+  /**
+   * Detects if user is on Accessibility settings screen for Kavach. This screen allows disabling
+   * the accessibility service which we must block.
+   *
+   * Detection Strategy (works across all OEMs):
+   * - Pixel: Shows "Use Kavach" toggle
+   * - Samsung: Shows "On" toggle with "Kavach" title
+   * - Both: Show "Kavach shortcut" option and the description about power menu
+   */
+  private fun isKavachAccessibilityScreen(root: AccessibilityNodeInfo): Boolean {
+    val kavachNodes = root.findAccessibilityNodeInfosByText(TEXT_KAVACH)
+    if (kavachNodes.isNullOrEmpty()) return false
+
+    // PRIMARY CHECK: Look for the unique service description that appears on ALL devices
+    // Both screenshots show: "Kavach monitors for power menu..."
+    val descriptionNodes = root.findAccessibilityNodeInfosByText("monitors for power menu")
+    if (!descriptionNodes.isNullOrEmpty()) {
+      Log.d(TAG, "Detected Kavach Accessibility screen via description text")
+      return true
+    }
+
+    // SECONDARY CHECK: "Kavach shortcut" is unique to accessibility service settings
+    val shortcutNodes = root.findAccessibilityNodeInfosByText("Kavach shortcut")
+    if (!shortcutNodes.isNullOrEmpty()) {
+      Log.d(TAG, "Detected Kavach Accessibility screen via 'Kavach shortcut' option")
+      return true
+    }
+
+    // TERTIARY CHECK: "Use Kavach" toggle (Pixel/Stock Android)
+    val useKavachNodes = root.findAccessibilityNodeInfosByText("Use Kavach")
+    if (!useKavachNodes.isNullOrEmpty()) {
+      Log.d(TAG, "Detected Kavach Accessibility screen via 'Use Kavach' toggle")
+      return true
+    }
+
+    return false
+  }
+
+  /**
+   * Detects if user is attempting a dangerous action on Kavach's App Info screen. Dangerous
+   * actions: Uninstall, Force stop
+   *
+   * NOTE: We allow viewing App Info, but block these specific actions.
+   */
+  private fun isKavachDangerousAction(root: AccessibilityNodeInfo): Boolean {
+    val kavachNodes = root.findAccessibilityNodeInfosByText(TEXT_KAVACH)
+    if (kavachNodes.isNullOrEmpty()) return false
+
+    // Check if we're on App Info screen
+    val appInfoNodes = root.findAccessibilityNodeInfosByText(TEXT_APP_INFO)
+    if (appInfoNodes.isNullOrEmpty()) return false
+
+    // Now check for dangerous action buttons being present AND focused/clicked
+    // We look for Uninstall button
+    val uninstallNodes = root.findAccessibilityNodeInfosByText(TEXT_UNINSTALL)
+    if (!uninstallNodes.isNullOrEmpty()) {
+      for (node in uninstallNodes) {
+        // Check if the uninstall button is focused or was just clicked
+        // We detect this by checking if it's the focused element or if there's
+        // a confirmation dialog appearing
+        if (node.isFocused || node.isAccessibilityFocused) {
+          Log.d(TAG, "Detected focused Uninstall button")
+          return true
+        }
+
+        // Also check parent for focus (some UIs wrap buttons)
+        val parent = node.parent
+        if (parent != null && (parent.isFocused || parent.isAccessibilityFocused)) {
+          Log.d(TAG, "Detected focused Uninstall parent")
+          return true
+        }
+      }
+    }
+
+    // Check for uninstall confirmation dialog
+    // Samsung and other OEMs show "Uninstall" in a dialog
+    val confirmNodes = root.findAccessibilityNodeInfosByText("Do you want to uninstall")
+    if (!confirmNodes.isNullOrEmpty()) {
+      Log.d(TAG, "Detected uninstall confirmation dialog")
+      return true
+    }
+
+    // Check for "OK" button in context of uninstall (confirmation dialog)
+    val okNodes = root.findAccessibilityNodeInfosByText("OK")
+    val cancelNodes = root.findAccessibilityNodeInfosByText("Cancel")
+    if (!uninstallNodes.isNullOrEmpty() && !okNodes.isNullOrEmpty() && !cancelNodes.isNullOrEmpty()
+    ) {
+      // If we see Uninstall + OK + Cancel together, it's likely the confirmation dialog
+      Log.d(TAG, "Detected uninstall confirmation dialog (OK/Cancel pattern)")
       return true
     }
 
