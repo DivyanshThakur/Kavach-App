@@ -1,8 +1,6 @@
 package com.example.kavach.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,7 +13,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -23,7 +20,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import com.example.kavach.ui.components.shared.KavachDialog
+import com.example.kavach.ui.components.shared.KavachIconBox
+import com.example.kavach.ui.components.shared.KavachPrimaryButton
+import com.example.kavach.ui.components.shared.KavachSecondaryButton
 import com.example.kavach.ui.theme.KavachPurple
 import java.util.concurrent.TimeUnit
 
@@ -58,41 +58,17 @@ fun DelayLockDialog(
                 )
         }
 
-        Dialog(onDismissRequest = onDismiss) {
-                Column(
-                        modifier =
-                                Modifier.fillMaxWidth()
-                                        .clip(RoundedCornerShape(24.dp))
-                                        .background(
-                                                Brush.verticalGradient(
-                                                        colors =
-                                                                listOf(
-                                                                        Color(0xFF1a1a2e),
-                                                                        Color(0xFF16213e)
-                                                                )
-                                                )
-                                        )
-                                        .border(
-                                                BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
-                                                RoundedCornerShape(24.dp)
-                                        )
-                                        .padding(24.dp)
-                                        .verticalScroll(rememberScrollState())
-                ) {
+        KavachDialog(onDismissRequest = onDismiss) {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                         // Header
                         Box(
-                                modifier =
-                                        Modifier.size(64.dp)
-                                                .clip(RoundedCornerShape(16.dp))
-                                                .background(KavachPurple.copy(alpha = 0.2f))
-                                                .align(Alignment.CenterHorizontally),
+                                modifier = Modifier.fillMaxWidth().wrapContentHeight(),
                                 contentAlignment = Alignment.Center
                         ) {
-                                Icon(
-                                        imageVector = Icons.Default.HourglassEmpty,
-                                        contentDescription = null,
+                                KavachIconBox(
+                                        icon = Icons.Default.HourglassEmpty,
                                         tint = KavachPurple,
-                                        modifier = Modifier.size(32.dp)
+                                        containerColor = KavachPurple.copy(alpha = 0.2f)
                                 )
                         }
 
@@ -173,38 +149,14 @@ fun DelayLockDialog(
                         Spacer(modifier = Modifier.height(24.dp))
 
                         // Confirm Button
-                        Button(
-                                onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onConfirm(delayOptions[selectedIndex].durationMs)
-                                },
-                                colors =
-                                        ButtonDefaults.buttonColors(
-                                                containerColor = KavachPurple,
-                                                contentColor = Color.White
-                                        ),
-                                modifier = Modifier.fillMaxWidth().height(56.dp),
-                                shape = RoundedCornerShape(16.dp),
-                                elevation =
-                                        ButtonDefaults.buttonElevation(
-                                                defaultElevation = 8.dp,
-                                                pressedElevation = 2.dp
-                                        )
-                        ) { Text("Activate Lock", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+                        KavachPrimaryButton(
+                                text = "Activate Lock",
+                                onClick = { onConfirm(delayOptions[selectedIndex].durationMs) }
+                        )
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        TextButton(
-                                onClick = onDismiss,
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp)
-                        ) {
-                                Text(
-                                        "Cancel",
-                                        color = Color.White.copy(alpha = 0.5f),
-                                        fontSize = 16.sp
-                                )
-                        }
+                        KavachSecondaryButton(text = "Cancel", onClick = onDismiss)
                 }
         }
 }
@@ -256,169 +208,87 @@ fun DelayUnlockWaitingDialog(
         onDismiss: () -> Unit,
         onUnlock: () -> Unit
 ) {
-        val haptic = LocalHapticFeedback.current
-
-        Dialog(onDismissRequest = onDismiss) {
-                Column(
-                        modifier =
-                                Modifier.fillMaxWidth()
-                                        .clip(RoundedCornerShape(24.dp))
-                                        .background(
-                                                Brush.verticalGradient(
-                                                        colors =
-                                                                listOf(
-                                                                        Color(0xFF1a1a2e),
-                                                                        Color(0xFF16213e)
-                                                                )
-                                                )
-                                        )
-                                        .border(
-                                                BorderStroke(1.dp, Color.White.copy(alpha = 0.1f)),
-                                                RoundedCornerShape(24.dp)
-                                        )
-                                        .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
+        KavachDialog(onDismissRequest = onDismiss) {
+                Box(
+                        modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+                        contentAlignment = Alignment.Center
                 ) {
-                        Icon(
-                                imageVector = Icons.Default.HourglassEmpty,
-                                contentDescription = null,
+                        KavachIconBox(
+                                icon = Icons.Default.HourglassEmpty,
                                 tint = KavachPurple,
-                                modifier = Modifier.size(48.dp)
+                                boxSize = 64.dp,
+                                iconSize = 48.dp
+                        )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                if (isWaiting) {
+                        Text(
+                                text = "Waiting to Unlock",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
                         )
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                        if (isWaiting) {
-                                Text(
-                                        text = "Waiting to Unlock",
-                                        fontSize = 20.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                )
+                        // Show countdown
+                        FlipClockTimer(
+                                durationMillis = remainingTimeMs,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                        )
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
 
-                                // Show countdown
-                                FlipClockTimer(
-                                        durationMillis = remainingTimeMs,
-                                        modifier = Modifier.padding(vertical = 8.dp)
-                                )
+                        Text(
+                                text = "Stay strong! The unlock delay is almost over.",
+                                fontSize = 14.sp,
+                                color = Color.White.copy(alpha = 0.6f),
+                                textAlign = TextAlign.Center
+                        )
 
-                                Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
 
-                                Text(
-                                        text = "Stay strong! The unlock delay is almost over.",
-                                        fontSize = 14.sp,
-                                        color = Color.White.copy(alpha = 0.6f),
-                                        textAlign = TextAlign.Center
-                                )
-
-                                Spacer(modifier = Modifier.height(24.dp))
-
-                                if (remainingTimeMs <= 0) {
-                                        Button(
-                                                onClick = {
-                                                        haptic.performHapticFeedback(
-                                                                HapticFeedbackType.LongPress
-                                                        )
-                                                        onUnlock()
-                                                },
-                                                colors =
-                                                        ButtonDefaults.buttonColors(
-                                                                containerColor = KavachPurple,
-                                                                contentColor = Color.White
-                                                        ),
-                                                modifier = Modifier.fillMaxWidth().height(56.dp),
-                                                shape = RoundedCornerShape(16.dp)
-                                        ) {
-                                                Text(
-                                                        "Unlock Now",
-                                                        fontSize = 17.sp,
-                                                        fontWeight = FontWeight.Bold
-                                                )
-                                        }
-                                }
-
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                // Cancel Unlock Button - user can cancel the countdown if they
-                                // changed their mind
-                                OutlinedButton(
-                                        onClick = {
-                                                haptic.performHapticFeedback(
-                                                        HapticFeedbackType.LongPress
-                                                )
-                                                onCancelUnlock()
-                                        },
-                                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                                        shape = RoundedCornerShape(16.dp),
-                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
-                                        colors =
-                                                ButtonDefaults.outlinedButtonColors(
-                                                        contentColor =
-                                                                Color.White.copy(alpha = 0.7f)
-                                                )
-                                ) {
-                                        Text(
-                                                "Cancel Unlock",
-                                                fontSize = 15.sp,
-                                                fontWeight = FontWeight.Medium
-                                        )
-                                }
-                        } else {
-                                Text(
-                                        text = "Start Unlock Delay?",
-                                        fontSize = 20.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                )
-
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                val delayText = formatDuration(remainingTimeMs)
-                                Text(
-                                        text =
-                                                "You'll need to wait $delayText before you can unlock the blocker.",
-                                        fontSize = 14.sp,
-                                        color = Color.White.copy(alpha = 0.6f),
-                                        textAlign = TextAlign.Center
-                                )
-
-                                Spacer(modifier = Modifier.height(24.dp))
-
-                                Button(
-                                        onClick = {
-                                                haptic.performHapticFeedback(
-                                                        HapticFeedbackType.LongPress
-                                                )
-                                                onStartWaiting()
-                                        },
-                                        colors =
-                                                ButtonDefaults.buttonColors(
-                                                        containerColor = KavachPurple,
-                                                        contentColor = Color.White
-                                                ),
-                                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                                        shape = RoundedCornerShape(16.dp)
-                                ) {
-                                        Text(
-                                                "Start Countdown",
-                                                fontSize = 17.sp,
-                                                fontWeight = FontWeight.Bold
-                                        )
-                                }
+                        if (remainingTimeMs <= 0) {
+                                KavachPrimaryButton(text = "Unlock Now", onClick = onUnlock)
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                        "Close",
-                                        color = Color.White.copy(alpha = 0.5f),
-                                        fontSize = 16.sp
-                                )
-                        }
+                        // Cancel Unlock Button
+                        KavachSecondaryButton(
+                                text = "Cancel Unlock",
+                                onClick = onCancelUnlock,
+                                isOutlined = true
+                        )
+                } else {
+                        Text(
+                                text = "Start Unlock Delay?",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        val delayText = formatDuration(remainingTimeMs)
+                        Text(
+                                text =
+                                        "You'll need to wait $delayText before you can unlock the blocker.",
+                                fontSize = 14.sp,
+                                color = Color.White.copy(alpha = 0.6f),
+                                textAlign = TextAlign.Center
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        KavachPrimaryButton(text = "Start Countdown", onClick = onStartWaiting)
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                KavachSecondaryButton(text = "Close", onClick = onDismiss)
         }
 }
 
