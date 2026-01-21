@@ -138,6 +138,11 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   private var pendingYouTubeCheck: Runnable? = null
   private var pendingInstagramCheck: Runnable? = null
 
+  // Instagram Detection Keywords
+  private val INSTAGRAM_REEL_ACTIONS =
+          setOf("Like", "Comment", "Share", "Send", "More options", "Audio")
+  private val INSTAGRAM_AVOID_KEYWORDS = setOf("Camera", "Follow", "Message", "Delete", "Reply")
+
   private inner class BatteryReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
       if (intent.action == Intent.ACTION_BATTERY_CHANGED) {
@@ -433,11 +438,14 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // This is the KEY differentiator - only Reels viewer has this layout
     val hasCenteredRightRail = detectCenteredRightActionRail(root)
     if (!hasCenteredRightRail) {
-      Log.d(TAG, "Instagram: No centered right-side action rail - NOT a Reel")
+      if (DEBUG_MODE) Log.d(TAG, "Instagram: No centered right-side action rail - NOT a Reel")
       return false
     }
 
-    Log.d(TAG, "Instagram: Found centered right-side action rail - This is a REEL")
+    Log.d(
+            TAG,
+            "Instagram: Found centered right-side action rail with Valid Content - This is a REEL"
+    )
     return true
   }
 
@@ -501,7 +509,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     // Check for column with 4+ buttons AND significant vertical span
     for (column in columns.values) {
-      if (column.size >= 4) {
+      if (column.size >= 3) { // Lowered to 3 to be safe, but we will add content validation
         val yPositions =
                 column.map { node ->
                   val rect = android.graphics.Rect()
@@ -509,13 +517,75 @@ class PowerMenuAccessibilityService : AccessibilityService() {
                   rect.centerY()
                 }
         val verticalSpan = yPositions.maxOrNull()!! - yPositions.minOrNull()!!
+
+        // Structural validation
         if (verticalSpan >= minVerticalSpan) {
-          Log.d(TAG, "Reels rail: ${column.size} buttons, span: ${verticalSpan}px")
-          return true
+          // CONTENT VALIDATION (Crucial for avoiding False Positives)
+          if (validateReelActionContent(column)) {
+            Log.d(
+                    TAG,
+                    "Reels rail: ${column.size} buttons, span: ${verticalSpan}px, Content Validated"
+            )
+            return true
+          } else {
+            Log.d(TAG, "Reels rail structure found but content rejected")
+          }
         }
       }
     }
 
+    return false
+  }
+
+  private fun validateReelActionContent(nodes: List<AccessibilityNodeInfo>): Boolean {
+    var reelActionMatchCount = 0
+    var distinctDescriptions = mutableSetOf<String>()
+
+    for (node in nodes) {
+      val desc = node.contentDescription?.toString() ?: node.text?.toString() ?: ""
+      if (desc.isBlank()) continue
+
+      // Check for Avoid keywords (Immediate disqualification)
+      // "Camera" -> DM list
+      // "Follow" -> Notifications
+      for (avoid in INSTAGRAM_AVOID_KEYWORDS) {
+        if (desc.contains(avoid, ignoreCase = true)) {
+          Log.d(TAG, "Reel Rejected: Found avoid keyword '$avoid' in '$desc'")
+          return false
+        }
+      }
+
+      distinctDescriptions.add(desc)
+
+      // Check for Reel Action keywords
+      for (action in INSTAGRAM_REEL_ACTIONS) {
+        if (desc.contains(action, ignoreCase = true)) {
+          reelActionMatchCount++
+          break // One match per node is enough
+        }
+      }
+    }
+
+    // Rule 1: Diversity. Reels have different buttons. DM/Notifs have repeated buttons.
+    // If we found 4 buttons but only 1 unique description (e.g. 4 "Camera" buttons), it's a list.
+    if (nodes.size > 2 && distinctDescriptions.size <= 1) {
+      Log.d(
+              TAG,
+              "Reel Rejected: Lack of diversity. ${nodes.size} nodes, but only ${distinctDescriptions.size} unique: $distinctDescriptions"
+      )
+      return false
+    }
+
+    // Rule 2: Relevance. Must match at least 2 distinct Reel actions (e.g. Like AND Comment)
+    // We allow 2 matches.
+    if (reelActionMatchCount >= 2) {
+      return true
+    }
+
+    Log.d(
+            TAG,
+            "Reel Rejected: Not enough action matches ($reelActionMatchCount). Nodes: $distinctDescriptions"
+    )
     return false
   }
 
