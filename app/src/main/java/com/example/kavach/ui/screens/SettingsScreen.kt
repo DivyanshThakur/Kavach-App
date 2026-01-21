@@ -435,61 +435,6 @@ fun SettingsScreen() {
                         )
 
                         KavachGlassCard {
-                                var isDistractingAppsBlockEnabled by remember {
-                                        mutableStateOf(
-                                                KavachPreferences.isDistractingAppsBlockEnabled(
-                                                        context
-                                                )
-                                        )
-                                }
-
-                                KavachSettingsItem(
-                                        icon = Icons.Default.Block,
-                                        title = "Block Distracting Apps",
-                                        subtitle = "Main toggle for app blocker",
-                                        action = {
-                                                Box(
-                                                        modifier =
-                                                                Modifier.clickable(
-                                                                        enabled =
-                                                                                isLocked &&
-                                                                                        isDistractingAppsBlockEnabled,
-                                                                        indication = null,
-                                                                        interactionSource =
-                                                                                remember {
-                                                                                        MutableInteractionSource()
-                                                                                }
-                                                                ) {
-                                                                        Toast.makeText(
-                                                                                        context,
-                                                                                        "Cannot change this while blocker is active",
-                                                                                        Toast.LENGTH_SHORT
-                                                                                )
-                                                                                .show()
-                                                                }
-                                                ) {
-                                                        KavachSwitch(
-                                                                checked =
-                                                                        isDistractingAppsBlockEnabled,
-                                                                enabled =
-                                                                        !isLocked ||
-                                                                                !isDistractingAppsBlockEnabled,
-                                                                onCheckedChange = {
-                                                                        isDistractingAppsBlockEnabled =
-                                                                                it
-                                                                        KavachPreferences
-                                                                                .setDistractingAppsBlockEnabled(
-                                                                                        context,
-                                                                                        it
-                                                                                )
-                                                                }
-                                                        )
-                                                }
-                                        }
-                                )
-
-                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
-
                                 val showAppSelectionDialog = remember { mutableStateOf(false) }
 
                                 KavachSettingsItem(

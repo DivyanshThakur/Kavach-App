@@ -42,18 +42,13 @@ object KavachPreferences {
 
   private const val KEY_LOCK_END_TIMESTAMP = "lock_end_timestamp"
   private const val KEY_STREAK_START_TIMESTAMP = "streak_start_timestamp"
-  private const val KEY_NOTIFICATION_SHOWN = "notification_shown"
 
   fun getLockEndTime(context: Context): Long {
     return getPrefs(context).getLong(KEY_LOCK_END_TIMESTAMP, 0L)
   }
 
   fun setLockEndTime(context: Context, timestamp: Long) {
-    getPrefs(context).edit(commit = true) {
-      putLong(KEY_LOCK_END_TIMESTAMP, timestamp)
-      // Reset notification flag for new lock session
-      putBoolean(KEY_NOTIFICATION_SHOWN, false)
-    }
+    getPrefs(context).edit(commit = true) { putLong(KEY_LOCK_END_TIMESTAMP, timestamp) }
   }
 
   fun getStreakStartTime(context: Context): Long {
@@ -120,15 +115,7 @@ object KavachPreferences {
   }
 
   // Distracting Apps Blocking Preferences
-  private const val KEY_BLOCK_DISTRACTING_APPS = "block_distracting_apps"
 
-  fun isDistractingAppsBlockEnabled(context: Context): Boolean {
-    return getPrefs(context).getBoolean(KEY_BLOCK_DISTRACTING_APPS, false)
-  }
-
-  fun setDistractingAppsBlockEnabled(context: Context, enabled: Boolean) {
-    getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCK_DISTRACTING_APPS, enabled) }
-  }
   // Custom Blocked Apps Preferences
   private const val KEY_CUSTOM_BLOCKED_APPS = "custom_blocked_apps"
 
@@ -185,15 +172,6 @@ object KavachPreferences {
     getPrefs(context).edit(commit = true) { putString(KEY_MEDITATION_HISTORY, "[]") }
   }
 
-  // Timer Notification Tracking
-  fun isTimerNotificationShown(context: Context): Boolean {
-    return getPrefs(context).getBoolean(KEY_NOTIFICATION_SHOWN, false)
-  }
-
-  fun setTimerNotificationShown(context: Context, shown: Boolean) {
-    getPrefs(context).edit(commit = true) { putBoolean(KEY_NOTIFICATION_SHOWN, shown) }
-  }
-
   // Lock Type Preferences
   private const val KEY_LOCK_TYPE = "lock_type"
   private const val KEY_TIME_RANGE_START_HOUR = "time_range_start_hour"
@@ -204,7 +182,6 @@ object KavachPreferences {
   private const val KEY_DELAY_DURATION = "delay_duration"
   private const val KEY_DELAY_UNLOCK_REQUEST_TIME = "delay_unlock_request_time"
   private const val KEY_RANDOM_TEXT_LENGTH = "random_text_length"
-  private const val KEY_TIMER_AUTO_DISABLE = "timer_auto_disable"
 
   fun getLockType(context: Context): String {
     return getPrefs(context).getString(KEY_LOCK_TYPE, "NONE") ?: "NONE"
@@ -212,15 +189,6 @@ object KavachPreferences {
 
   fun setLockType(context: Context, type: String) {
     getPrefs(context).edit(commit = true) { putString(KEY_LOCK_TYPE, type) }
-  }
-
-  // Timer Lock Config
-  fun getTimerAutoDisable(context: Context): Boolean {
-    return getPrefs(context).getBoolean(KEY_TIMER_AUTO_DISABLE, true)
-  }
-
-  fun setTimerAutoDisable(context: Context, autoDisable: Boolean) {
-    getPrefs(context).edit(commit = true) { putBoolean(KEY_TIMER_AUTO_DISABLE, autoDisable) }
   }
 
   // Time Range Lock Config
@@ -333,11 +301,25 @@ object KavachPreferences {
   }
 
   /** Clear all lock-related settings (for unlock/reset). */
-  fun clearLockState(context: Context) {
-    getPrefs(context).edit(commit = true) {
-      putLong(KEY_LOCK_END_TIMESTAMP, 0L)
-      putLong(KEY_DELAY_UNLOCK_REQUEST_TIME, 0L)
-      putString(KEY_LOCK_TYPE, "NONE")
+  fun clearLockState(context: Context, forceDisable: Boolean = false) {
+    if (forceDisable) {
+      getPrefs(context).edit(commit = true) {
+        putLong(KEY_LOCK_END_TIMESTAMP, 0L)
+        putLong(KEY_DELAY_UNLOCK_REQUEST_TIME, 0L)
+        putString(KEY_LOCK_TYPE, "NONE")
+      }
+    } else {
+      // Switch to "No Lock" mode (Active but no timer/challenge)
+      getPrefs(context).edit(commit = true) {
+        // Ensure we have a valid timestamp to keep "NONE" mode active check passing (> 0)
+        // We preserve the existing timestamp or set a new one if 0.
+        val currentEnd = getLockEndTime(context)
+        if (currentEnd == 0L) {
+          putLong(KEY_LOCK_END_TIMESTAMP, System.currentTimeMillis())
+        }
+        putLong(KEY_DELAY_UNLOCK_REQUEST_TIME, 0L)
+        putString(KEY_LOCK_TYPE, "NONE")
+      }
     }
   }
 }

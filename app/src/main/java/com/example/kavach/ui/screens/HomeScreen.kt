@@ -64,7 +64,7 @@ import com.example.kavach.util.PermissionUtils
 import kotlinx.coroutines.delay
 
 @Composable
-fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown: () -> Unit = {}) {
+fun HomeScreen() {
         val context = LocalContext.current
         val haptic = LocalHapticFeedback.current
         val lifecycleOwner = LocalLifecycleOwner.current
@@ -86,7 +86,10 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                                                         PermissionUtils.isDeviceAdminActive(context)
 
                                                 if (!hasAccessibility || !hasAdmin) {
-                                                        KavachPreferences.setLockEndTime(context, 0)
+                                                        KavachPreferences.clearLockState(
+                                                                context,
+                                                                forceDisable = true
+                                                        )
                                                 }
                                         }
                                 }
@@ -115,11 +118,13 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
         var showRandomTextUnlockDialog by remember { mutableStateOf(false) }
         var showNoneUnlockConfirmDialog by remember { mutableStateOf(false) }
 
-        // Handle external trigger from notification
-        LaunchedEffect(externalTriggerExtendDialog) {
-                if (externalTriggerExtendDialog && isLocked) {
-                        showLockDialog = true
-                        onExtendDialogShown()
+        // Check for Timer Expiry and handle Auto-Disable logic
+        LaunchedEffect(isLocked) {
+                val currentType = KavachPreferences.getLockType(context)
+                val currentEndTime = KavachPreferences.getLockEndTime(context)
+                // If we were in TIMER mode and now unlocked (expired), trigger transition
+                if (currentType == "TIMER" && !isLocked && currentEndTime > 0) {
+                        KavachPreferences.clearLockState(context)
                 }
         }
 
@@ -686,7 +691,10 @@ fun HomeScreen(externalTriggerExtendDialog: Boolean = false, onExtendDialogShown
                         NoneUnlockConfirmDialog(
                                 onDismiss = { showNoneUnlockConfirmDialog = false },
                                 onConfirm = {
-                                        KavachPreferences.clearLockState(context)
+                                        KavachPreferences.clearLockState(
+                                                context,
+                                                forceDisable = true
+                                        )
                                         showNoneUnlockConfirmDialog = false
                                 },
                                 onAddLock = {

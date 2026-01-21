@@ -48,15 +48,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Notification Action Receiver -->
-        <receiver
-            android:name=".service.NotificationActionReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.example.kavach.ACTION_EXTEND" />
-                <action android:name="com.example.kavach.ACTION_DISMISS" />
-            </intent-filter>
-        </receiver>
+
 
         <!-- Accessibility Service for Power Menu Detection -->
         <service

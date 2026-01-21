@@ -7,23 +7,25 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
-import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.example.kavach.admin.KavachDeviceAdminReceiver
 import com.example.kavach.service.PowerMenuAccessibilityService
 
 object PermissionUtils {
   fun isAccessibilityServiceEnabled(context: Context): Boolean {
+    val am =
+            context.getSystemService(Context.ACCESSIBILITY_SERVICE) as
+                    android.view.accessibility.AccessibilityManager
     val enabledServices =
-            Settings.Secure.getString(
-                    context.contentResolver,
-                    Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            am.getEnabledAccessibilityServiceList(
+                    android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK
             )
-                    ?: return false
 
-    val serviceName =
-            "${context.packageName}/${PowerMenuAccessibilityService::class.java.canonicalName}"
-    return enabledServices.contains(serviceName, ignoreCase = true)
+    val serviceName = PowerMenuAccessibilityService::class.java.name
+    return enabledServices.any {
+      it.resolveInfo.serviceInfo.packageName == context.packageName &&
+              it.resolveInfo.serviceInfo.name == serviceName
+    }
   }
 
   fun isDeviceAdminActive(context: Context): Boolean {

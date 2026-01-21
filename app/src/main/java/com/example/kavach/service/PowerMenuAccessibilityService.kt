@@ -19,11 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.example.kavach.data.BlockedAppConstants
 import com.example.kavach.ui.BlockingScreen
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.OverlayLifecycleOwner
-import com.example.kavach.util.TimerNotificationManager
 import java.util.ArrayList
 import java.util.HashMap
 import kotlin.math.abs
@@ -132,10 +130,6 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   private var lastBatteryLevel = -1
   private var isCharging = false
 
-  // Timer Monitoring
-  private var timerMonitorHandler: android.os.Handler? = null
-  private val timerCheckInterval = 10000L // Check every 10 seconds
-
   // Shared handler for all delayed operations (prevents memory leaks from creating multiple
   // handlers)
   private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
@@ -181,9 +175,6 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // Register Battery Receiver
     batteryReceiver = BatteryReceiver()
     registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-
-    // Start Timer Monitoring
-    startTimerMonitoring()
   }
 
   private fun setupOverlayLifecycle() {
@@ -266,10 +257,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
       handleFamilyFilterProtection(event)
     }
 
-    // 6. Distracting Apps Protection
-    if (KavachPreferences.isDistractingAppsBlockEnabled(this)) {
-      handleDistractingAppsProtection(event)
-    }
+    // 6. Custom Apps Protection
+    handleDistractingAppsProtection(event)
   }
 
   private fun handleDistractingAppsProtection(event: AccessibilityEvent) {
@@ -281,8 +270,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // CRITICAL: Never block ourselves to prevent lockouts/crashes
     if (packageName == this.packageName) return
 
-    val blockedApps =
-            BlockedAppConstants.BLOCKED_PACKAGES + KavachPreferences.getCustomBlockedApps(this)
+    val blockedApps = KavachPreferences.getCustomBlockedApps(this)
 
     if (blockedApps.contains(packageName)) {
       Log.d(TAG, "BLOCKED: Distracting App detected: $packageName")
@@ -988,55 +976,6 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   }
 
   // ============================================================================
-  // Timer Monitoring
-  // ============================================================================
-
-  private fun startTimerMonitoring() {
-    timerMonitorHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    scheduleTimerCheck()
-  }
-
-  private fun scheduleTimerCheck() {
-    timerMonitorHandler?.postDelayed(
-            {
-              checkTimerThreshold()
-              scheduleTimerCheck() // Schedule next check
-            },
-            timerCheckInterval
-    )
-  }
-
-  private fun checkTimerThreshold() {
-    // Only check if we're in a locked state
-    if (!KavachPreferences.isBlockerEffectivelyActive(this)) {
-      return
-    }
-
-    // Check if notification already shown for this session
-    if (KavachPreferences.isTimerNotificationShown(this)) {
-      return
-    }
-
-    val lockEndTime = KavachPreferences.getLockEndTime(this)
-    val streakStartTime = KavachPreferences.getStreakStartTime(this)
-    val currentTime = System.currentTimeMillis()
-
-    // Calculate total lock duration and elapsed time
-    val totalDuration = lockEndTime - streakStartTime
-    val elapsedTime = currentTime - streakStartTime
-    val remainingTime = lockEndTime - currentTime
-
-    // Check if we're at 10% or less remaining (90% elapsed)
-    val percentageElapsed = (elapsedTime.toFloat() / totalDuration.toFloat()) * 100
-
-    if (percentageElapsed >= 90.0f && remainingTime > 0) {
-      Log.d(TAG, "Timer at 10% threshold: showing notification")
-      TimerNotificationManager.showTimerWarning(this, remainingTime)
-      KavachPreferences.setTimerNotificationShown(this, true)
-    }
-  }
-
-  // ============================================================================
   // Overlay Management
   // ============================================================================
 
@@ -1228,10 +1167,6 @@ class PowerMenuAccessibilityService : AccessibilityService() {
       }
       batteryReceiver = null
     }
-
-    // Stop Timer Monitoring
-    timerMonitorHandler?.removeCallbacksAndMessages(null)
-    timerMonitorHandler = null
 
     // Cancel pending handler callbacks to prevent leaks
     pendingYouTubeCheck?.let { mainHandler.removeCallbacks(it) }

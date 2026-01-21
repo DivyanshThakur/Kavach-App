@@ -16,7 +16,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,42 +27,17 @@ import com.example.kavach.ui.screens.CalmScreen
 import com.example.kavach.ui.screens.HomeScreen
 import com.example.kavach.ui.screens.SettingsScreen
 import com.example.kavach.ui.theme.KavachTheme
-import com.example.kavach.util.TimerNotificationManager
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
-        private var shouldShowExtendDialog by mutableStateOf(false)
-
         override fun onCreate(savedInstanceState: Bundle?) {
                 super.onCreate(savedInstanceState)
-                checkNotificationIntent(intent)
-                setContent {
-                        KavachTheme {
-                                MainScreen(shouldShowExtendDialog) {
-                                        shouldShowExtendDialog = false
-                                }
-                        }
-                }
-        }
-
-        override fun onNewIntent(intent: android.content.Intent) {
-                super.onNewIntent(intent)
-                checkNotificationIntent(intent)
-        }
-
-        private fun checkNotificationIntent(intent: android.content.Intent?) {
-                if (intent?.getBooleanExtra(
-                                TimerNotificationManager.EXTRA_SHOW_EXTEND_DIALOG,
-                                false
-                        ) == true
-                ) {
-                        shouldShowExtendDialog = true
-                }
+                setContent { KavachTheme { MainScreen() } }
         }
 }
 
 @Composable
-fun MainScreen(showExtendDialog: Boolean = false, onExtendDialogHandled: () -> Unit = {}) {
+fun MainScreen() {
         val pagerState = rememberPagerState(pageCount = { 3 })
         val scope = rememberCoroutineScope()
         val haptic = LocalHapticFeedback.current
@@ -126,11 +100,7 @@ fun MainScreen(showExtendDialog: Boolean = false, onExtendDialogHandled: () -> U
                         userScrollEnabled = true
                 ) { page ->
                         when (page) {
-                                0 ->
-                                        HomeScreen(
-                                                externalTriggerExtendDialog = showExtendDialog,
-                                                onExtendDialogShown = onExtendDialogHandled
-                                        )
+                                0 -> HomeScreen()
                                 1 -> CalmScreen()
                                 2 -> SettingsScreen()
                         }
