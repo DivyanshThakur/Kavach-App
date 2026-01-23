@@ -62,6 +62,16 @@ object KavachPreferences {
     getPrefs(context).edit { putLong(KEY_STREAK_START_TIMESTAMP, timestamp) }
   }
 
+  private const val KEY_LAST_CELEBRATED_MILESTONE_INDEX = "last_celebrated_milestone_index"
+
+  fun getLastCelebratedMilestoneIndex(context: Context): Int {
+    return getPrefs(context).getInt(KEY_LAST_CELEBRATED_MILESTONE_INDEX, -1)
+  }
+
+  fun setLastCelebratedMilestoneIndex(context: Context, index: Int) {
+    getPrefs(context).edit { putInt(KEY_LAST_CELEBRATED_MILESTONE_INDEX, index) }
+  }
+
   fun isLocked(context: Context): Boolean {
     return System.currentTimeMillis() < getLockEndTime(context)
   }
@@ -201,6 +211,8 @@ object KavachPreferences {
         putLong(KEY_LOCK_END_TIMESTAMP, 0L)
         putLong(KEY_DELAY_UNLOCK_REQUEST_TIME, 0L)
         putString(KEY_LOCK_TYPE, "NONE")
+        putInt(KEY_LAST_CELEBRATED_MILESTONE_INDEX, -1)
+        putLong(KEY_STREAK_START_TIMESTAMP, 0L)
       }
       KavachRepository.updateLockState(0L, "NONE")
     } else {

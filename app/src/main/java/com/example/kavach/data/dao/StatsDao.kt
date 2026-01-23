@@ -9,29 +9,36 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface StatsDao {
-  // --- Block Logs ---
-  @Insert suspend fun logBlockEvent(log: BlockLog)
+        // --- Block Logs ---
+        @Insert suspend fun logBlockEvent(log: BlockLog)
 
-  @Query("SELECT COUNT(*) FROM block_logs") fun getTotalBlocksCount(): Flow<Int>
+        @Query("SELECT COUNT(*) FROM block_logs") fun getTotalBlocksCount(): Flow<Int>
 
-  @Query("SELECT * FROM block_logs ORDER BY timestamp DESC LIMIT :limit")
-  fun getRecentBlockLogs(limit: Int): Flow<List<BlockLog>>
+        @Query("SELECT * FROM block_logs ORDER BY timestamp DESC LIMIT :limit")
+        fun getRecentBlockLogs(limit: Int): Flow<List<BlockLog>>
 
-  // --- Focus Sessions ---
-  @Insert suspend fun insertFocusSession(session: FocusSession): Long
+        // --- Focus Sessions ---
+        @Insert suspend fun insertFocusSession(session: FocusSession): Long
 
-  @Query(
-          "UPDATE focus_sessions SET endTime = :endTime, totalDuration = :endTime - startTime WHERE id = :sessionId"
-  )
-  suspend fun endFocusSession(sessionId: Long, endTime: Long)
+        @Query(
+                "UPDATE focus_sessions SET endTime = :endTime, totalDuration = :endTime - startTime WHERE id = :sessionId"
+        )
+        suspend fun endFocusSession(sessionId: Long, endTime: Long)
 
-  @Query("SELECT * FROM focus_sessions WHERE endTime IS NULL ORDER BY startTime DESC LIMIT 1")
-  suspend fun getCurrentActiveSession(): FocusSession?
+        @Query("SELECT * FROM focus_sessions WHERE endTime IS NULL ORDER BY startTime DESC LIMIT 1")
+        suspend fun getCurrentActiveSession(): FocusSession?
 
-  @Query(
-          "UPDATE focus_sessions SET endTime = :endTime, totalDuration = :endTime - startTime WHERE endTime IS NULL"
-  )
-  suspend fun endAllActiveSessions(endTime: Long)
+        @Query(
+                "UPDATE focus_sessions SET endTime = :endTime, totalDuration = :endTime - startTime WHERE endTime IS NULL"
+        )
+        suspend fun endAllActiveSessions(endTime: Long)
 
-  @Query("SELECT SUM(totalDuration) FROM focus_sessions") fun getTotalFocusDuration(): Flow<Long?>
+        @Query("SELECT SUM(totalDuration) FROM focus_sessions")
+        fun getTotalFocusDuration(): Flow<Long?>
+
+        @Query("SELECT MAX(totalDuration) FROM focus_sessions")
+        fun getBestFocusDuration(): Flow<Long?>
+
+        @Query("SELECT COUNT(*) FROM focus_sessions WHERE totalDuration > 0")
+        fun getTotalSessionsCount(): Flow<Int>
 }

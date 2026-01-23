@@ -203,4 +203,20 @@ object KavachRepository {
   fun clearMeditationHistory() {
     repositoryScope.launch { database?.meditationDao()?.clear() }
   }
+
+  // --- Stats Flows ---
+  val bestFocusStreak: StateFlow<Long> by lazy {
+    database?.statsDao()
+            ?.getBestFocusDuration()
+            ?.map { it ?: 0L }
+            ?.stateIn(repositoryScope, SharingStarted.Eagerly, 0L)
+            ?: MutableStateFlow(0L)
+  }
+
+  val totalSessions: StateFlow<Int> by lazy {
+    database?.statsDao()
+            ?.getTotalSessionsCount()
+            ?.stateIn(repositoryScope, SharingStarted.Eagerly, 0)
+            ?: MutableStateFlow(0)
+  }
 }

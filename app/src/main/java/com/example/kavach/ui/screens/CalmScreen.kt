@@ -563,23 +563,8 @@ private fun MeditationButton(
                                                                         targetDuration.toFloat())
                                                                 .coerceIn(0f, 1f)
                                                 drawArc(
-                                                        brush =
-                                                                Brush.sweepGradient(
-                                                                        colors =
-                                                                                listOf(
-                                                                                        primaryColor
-                                                                                                .copy(
-                                                                                                        alpha =
-                                                                                                                0.3f
-                                                                                                ),
-                                                                                        primaryColor,
-                                                                                        primaryColor
-                                                                                                .copy(
-                                                                                                        alpha =
-                                                                                                                0.8f
-                                                                                                )
-                                                                                )
-                                                                ),
+                                                        color = primaryColor, // Solid color for
+                                                        // clear visibility
                                                         startAngle = -90f,
                                                         sweepAngle = 360f * progress,
                                                         useCenter = false,
@@ -592,23 +577,7 @@ private fun MeditationButton(
                                         } else {
                                                 // Rotating ring for open-ended sessions
                                                 drawArc(
-                                                        brush =
-                                                                Brush.sweepGradient(
-                                                                        colors =
-                                                                                listOf(
-                                                                                        primaryColor
-                                                                                                .copy(
-                                                                                                        alpha =
-                                                                                                                0f
-                                                                                                ),
-                                                                                        primaryColor,
-                                                                                        primaryColor
-                                                                                                .copy(
-                                                                                                        alpha =
-                                                                                                                0.8f
-                                                                                                )
-                                                                                )
-                                                                ),
+                                                        color = primaryColor,
                                                         startAngle = -90f + progressRotation,
                                                         sweepAngle = 120f,
                                                         useCenter = false,
