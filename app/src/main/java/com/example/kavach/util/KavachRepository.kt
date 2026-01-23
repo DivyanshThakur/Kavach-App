@@ -6,13 +6,14 @@ import com.example.kavach.data.entities.BlockLog
 import com.example.kavach.data.entities.BlockType
 import com.example.kavach.data.entities.BlockedApp
 import com.example.kavach.data.entities.FocusSession
+import com.example.kavach.data.entities.UserPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -22,29 +23,118 @@ object KavachRepository {
   private var database: AppDatabase? = null
   private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-  // Blocking State
-  private val _isBlockingActive = MutableStateFlow(false)
-  val isBlockingActive: StateFlow<Boolean> = _isBlockingActive.asStateFlow()
+  // --- User Preferences State Flows (Backed by Room) ---
+  // We observe the DB flow and map it to individual fields.
+  // Default values match the UserPreferences entity defaults.
 
-  private val _blockDelay = MutableStateFlow(3000L)
-  val blockDelay: StateFlow<Long> = _blockDelay.asStateFlow()
+  private val _userPreferencesFlow = MutableStateFlow<UserPreferences?>(null)
 
-  // Feature Toggles
-  private val _isReelsBlockEnabled = MutableStateFlow(false)
-  val isReelsBlockEnabled: StateFlow<Boolean> = _isReelsBlockEnabled.asStateFlow()
+  val isBlockingActive: StateFlow<Boolean> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.isBlockingEnabled }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, true)
+  }
 
-  private val _isShortsBlockEnabled = MutableStateFlow(false)
-  val isShortsBlockEnabled: StateFlow<Boolean> = _isShortsBlockEnabled.asStateFlow()
+  val blockDelay: StateFlow<Long> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.blockDelay }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, 3000L)
+  }
 
-  private val _isInstaSearchBlockEnabled = MutableStateFlow(false)
-  val isInstaSearchBlockEnabled: StateFlow<Boolean> = _isInstaSearchBlockEnabled.asStateFlow()
+  val isShortsBlockEnabled: StateFlow<Boolean> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.isShortsBlockEnabled }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, false)
+  }
 
-  private val _isDeveloperOptionsBlockEnabled = MutableStateFlow(false)
-  val isDeveloperOptionsBlockEnabled: StateFlow<Boolean> =
-          _isDeveloperOptionsBlockEnabled.asStateFlow()
+  val isReelsBlockEnabled: StateFlow<Boolean> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.isReelsBlockEnabled }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, false)
+  }
 
-  private val _isFamilyFilterEnabled = MutableStateFlow(false)
-  val isFamilyFilterEnabled: StateFlow<Boolean> = _isFamilyFilterEnabled.asStateFlow()
+  val isInstaSearchBlockEnabled: StateFlow<Boolean> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.isInstaSearchBlockEnabled }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, false)
+  }
+
+  val isDeveloperOptionsBlockEnabled: StateFlow<Boolean> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.isDeveloperOptionsBlockEnabled }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, false)
+  }
+
+  val isFamilyFilterEnabled: StateFlow<Boolean> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.isFamilyFilterEnabled }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, false)
+  }
+
+  val isBatteryOptimizationEnabled: StateFlow<Boolean> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.isBatteryOptimizationEnabled }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, false)
+  }
+
+  // Lock State
+  val lockEndTime: StateFlow<Long> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.lockEndTime }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, 0L)
+  }
+
+  val lockType: StateFlow<String> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.lockType }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, "NONE")
+  }
+
+  val streakStartTime: StateFlow<Long> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.streakStartTime }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, 0L)
+  }
+
+  val lastCelebratedMilestoneIndex: StateFlow<Int> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.lastCelebratedMilestoneIndex }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, -1)
+  }
+
+  // Delay Lock Configuration
+  val delayDuration: StateFlow<Long> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.delayDuration }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, 30 * 60 * 1000L)
+  }
+
+  val delayUnlockRequestTime: StateFlow<Long> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.delayUnlockRequestTime }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, 0L)
+  }
+
+  val randomTextLength: StateFlow<Int> by lazy {
+    _userPreferencesFlow
+            .filterNotNull()
+            .map { it.randomTextLength }
+            .stateIn(repositoryScope, SharingStarted.Eagerly, 100)
+  }
 
   // Custom Blocked Apps (Source of Truth: Room DB)
   val customBlockedApps: StateFlow<Set<String>> by lazy {
@@ -61,44 +151,43 @@ object KavachRepository {
     if (isInitialized) return
     database = AppDatabase.getDatabase(context)
 
+    repositoryScope.launch {
+      val dao = database?.userPreferencesDao()
+      // Ensure default preferences exist
+      if (dao?.getUserPreferencesSync() == null) {
+        dao?.insertOrUpdate(UserPreferences())
+      }
+
+      // Hook up the flow source
+      dao?.getUserPreferences()?.collect { prefs ->
+        if (prefs != null) {
+          _userPreferencesFlow.value = prefs
+        }
+      }
+    }
+
     // Handle crash/kill session cleanup
     repositoryScope.launch {
       val lastActive = database?.statsDao()?.getCurrentActiveSession()
-      if (lastActive != null && !KavachPreferences.isBlockerEffectivelyActive(context)) {
-        // If we have an open session but prefs say we are OFF, close it.
-        // We use startTime as endTime to discard effectively, or just close it now.
-        // Let's close it with current time to save what caught.
+      if (lastActive != null && !isBlockingEffectivelyActive()) {
         endFocusSession()
       }
     }
 
-    refreshState(context)
     isInitialized = true
   }
 
+  // Deprecated but kept for compatibility if needed, though mostly unused now
   fun refreshState(context: Context) {
-    _isBlockingActive.value = KavachPreferences.isBlockerEffectivelyActive(context)
-    _blockDelay.value = KavachPreferences.getBlockDelay(context)
-    _isReelsBlockEnabled.value = KavachPreferences.isReelsBlockEnabled(context)
-    _isShortsBlockEnabled.value = KavachPreferences.isShortsBlockEnabled(context)
-    _isInstaSearchBlockEnabled.value = KavachPreferences.isInstaSearchBlockEnabled(context)
-    _isDeveloperOptionsBlockEnabled.value =
-            KavachPreferences.isDeveloperOptionsBlockEnabled(context)
-    _isFamilyFilterEnabled.value = KavachPreferences.isFamilyFilterEnabled(context)
-    // CustomBlockedApps is handled via Flow from DB
+    // No-op, managed by Flow
   }
 
-  // --- Lock State ---
-  private val _lockEndTime = MutableStateFlow(0L)
-  val lockEndTime: StateFlow<Long> = _lockEndTime.asStateFlow()
-
-  private val _lockType = MutableStateFlow("NONE")
-  val lockType: StateFlow<String> = _lockType.asStateFlow()
+  // --- Helper Logic ---
 
   fun isBlockingEffectivelyActive(): Boolean {
-    // Efficient memory-only check
-    val type = _lockType.value
-    val endTime = _lockEndTime.value
+    // Efficient memory-only check using current StateFlow values
+    val type = lockType.value
+    val endTime = lockEndTime.value
     return when (type) {
       "NONE" -> endTime > 0
       "TIMER", "DELAY", "RANDOM_TEXT" -> endTime > System.currentTimeMillis()
@@ -106,23 +195,72 @@ object KavachRepository {
     }
   }
 
-  // --- State Update Methods ---
+  // --- Update Methods (Suspending for Room) ---
+
+  fun updateBlockingActive(active: Boolean) {
+    repositoryScope.launch { database?.userPreferencesDao()?.updateBlockingEnabled(active) }
+  }
+
+  fun updateDeveloperOptionsBlockState(enabled: Boolean) {
+    repositoryScope.launch {
+      database?.userPreferencesDao()?.updateDeveloperOptionsBlockEnabled(enabled)
+    }
+  }
+
+  fun updateBlockDelay(delay: Long) {
+    repositoryScope.launch { database?.userPreferencesDao()?.updateBlockDelay(delay) }
+  }
 
   fun updateLockState(endTime: Long, type: String) {
-    _lockEndTime.value = endTime
-    _lockType.value = type
+    repositoryScope.launch { database?.userPreferencesDao()?.updateLockState(endTime, type) }
+  }
 
-    // Track Focus Session
-    // Note: Logic here is simplified. Ideally we track "Is Active" transitions.
-    // We know 'isBlockingEffectivelyActive()' result might change.
-    // But this var is just updating local state. The caller usually determines if active.
-    // We need to check if we transitioned from Inactive -> Active or Active -> Inactive.
+  fun updateStreakStartTime(timestamp: Long) {
+    repositoryScope.launch { database?.userPreferencesDao()?.updateStreakStartTime(timestamp) }
+  }
 
-    // However, this method is called frequently. We should rely on explicit start/stop calls,
-    // or check the resulting state.
-    val isActive = isBlockingEffectivelyActive() // New state
-    // We can't easily know "Old State" here without storing it or querying.
-    // Let's assume the callers (UI/Service) handle session start/end via dedicated methods below.
+  fun updateLastCelebratedMilestoneIndex(index: Int) {
+    repositoryScope.launch {
+      database?.userPreferencesDao()?.updateLastCelebratedMilestoneIndex(index)
+    }
+  }
+
+  fun updateShortsBlockState(enabled: Boolean) {
+    repositoryScope.launch { database?.userPreferencesDao()?.updateShortsBlockEnabled(enabled) }
+  }
+
+  fun updateReelsBlockState(enabled: Boolean) {
+    repositoryScope.launch { database?.userPreferencesDao()?.updateReelsBlockEnabled(enabled) }
+  }
+
+  fun updateInstaSearchBlockState(enabled: Boolean) {
+    repositoryScope.launch {
+      database?.userPreferencesDao()?.updateInstaSearchBlockEnabled(enabled)
+    }
+  }
+
+  fun updateFamilyFilterState(enabled: Boolean) {
+    repositoryScope.launch { database?.userPreferencesDao()?.updateFamilyFilterEnabled(enabled) }
+  }
+
+  fun updateBatteryOptimizationState(enabled: Boolean) {
+    repositoryScope.launch {
+      database?.userPreferencesDao()?.updateBatteryOptimizationEnabled(enabled)
+    }
+  }
+
+  fun updateDelayDuration(duration: Long) {
+    repositoryScope.launch { database?.userPreferencesDao()?.updateDelayDuration(duration) }
+  }
+
+  fun updateDelayUnlockRequestTime(timestamp: Long) {
+    repositoryScope.launch {
+      database?.userPreferencesDao()?.updateDelayUnlockRequestTime(timestamp)
+    }
+  }
+
+  fun updateRandomTextLength(length: Int) {
+    repositoryScope.launch { database?.userPreferencesDao()?.updateRandomTextLength(length) }
   }
 
   fun startFocusSession() {
@@ -143,30 +281,6 @@ object KavachRepository {
     repositoryScope.launch {
       database?.statsDao()?.logBlockEvent(BlockLog(blockType = type, packageName = packageName))
     }
-  }
-
-  fun updateBlockDelay(delay: Long) {
-    _blockDelay.value = delay
-  }
-
-  fun updateReelsBlockState(enabled: Boolean) {
-    _isReelsBlockEnabled.value = enabled
-  }
-
-  fun updateShortsBlockState(enabled: Boolean) {
-    _isShortsBlockEnabled.value = enabled
-  }
-
-  fun updateInstaSearchBlockState(enabled: Boolean) {
-    _isInstaSearchBlockEnabled.value = enabled
-  }
-
-  fun updateDeveloperOptionsBlockState(enabled: Boolean) {
-    _isDeveloperOptionsBlockEnabled.value = enabled
-  }
-
-  fun updateFamilyFilterState(enabled: Boolean) {
-    _isFamilyFilterEnabled.value = enabled
   }
 
   fun addCustomBlockedAppToState(packageName: String) {
@@ -218,5 +332,11 @@ object KavachRepository {
             ?.getTotalSessionsCount()
             ?.stateIn(repositoryScope, SharingStarted.Eagerly, 0)
             ?: MutableStateFlow(0)
+  }
+
+  // Compatibility helpers for transition
+  fun isLocked(): Boolean {
+    // Just for compatibility with old KavachPreferences usage pattern if needed
+    return System.currentTimeMillis() < lockEndTime.value
   }
 }

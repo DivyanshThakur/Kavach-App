@@ -1,0 +1,64 @@
+package com.example.kavach.data.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.example.kavach.data.entities.UserPreferences
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface UserPreferencesDao {
+  @Query("SELECT * FROM user_preferences WHERE id = 1")
+  fun getUserPreferences(): Flow<UserPreferences?>
+
+  @Query("SELECT * FROM user_preferences WHERE id = 1")
+  suspend fun getUserPreferencesSync(): UserPreferences?
+
+  @Insert(onConflict = OnConflictStrategy.REPLACE)
+  suspend fun insertOrUpdate(preferences: UserPreferences)
+
+  // Individual field updates for efficiency/convenience
+
+  @Query("UPDATE user_preferences SET isBlockingEnabled = :enabled WHERE id = 1")
+  suspend fun updateBlockingEnabled(enabled: Boolean)
+
+  @Query("UPDATE user_preferences SET isDeveloperOptionsBlockEnabled = :enabled WHERE id = 1")
+  suspend fun updateDeveloperOptionsBlockEnabled(enabled: Boolean)
+
+  @Query("UPDATE user_preferences SET blockDelay = :delay WHERE id = 1")
+  suspend fun updateBlockDelay(delay: Long)
+
+  @Query("UPDATE user_preferences SET lockEndTime = :timestamp, lockType = :type WHERE id = 1")
+  suspend fun updateLockState(timestamp: Long, type: String)
+
+  @Query("UPDATE user_preferences SET streakStartTime = :timestamp WHERE id = 1")
+  suspend fun updateStreakStartTime(timestamp: Long)
+
+  @Query("UPDATE user_preferences SET lastCelebratedMilestoneIndex = :index WHERE id = 1")
+  suspend fun updateLastCelebratedMilestoneIndex(index: Int)
+
+  @Query("UPDATE user_preferences SET isShortsBlockEnabled = :enabled WHERE id = 1")
+  suspend fun updateShortsBlockEnabled(enabled: Boolean)
+
+  @Query("UPDATE user_preferences SET isReelsBlockEnabled = :enabled WHERE id = 1")
+  suspend fun updateReelsBlockEnabled(enabled: Boolean)
+
+  @Query("UPDATE user_preferences SET isInstaSearchBlockEnabled = :enabled WHERE id = 1")
+  suspend fun updateInstaSearchBlockEnabled(enabled: Boolean)
+
+  @Query("UPDATE user_preferences SET isFamilyFilterEnabled = :enabled WHERE id = 1")
+  suspend fun updateFamilyFilterEnabled(enabled: Boolean)
+
+  @Query("UPDATE user_preferences SET isBatteryOptimizationEnabled = :enabled WHERE id = 1")
+  suspend fun updateBatteryOptimizationEnabled(enabled: Boolean)
+
+  @Query("UPDATE user_preferences SET delayDuration = :duration WHERE id = 1")
+  suspend fun updateDelayDuration(duration: Long)
+
+  @Query("UPDATE user_preferences SET delayUnlockRequestTime = :timestamp WHERE id = 1")
+  suspend fun updateDelayUnlockRequestTime(timestamp: Long)
+
+  @Query("UPDATE user_preferences SET randomTextLength = :length WHERE id = 1")
+  suspend fun updateRandomTextLength(length: Int)
+}

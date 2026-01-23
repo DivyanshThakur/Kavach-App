@@ -46,8 +46,8 @@ fun MainScreen() {
         val items =
                 listOf(
                         BottomNavItem.Home,
-                        BottomNavItem.Insights,
                         BottomNavItem.Calm,
+                        BottomNavItem.Insights,
                         BottomNavItem.Rules
                 )
 
@@ -108,8 +108,8 @@ fun MainScreen() {
                 ) { page ->
                         when (page) {
                                 0 -> HomeScreen()
-                                1 -> InsightsScreen()
-                                2 -> CalmScreen()
+                                1 -> CalmScreen()
+                                2 -> InsightsScreen()
                                 3 -> RulesScreen()
                         }
                 }

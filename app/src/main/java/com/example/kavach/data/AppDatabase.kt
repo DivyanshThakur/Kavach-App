@@ -13,15 +13,22 @@ import com.example.kavach.data.entities.BlockLog
 import com.example.kavach.data.entities.BlockedApp
 import com.example.kavach.data.entities.FocusSession
 import com.example.kavach.data.entities.MeditationSession
+import com.example.kavach.data.entities.UserPreferences
 
 @Database(
         entities =
-                [BlockedApp::class, BlockLog::class, FocusSession::class, MeditationSession::class],
-        version = 1,
+                [
+                        UserPreferences::class,
+                        BlockedApp::class,
+                        BlockLog::class,
+                        FocusSession::class,
+                        MeditationSession::class],
+        version = 2, // Increment version
         exportSchema = false
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
+  abstract fun userPreferencesDao(): com.example.kavach.data.dao.UserPreferencesDao
   abstract fun blockedAppDao(): BlockedAppDao
   abstract fun statsDao(): StatsDao
   abstract fun meditationDao(): MeditationDao
