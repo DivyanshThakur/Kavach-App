@@ -7,7 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.kavach.util.KavachPreferences
+import com.example.kavach.util.KavachRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -27,8 +27,8 @@ class CalmViewModel(application: Application) : AndroidViewModel(application) {
   var targetDuration by mutableLongStateOf(10 * 60 * 1000L) // Default 10 min
     private set
 
-  var history by mutableStateOf(KavachPreferences.getMeditationHistory(application))
-    private set
+  // History is now reactive
+  val history = KavachRepository.meditationHistory
 
   // Timer job
   private var timerJob: Job? = null
@@ -52,27 +52,20 @@ class CalmViewModel(application: Application) : AndroidViewModel(application) {
 
     // Save session if > 1 minute
     if (elapsedTime > 60000) {
-      KavachPreferences.addMeditationSession(getApplication(), meditationStartTime, elapsedTime)
-      refreshHistory()
+      KavachRepository.addMeditationSession(elapsedTime)
     }
   }
 
   // For when the session completes naturally
   fun completeMeditation() {
     stopTimer()
-    KavachPreferences.addMeditationSession(getApplication(), meditationStartTime, elapsedTime)
-    refreshHistory()
+    KavachRepository.addMeditationSession(elapsedTime)
     isMeditating = false
     elapsedTime = 0L
   }
 
-  fun refreshHistory() {
-    history = KavachPreferences.getMeditationHistory(getApplication())
-  }
-
   fun clearHistory() {
-    KavachPreferences.clearMeditationHistory(getApplication())
-    refreshHistory()
+    KavachRepository.clearMeditationHistory()
   }
 
   private fun startTimer() {
@@ -91,8 +84,6 @@ class CalmViewModel(application: Application) : AndroidViewModel(application) {
     timerJob = null
   }
 
-  // Expose a way to notify transient events like "Session too short" if needed,
-  // but for now the UI can handle the check or we can add a SharedFlow/Channel for events.
   fun isSessionLongEnough(): Boolean {
     return elapsedTime > 60000
   }

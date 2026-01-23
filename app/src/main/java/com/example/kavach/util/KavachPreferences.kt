@@ -123,63 +123,7 @@ object KavachPreferences {
 
   // Distracting Apps Blocking Preferences
 
-  // Custom Blocked Apps Preferences
-  private const val KEY_CUSTOM_BLOCKED_APPS = "custom_blocked_apps"
-
-  fun getCustomBlockedApps(context: Context): Set<String> {
-    return getPrefs(context).getStringSet(KEY_CUSTOM_BLOCKED_APPS, emptySet()) ?: emptySet()
-  }
-
-  fun addCustomBlockedApp(context: Context, packageName: String) {
-    val current = getCustomBlockedApps(context).toMutableSet()
-    current.add(packageName)
-    getPrefs(context).edit { putStringSet(KEY_CUSTOM_BLOCKED_APPS, current) }
-    KavachRepository.addCustomBlockedAppToState(packageName)
-  }
-
-  fun removeCustomBlockedApp(context: Context, packageName: String) {
-    val current = getCustomBlockedApps(context).toMutableSet()
-    current.remove(packageName)
-    getPrefs(context).edit { putStringSet(KEY_CUSTOM_BLOCKED_APPS, current) }
-    KavachRepository.removeCustomBlockedAppFromState(packageName)
-  }
-
   // Meditation History Preferences
-  private const val KEY_MEDITATION_HISTORY = "meditation_history"
-
-  data class MeditationSession(val startTime: Long, val durationMs: Long)
-
-  fun getMeditationHistory(context: Context): List<MeditationSession> {
-    val json = getPrefs(context).getString(KEY_MEDITATION_HISTORY, "[]") ?: "[]"
-    return try {
-      val sessions = mutableListOf<MeditationSession>()
-      // Parse simple JSON array: [[startTime,duration],[startTime,duration],...]
-      val content = json.trim().removePrefix("[").removeSuffix("]")
-      if (content.isNotBlank()) {
-        content.split("],[").forEach { pair ->
-          val cleaned = pair.removePrefix("[").removeSuffix("]")
-          val parts = cleaned.split(",")
-          if (parts.size == 2) {
-            sessions.add(MeditationSession(parts[0].toLong(), parts[1].toLong()))
-          }
-        }
-      }
-      sessions.sortedByDescending { it.startTime }
-    } catch (e: Exception) {
-      emptyList()
-    }
-  }
-
-  fun addMeditationSession(context: Context, startTime: Long, durationMs: Long) {
-    val current = getMeditationHistory(context).toMutableList()
-    current.add(0, MeditationSession(startTime, durationMs))
-    val json = current.joinToString(",", "[", "]") { "[${it.startTime},${it.durationMs}]" }
-    getPrefs(context).edit { putString(KEY_MEDITATION_HISTORY, json) }
-  }
-
-  fun clearMeditationHistory(context: Context) {
-    getPrefs(context).edit { putString(KEY_MEDITATION_HISTORY, "[]") }
-  }
 
   // Lock Type Preferences
   private const val KEY_LOCK_TYPE = "lock_type"

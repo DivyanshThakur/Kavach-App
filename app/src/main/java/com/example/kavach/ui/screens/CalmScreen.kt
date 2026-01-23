@@ -39,9 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.kavach.data.entities.MeditationSession
 import com.example.kavach.ui.theme.KavachBlueDark
 import com.example.kavach.ui.theme.KavachBlueMedium
-import com.example.kavach.util.KavachPreferences
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -70,7 +70,7 @@ fun CalmScreen(
         // Observe state from ViewModel
         val isMeditating = viewModel.isMeditating
         var targetDuration = viewModel.targetDuration
-        val history = viewModel.history
+        val history by viewModel.history.collectAsState()
         val elapsedTime = viewModel.elapsedTime
 
         // Effect to handle completion sound/vibration is better handled in ViewModel or explicitly
@@ -768,7 +768,7 @@ private fun MeditationButton(
 
 @Composable
 private fun HistorySection(
-        history: List<KavachPreferences.MeditationSession>,
+        history: List<MeditationSession>,
         onClearHistory: () -> Unit,
         modifier: Modifier = Modifier
 ) {
@@ -827,7 +827,7 @@ private fun HistorySection(
 }
 
 @Composable
-private fun SessionCard(session: KavachPreferences.MeditationSession) {
+private fun SessionCard(session: MeditationSession) {
         val dateFormat = remember { SimpleDateFormat("MMM d, h:mm a", Locale.getDefault()) }
 
         Surface(
@@ -859,7 +859,7 @@ private fun SessionCard(session: KavachPreferences.MeditationSession) {
                                 color = CalmTeal.copy(alpha = 0.15f)
                         ) {
                                 Text(
-                                        text = formatDuration(session.durationMs),
+                                        text = formatDuration(session.durationSeconds * 1000),
                                         color = CalmTeal,
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.SemiBold,

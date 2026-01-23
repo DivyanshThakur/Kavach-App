@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import com.example.kavach.data.entities.BlockType
 import com.example.kavach.ui.BlockingScreen
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.KavachRepository
@@ -293,6 +294,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     if (blockedApps.contains(packageName)) {
       Log.d(TAG, "BLOCKED: Distracting App detected: $packageName")
+      KavachRepository.logBlockEvent(BlockType.APP_LAUNCH, packageName)
       showOverlay(message = "Restricted App", subMessage = "This app is blocked by Kavach")
     }
   }
@@ -313,6 +315,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // This catches users explicitly tapping the "Shorts" tab
     if (isTabSelected(TEXT_SHORTS)) {
       Log.d(TAG, "BLOCKED: YouTube Shorts detected (Tab Selected)")
+      KavachRepository.logBlockEvent(BlockType.REEL, PKG_YOUTUBE)
       blockAndNavigateHome("Kavach: Shorts Blocked")
       return
     }
@@ -326,6 +329,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
                 val root = rootInActiveWindow
                 if (root != null && isYouTubeShorts(root)) {
                   Log.d(TAG, "BLOCKED: YouTube Shorts detected (Strong Signal)")
+                  KavachRepository.logBlockEvent(BlockType.REEL, PKG_YOUTUBE)
                   blockAndNavigateHome("Kavach: Shorts Blocked")
                 }
               } catch (e: Exception) {
@@ -646,6 +650,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
                   val root = rootInActiveWindow
                   if (root != null && isInstagramReel(root)) {
                     Log.d(TAG, "BLOCKED: Instagram Reels detected (Multi-Signal)")
+                    KavachRepository.logBlockEvent(BlockType.REEL, PKG_INSTAGRAM)
                     lastInstagramBlockTime = callbackTime
                     blockAndNavigateHome("Kavach: Reels Blocked")
                   }
@@ -669,6 +674,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
       if (isSearchTabSelected) {
         Log.d(TAG, "BLOCKED: Instagram Search Tab detected")
+        KavachRepository.logBlockEvent(BlockType.INSTA_SEARCH, PKG_INSTAGRAM)
         blockAndNavigateHome("Kavach: Search Blocked")
         return
       }
@@ -685,6 +691,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // User should NOT be able to deactivate Kavach as device admin
     if (isKavachDeviceAdminScreen(root)) {
       Log.d(TAG, "PROTECTION: Blocked Device Admin screen for Kavach")
+      KavachRepository.logBlockEvent(BlockType.SETTINGS_ACCESS, PKG_SETTINGS)
       blockSettingsAndNavigateBack("Device Admin Protected")
       return
     }
@@ -693,6 +700,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // User should NOT be able to disable Kavach accessibility service
     if (isKavachAccessibilityScreen(root)) {
       Log.d(TAG, "PROTECTION: Blocked Accessibility screen for Kavach")
+      KavachRepository.logBlockEvent(BlockType.SETTINGS_ACCESS, PKG_SETTINGS)
       blockSettingsAndNavigateBack("Accessibility Protected")
       return
     }
@@ -701,6 +709,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // User CAN view App Info, but CANNOT uninstall or force stop
     if (isKavachDangerousAction(root)) {
       Log.d(TAG, "PROTECTION: Blocked dangerous action on Kavach App Info")
+      KavachRepository.logBlockEvent(BlockType.UNINSTALL_ATTEMPT, PKG_SETTINGS)
       blockSettingsAndNavigateBack("Action Blocked")
       return
     }
@@ -713,6 +722,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
                       KavachRepository.isDeveloperOptionsBlockEnabled.value
       ) {
         Log.d(TAG, "PROTECTION: User detected in Developer Options - blocking")
+        KavachRepository.logBlockEvent(BlockType.SETTINGS_ACCESS, PKG_SETTINGS)
         showOverlay(
                 message = "Restricted Area",
                 subMessage = "Developer Options are blocked by Kavach"

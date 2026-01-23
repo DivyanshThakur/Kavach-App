@@ -34,7 +34,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.drawable.toBitmap
 import com.example.kavach.ui.theme.KavachPurple
-import com.example.kavach.util.KavachPreferences
+import com.example.kavach.util.KavachRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,9 +52,7 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
   var appToBlock by remember { mutableStateOf<AppInfo?>(null) }
 
   // Preferences State
-  var blockedPackageNames by remember {
-    mutableStateOf(KavachPreferences.getCustomBlockedApps(context))
-  }
+  val blockedPackageNames by KavachRepository.customBlockedApps.collectAsState()
 
   // Load Apps Effect
   LaunchedEffect(Unit) {
@@ -285,8 +283,8 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
                                   },
                           onAction = {
                             if (canRemove) {
-                              KavachPreferences.removeCustomBlockedApp(context, app.packageName)
-                              blockedPackageNames = blockedPackageNames - app.packageName
+                              KavachRepository.removeCustomBlockedAppFromState(app.packageName)
+                              // blockedPackageNames updates via Flow
                               Toast.makeText(context, "Unblocked ${app.name}", Toast.LENGTH_SHORT)
                                       .show()
                             } else {
@@ -339,8 +337,8 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
                   Button(
                           onClick = {
                             appToBlock?.let { app ->
-                              KavachPreferences.addCustomBlockedApp(context, app.packageName)
-                              blockedPackageNames = blockedPackageNames + app.packageName
+                              KavachRepository.addCustomBlockedAppToState(app.packageName)
+                              // blockedPackageNames updates via Flow
                               Toast.makeText(context, "Blocked ${app.name}", Toast.LENGTH_SHORT)
                                       .show()
                             }

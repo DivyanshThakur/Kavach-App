@@ -1,16 +1,26 @@
 package com.example.kavach.util
 
 import android.content.Context
+import com.example.kavach.data.AppDatabase
+import com.example.kavach.data.entities.BlockLog
+import com.example.kavach.data.entities.BlockType
+import com.example.kavach.data.entities.BlockedApp
+import com.example.kavach.data.entities.FocusSession
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
-/**
- * Repository to manage global application state for Kavach. Uses StateFlow for reactive updates and
- * caches preferences in memory to avoid blocking I/O on the main thread (AccessibilityService).
- */
 object KavachRepository {
+
+  private var database: AppDatabase? = null
+  private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
   // Blocking State
   private val _isBlockingActive = MutableStateFlow(false)
@@ -36,28 +46,36 @@ object KavachRepository {
   private val _isFamilyFilterEnabled = MutableStateFlow(false)
   val isFamilyFilterEnabled: StateFlow<Boolean> = _isFamilyFilterEnabled.asStateFlow()
 
-  // Custom Blocked Apps
-  private val _customBlockedApps = MutableStateFlow<Set<String>>(emptySet())
-  val customBlockedApps: StateFlow<Set<String>> = _customBlockedApps.asStateFlow()
+  // Custom Blocked Apps (Source of Truth: Room DB)
+  val customBlockedApps: StateFlow<Set<String>> by lazy {
+    database?.blockedAppDao()
+            ?.getAllBlockedPackages()
+            ?.map { it.toSet() }
+            ?.stateIn(repositoryScope, SharingStarted.Eagerly, emptySet())
+            ?: MutableStateFlow(emptySet())
+  }
 
   private var isInitialized = false
 
-  /**
-   * Initialize the repository with values from SharedPreferences. Should be called in
-   * Application.onCreate or Service.onServiceConnected.
-   */
   fun initialize(context: Context) {
     if (isInitialized) return
+    database = AppDatabase.getDatabase(context)
 
-    // Load initial values state
+    // Handle crash/kill session cleanup
+    repositoryScope.launch {
+      val lastActive = database?.statsDao()?.getCurrentActiveSession()
+      if (lastActive != null && !KavachPreferences.isBlockerEffectivelyActive(context)) {
+        // If we have an open session but prefs say we are OFF, close it.
+        // We use startTime as endTime to discard effectively, or just close it now.
+        // Let's close it with current time to save what caught.
+        endFocusSession()
+      }
+    }
+
     refreshState(context)
     isInitialized = true
   }
 
-  /**
-   * Force refresh state from Preferences (useful if changed externally, though we should aim to
-   * route all changes through here).
-   */
   fun refreshState(context: Context) {
     _isBlockingActive.value = KavachPreferences.isBlockerEffectivelyActive(context)
     _blockDelay.value = KavachPreferences.getBlockDelay(context)
@@ -67,7 +85,7 @@ object KavachRepository {
     _isDeveloperOptionsBlockEnabled.value =
             KavachPreferences.isDeveloperOptionsBlockEnabled(context)
     _isFamilyFilterEnabled.value = KavachPreferences.isFamilyFilterEnabled(context)
-    _customBlockedApps.value = KavachPreferences.getCustomBlockedApps(context)
+    // CustomBlockedApps is handled via Flow from DB
   }
 
   // --- Lock State ---
@@ -82,17 +100,49 @@ object KavachRepository {
     val type = _lockType.value
     val endTime = _lockEndTime.value
     return when (type) {
-      "NONE" -> endTime > 0 // Uses lockEndTime > 0 as "enabled" flag logic from Prefs
+      "NONE" -> endTime > 0
       "TIMER", "DELAY", "RANDOM_TEXT" -> endTime > System.currentTimeMillis()
       else -> false
     }
   }
 
-  // --- Update Methods (StateFlow Only) --- Called by KavachPreferences
+  // --- State Update Methods ---
 
   fun updateLockState(endTime: Long, type: String) {
     _lockEndTime.value = endTime
     _lockType.value = type
+
+    // Track Focus Session
+    // Note: Logic here is simplified. Ideally we track "Is Active" transitions.
+    // We know 'isBlockingEffectivelyActive()' result might change.
+    // But this var is just updating local state. The caller usually determines if active.
+    // We need to check if we transitioned from Inactive -> Active or Active -> Inactive.
+
+    // However, this method is called frequently. We should rely on explicit start/stop calls,
+    // or check the resulting state.
+    val isActive = isBlockingEffectivelyActive() // New state
+    // We can't easily know "Old State" here without storing it or querying.
+    // Let's assume the callers (UI/Service) handle session start/end via dedicated methods below.
+  }
+
+  fun startFocusSession() {
+    repositoryScope.launch {
+      // Close any existing open session first to be safe
+      database?.statsDao()?.endAllActiveSessions(System.currentTimeMillis())
+      database?.statsDao()?.insertFocusSession(FocusSession(startTime = System.currentTimeMillis()))
+    }
+  }
+
+  fun endFocusSession() {
+    repositoryScope.launch {
+      database?.statsDao()?.endAllActiveSessions(System.currentTimeMillis())
+    }
+  }
+
+  fun logBlockEvent(type: BlockType, packageName: String? = null) {
+    repositoryScope.launch {
+      database?.statsDao()?.logBlockEvent(BlockLog(blockType = type, packageName = packageName))
+    }
   }
 
   fun updateBlockDelay(delay: Long) {
@@ -120,10 +170,37 @@ object KavachRepository {
   }
 
   fun addCustomBlockedAppToState(packageName: String) {
-    _customBlockedApps.update { it + packageName }
+    repositoryScope.launch {
+      database?.blockedAppDao()?.insertBlockedApp(BlockedApp(packageName = packageName))
+    }
   }
 
   fun removeCustomBlockedAppFromState(packageName: String) {
-    _customBlockedApps.update { it - packageName }
+    repositoryScope.launch { database?.blockedAppDao()?.deleteBlockedApp(packageName) }
+  }
+
+  // Meditation History (Room DB)
+  val meditationHistory:
+          StateFlow<List<com.example.kavach.data.entities.MeditationSession>> by lazy {
+    database?.meditationDao()
+            ?.getAllSessions()
+            ?.stateIn(repositoryScope, SharingStarted.Eagerly, emptyList())
+            ?: MutableStateFlow(emptyList())
+  }
+
+  fun addMeditationSession(durationMs: Long) {
+    repositoryScope.launch {
+      database?.meditationDao()
+              ?.insertSession(
+                      com.example.kavach.data.entities.MeditationSession(
+                              startTime = System.currentTimeMillis() - durationMs,
+                              durationSeconds = durationMs / 1000
+                      )
+              )
+    }
+  }
+
+  fun clearMeditationHistory() {
+    repositoryScope.launch { database?.meditationDao()?.clear() }
   }
 }

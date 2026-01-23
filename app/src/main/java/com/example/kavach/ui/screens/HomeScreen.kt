@@ -60,6 +60,7 @@ import com.example.kavach.ui.theme.KavachBlueMedium
 import com.example.kavach.ui.theme.KavachGreen
 import com.example.kavach.ui.theme.KavachPurple
 import com.example.kavach.util.KavachPreferences
+import com.example.kavach.util.KavachRepository
 import com.example.kavach.util.PermissionUtils
 import kotlinx.coroutines.delay
 
@@ -603,6 +604,8 @@ fun HomeScreen() {
                                                                                 context,
                                                                                 now
                                                                         )
+                                                                // Start tracking focus session
+                                                                KavachRepository.startFocusSession()
                                                         }
                                                 }
                                                 LockTypeOption.TIMER -> {
@@ -637,6 +640,8 @@ fun HomeScreen() {
                                         // Reset streak only if starting fresh
                                         if (!isLocked) {
                                                 KavachPreferences.setStreakStartTime(context, now)
+                                                // Start tracking focus session
+                                                KavachRepository.startFocusSession()
                                         }
                                         showLockDialog = false
                                 },
@@ -657,6 +662,8 @@ fun HomeScreen() {
                                         KavachPreferences.setLockEndTime(context, Long.MAX_VALUE)
                                         if (!isLocked) {
                                                 KavachPreferences.setStreakStartTime(context, now)
+                                                // Start tracking focus session
+                                                KavachRepository.startFocusSession()
                                         }
                                         showDelayConfigDialog = false
                                 },
@@ -675,6 +682,8 @@ fun HomeScreen() {
                                         KavachPreferences.setLockEndTime(context, Long.MAX_VALUE)
                                         if (!isLocked) {
                                                 KavachPreferences.setStreakStartTime(context, now)
+                                                // Start tracking focus session
+                                                KavachRepository.startFocusSession()
                                         }
                                         showRandomTextConfigDialog = false
                                 },
@@ -700,6 +709,8 @@ fun HomeScreen() {
                         NoneUnlockConfirmDialog(
                                 onDismiss = { showNoneUnlockConfirmDialog = false },
                                 onConfirm = {
+                                        // End focus session before clearing lock
+                                        KavachRepository.endFocusSession()
                                         KavachPreferences.clearLockState(
                                                 context,
                                                 forceDisable = true
@@ -742,6 +753,8 @@ fun HomeScreen() {
                                 onDismiss = { showDelayUnlockDialog = false },
                                 onUnlock = {
                                         if (KavachPreferences.isDelayUnlockReady(context)) {
+                                                // End focus session before clearing lock
+                                                KavachRepository.endFocusSession()
                                                 KavachPreferences.clearLockState(context)
                                                 showDelayUnlockDialog = false
                                         }
@@ -756,6 +769,8 @@ fun HomeScreen() {
                                 textLength = textLength,
                                 onDismiss = { showRandomTextUnlockDialog = false },
                                 onUnlock = {
+                                        // End focus session before clearing lock
+                                        KavachRepository.endFocusSession()
                                         KavachPreferences.clearLockState(context)
                                         showRandomTextUnlockDialog = false
                                 }
