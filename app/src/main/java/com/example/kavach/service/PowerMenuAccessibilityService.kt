@@ -21,6 +21,7 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.kavach.ui.BlockingScreen
 import com.example.kavach.util.KavachPreferences
+import com.example.kavach.util.KavachRepository
 import com.example.kavach.util.OverlayLifecycleOwner
 import java.util.ArrayList
 import java.util.HashMap
@@ -228,6 +229,17 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   override fun onAccessibilityEvent(event: AccessibilityEvent?) {
     if (event == null) return
 
+    // 0. EARLY EXIT: If no protection is needed, return immediately to save battery.
+    // We check the Repository (memory) instead of SharedPreferences (disk) for speed.
+    val isBlockingActive = KavachRepository.isBlockingEffectivelyActive()
+    val isFamilyFilterActive = KavachRepository.isFamilyFilterEnabled.value
+
+    // If neither main blocker nor family filter is active, we don't need to do anything.
+    // Note: Power Dialog protection is also linked to blocking state.
+    if (!isBlockingActive && !isFamilyFilterActive) {
+      return
+    }
+
     val packageName = event.packageName?.toString() ?: return
     val className = event.className?.toString() ?: ""
 
@@ -236,46 +248,48 @@ class PowerMenuAccessibilityService : AccessibilityService() {
       Log.d(TAG, "Event: pkg=$packageName, class=$className, type=${event.eventType}")
     }
 
-    // 1. Check for Power Dialog
-    if (isPowerDialog(className, event, packageName)) {
+    // 1. Check for Power Dialog (Only if blocking is active)
+    if (isBlockingActive && isPowerDialog(className, event, packageName)) {
       handlePowerDialogDetected()
       return
     }
 
     // 2. Check for Settings Protection
-    if (packageName == PKG_SETTINGS) {
+    if (isBlockingActive && packageName == PKG_SETTINGS) {
       handleSettingsProtection(event)
     }
 
     // 3. YouTube Shorts Protection
-    if (packageName == PKG_YOUTUBE) {
+    if (isBlockingActive && packageName == PKG_YOUTUBE) {
       handleYouTubeProtection(event)
     }
 
     // 4. Instagram Protection
-    if (packageName == PKG_INSTAGRAM) {
+    if (isBlockingActive && packageName == PKG_INSTAGRAM) {
       handleInstagramProtection(event)
     }
 
     // 5. Family Filter Protection
-    if (KavachPreferences.isFamilyFilterEnabled(this)) {
+    if (isFamilyFilterActive) {
       handleFamilyFilterProtection(event)
     }
 
     // 6. Custom Apps Protection
-    handleDistractingAppsProtection(event)
+    if (isBlockingActive) {
+      handleDistractingAppsProtection(event)
+    }
   }
 
   private fun handleDistractingAppsProtection(event: AccessibilityEvent) {
-    // MASTER CHECK: Only proceed if timer session is active (locked)
-    if (!KavachPreferences.isBlockerEffectivelyActive(this)) return
+    // MASTER CHECK: Locked session only
+    if (!KavachRepository.isBlockingEffectivelyActive()) return
 
     val packageName = event.packageName?.toString() ?: return
 
-    // CRITICAL: Never block ourselves to prevent lockouts/crashes
+    // CRITICAL: Never block ourselves
     if (packageName == this.packageName) return
 
-    val blockedApps = KavachPreferences.getCustomBlockedApps(this)
+    val blockedApps = KavachRepository.customBlockedApps.value
 
     if (blockedApps.contains(packageName)) {
       Log.d(TAG, "BLOCKED: Distracting App detected: $packageName")
@@ -289,9 +303,9 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
   @Suppress("UNUSED_PARAMETER")
   private fun handleYouTubeProtection(event: AccessibilityEvent) {
-    // MASTER CHECK: Only proceed if timer session is active (locked)
-    if (!KavachPreferences.isBlockerEffectivelyActive(this) ||
-                    !KavachPreferences.isShortsBlockEnabled(this)
+    // MASTER CHECK: Locked session only
+    if (!KavachRepository.isBlockingEffectivelyActive() ||
+                    !KavachRepository.isShortsBlockEnabled.value
     )
             return
 
@@ -601,11 +615,11 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   }
 
   private fun handleInstagramProtection(event: AccessibilityEvent) {
-    // MASTER CHECK: Only proceed if timer session is active (locked)
-    if (!KavachPreferences.isBlockerEffectivelyActive(this)) return
+    // MASTER CHECK: Locked session only
+    if (!KavachRepository.isBlockingEffectivelyActive()) return
 
     // Check for Reels
-    if (KavachPreferences.isReelsBlockEnabled(this)) {
+    if (KavachRepository.isReelsBlockEnabled.value) {
       // Cooldown check: Don't block again if we just blocked recently
       // This prevents infinite loops where blocking triggers more events
       val currentTime = System.currentTimeMillis()
@@ -644,7 +658,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     }
 
     // Check for Search / Explore
-    if (KavachPreferences.isInstaSearchBlockEnabled(this)) {
+    if (KavachRepository.isInstaSearchBlockEnabled.value) {
       // Use stricter detection: Check if "Search" or "Explore" tab is SELECTED
       // Just finding the text "Search" is too broad (e.g. search icon in Reels)
       val isSearchTabSelected = isTabSelected(TEXT_SEARCH) || isTabSelected(TEXT_EXPLORE)
@@ -662,8 +676,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   }
 
   private fun handleSettingsProtection(event: AccessibilityEvent) {
-    // MASTER CHECK: Only proceed if timer session is active (locked)
-    if (!KavachPreferences.isBlockerEffectivelyActive(this)) return
+    // MASTER CHECK: Locked session only
+    if (!KavachRepository.isBlockingEffectivelyActive()) return
 
     val root = rootInActiveWindow ?: return
 
@@ -695,8 +709,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     val text = getEventText(event)
     val contentDesc = getEventContentDescription(event)
     if (containsKeyword(text, contentDesc, TEXT_DEV_OPTIONS)) {
-      if (KavachPreferences.isBlockingEnabled(this) &&
-                      KavachPreferences.isDeveloperOptionsBlockEnabled(this)
+      if (KavachRepository.isBlockingEffectivelyActive() &&
+                      KavachRepository.isDeveloperOptionsBlockEnabled.value
       ) {
         Log.d(TAG, "PROTECTION: User detected in Developer Options - blocking")
         showOverlay(

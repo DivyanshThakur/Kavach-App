@@ -17,7 +17,7 @@ object KavachPreferences {
   }
 
   fun setBlockingEnabled(context: Context, enabled: Boolean) {
-    getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCKING_ENABLED, enabled) }
+    getPrefs(context).edit { putBoolean(KEY_BLOCKING_ENABLED, enabled) }
   }
 
   private const val KEY_BLOCK_DEV_OPTIONS = "block_dev_options"
@@ -27,7 +27,8 @@ object KavachPreferences {
   }
 
   fun setDeveloperOptionsBlockEnabled(context: Context, enabled: Boolean) {
-    getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCK_DEV_OPTIONS, enabled) }
+    getPrefs(context).edit { putBoolean(KEY_BLOCK_DEV_OPTIONS, enabled) }
+    KavachRepository.updateDeveloperOptionsBlockState(enabled)
   }
 
   private const val KEY_BLOCK_DELAY = "block_delay"
@@ -37,7 +38,8 @@ object KavachPreferences {
   }
 
   fun setBlockDelay(context: Context, delayMs: Long) {
-    getPrefs(context).edit(commit = true) { putLong(KEY_BLOCK_DELAY, delayMs) }
+    getPrefs(context).edit { putLong(KEY_BLOCK_DELAY, delayMs) }
+    KavachRepository.updateBlockDelay(delayMs)
   }
 
   private const val KEY_LOCK_END_TIMESTAMP = "lock_end_timestamp"
@@ -48,7 +50,8 @@ object KavachPreferences {
   }
 
   fun setLockEndTime(context: Context, timestamp: Long) {
-    getPrefs(context).edit(commit = true) { putLong(KEY_LOCK_END_TIMESTAMP, timestamp) }
+    getPrefs(context).edit { putLong(KEY_LOCK_END_TIMESTAMP, timestamp) }
+    KavachRepository.updateLockState(timestamp, getLockType(context))
   }
 
   fun getStreakStartTime(context: Context): Long {
@@ -56,7 +59,7 @@ object KavachPreferences {
   }
 
   fun setStreakStartTime(context: Context, timestamp: Long) {
-    getPrefs(context).edit(commit = true) { putLong(KEY_STREAK_START_TIMESTAMP, timestamp) }
+    getPrefs(context).edit { putLong(KEY_STREAK_START_TIMESTAMP, timestamp) }
   }
 
   fun isLocked(context: Context): Boolean {
@@ -73,7 +76,8 @@ object KavachPreferences {
   }
 
   fun setShortsBlockEnabled(context: Context, enabled: Boolean) {
-    getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCK_SHORTS, enabled) }
+    getPrefs(context).edit { putBoolean(KEY_BLOCK_SHORTS, enabled) }
+    KavachRepository.updateShortsBlockState(enabled)
   }
 
   fun isReelsBlockEnabled(context: Context): Boolean {
@@ -81,7 +85,8 @@ object KavachPreferences {
   }
 
   fun setReelsBlockEnabled(context: Context, enabled: Boolean) {
-    getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCK_REELS, enabled) }
+    getPrefs(context).edit { putBoolean(KEY_BLOCK_REELS, enabled) }
+    KavachRepository.updateReelsBlockState(enabled)
   }
 
   fun isInstaSearchBlockEnabled(context: Context): Boolean {
@@ -89,7 +94,8 @@ object KavachPreferences {
   }
 
   fun setInstaSearchBlockEnabled(context: Context, enabled: Boolean) {
-    getPrefs(context).edit(commit = true) { putBoolean(KEY_BLOCK_INSTA_SEARCH, enabled) }
+    getPrefs(context).edit { putBoolean(KEY_BLOCK_INSTA_SEARCH, enabled) }
+    KavachRepository.updateInstaSearchBlockState(enabled)
   }
 
   // Family Filter Preferences
@@ -100,7 +106,8 @@ object KavachPreferences {
   }
 
   fun setFamilyFilterEnabled(context: Context, enabled: Boolean) {
-    getPrefs(context).edit(commit = true) { putBoolean(KEY_FAMILY_FILTER_ENABLED, enabled) }
+    getPrefs(context).edit { putBoolean(KEY_FAMILY_FILTER_ENABLED, enabled) }
+    KavachRepository.updateFamilyFilterState(enabled)
   }
 
   // Force Charging Preferences (Previously Battery Optimization)
@@ -111,7 +118,7 @@ object KavachPreferences {
   }
 
   fun setBatteryOptimizationEnabled(context: Context, enabled: Boolean) {
-    getPrefs(context).edit(commit = true) { putBoolean(KEY_BATTERY_OPTIMIZATION_ENABLED, enabled) }
+    getPrefs(context).edit { putBoolean(KEY_BATTERY_OPTIMIZATION_ENABLED, enabled) }
   }
 
   // Distracting Apps Blocking Preferences
@@ -126,13 +133,15 @@ object KavachPreferences {
   fun addCustomBlockedApp(context: Context, packageName: String) {
     val current = getCustomBlockedApps(context).toMutableSet()
     current.add(packageName)
-    getPrefs(context).edit(commit = true) { putStringSet(KEY_CUSTOM_BLOCKED_APPS, current) }
+    getPrefs(context).edit { putStringSet(KEY_CUSTOM_BLOCKED_APPS, current) }
+    KavachRepository.addCustomBlockedAppToState(packageName)
   }
 
   fun removeCustomBlockedApp(context: Context, packageName: String) {
     val current = getCustomBlockedApps(context).toMutableSet()
     current.remove(packageName)
-    getPrefs(context).edit(commit = true) { putStringSet(KEY_CUSTOM_BLOCKED_APPS, current) }
+    getPrefs(context).edit { putStringSet(KEY_CUSTOM_BLOCKED_APPS, current) }
+    KavachRepository.removeCustomBlockedAppFromState(packageName)
   }
 
   // Meditation History Preferences
@@ -165,11 +174,11 @@ object KavachPreferences {
     val current = getMeditationHistory(context).toMutableList()
     current.add(0, MeditationSession(startTime, durationMs))
     val json = current.joinToString(",", "[", "]") { "[${it.startTime},${it.durationMs}]" }
-    getPrefs(context).edit(commit = true) { putString(KEY_MEDITATION_HISTORY, json) }
+    getPrefs(context).edit { putString(KEY_MEDITATION_HISTORY, json) }
   }
 
   fun clearMeditationHistory(context: Context) {
-    getPrefs(context).edit(commit = true) { putString(KEY_MEDITATION_HISTORY, "[]") }
+    getPrefs(context).edit { putString(KEY_MEDITATION_HISTORY, "[]") }
   }
 
   // Lock Type Preferences
@@ -184,7 +193,8 @@ object KavachPreferences {
   }
 
   fun setLockType(context: Context, type: String) {
-    getPrefs(context).edit(commit = true) { putString(KEY_LOCK_TYPE, type) }
+    getPrefs(context).edit { putString(KEY_LOCK_TYPE, type) }
+    KavachRepository.updateLockState(getLockEndTime(context), type)
   }
 
   // Delay Lock Config
@@ -193,7 +203,7 @@ object KavachPreferences {
   }
 
   fun setDelayDuration(context: Context, durationMs: Long) {
-    getPrefs(context).edit(commit = true) { putLong(KEY_DELAY_DURATION, durationMs) }
+    getPrefs(context).edit { putLong(KEY_DELAY_DURATION, durationMs) }
   }
 
   fun getDelayUnlockRequestTime(context: Context): Long {
@@ -201,7 +211,7 @@ object KavachPreferences {
   }
 
   fun setDelayUnlockRequestTime(context: Context, timestamp: Long) {
-    getPrefs(context).edit(commit = true) { putLong(KEY_DELAY_UNLOCK_REQUEST_TIME, timestamp) }
+    getPrefs(context).edit { putLong(KEY_DELAY_UNLOCK_REQUEST_TIME, timestamp) }
   }
 
   fun isDelayUnlockReady(context: Context): Boolean {
@@ -225,7 +235,7 @@ object KavachPreferences {
   }
 
   fun setRandomTextLength(context: Context, length: Int) {
-    getPrefs(context).edit(commit = true) { putInt(KEY_RANDOM_TEXT_LENGTH, length) }
+    getPrefs(context).edit { putInt(KEY_RANDOM_TEXT_LENGTH, length) }
   }
 
   /** Check if the blocker is effectively active based on lock type and current state. */
@@ -243,23 +253,32 @@ object KavachPreferences {
   /** Clear all lock-related settings (for unlock/reset). */
   fun clearLockState(context: Context, forceDisable: Boolean = false) {
     if (forceDisable) {
-      getPrefs(context).edit(commit = true) {
+      getPrefs(context).edit {
         putLong(KEY_LOCK_END_TIMESTAMP, 0L)
         putLong(KEY_DELAY_UNLOCK_REQUEST_TIME, 0L)
         putString(KEY_LOCK_TYPE, "NONE")
       }
+      KavachRepository.updateLockState(0L, "NONE")
     } else {
       // Switch to "No Lock" mode (Active but no timer/challenge)
-      getPrefs(context).edit(commit = true) {
+      // Switch to "No Lock" mode (Active but no timer/challenge)
+      getPrefs(context).edit {
         // Ensure we have a valid timestamp to keep "NONE" mode active check passing (> 0)
         // We preserve the existing timestamp or set a new one if 0.
         val currentEnd = getLockEndTime(context)
+        val newEnd = if (currentEnd == 0L) System.currentTimeMillis() else currentEnd
+
         if (currentEnd == 0L) {
-          putLong(KEY_LOCK_END_TIMESTAMP, System.currentTimeMillis())
+          putLong(KEY_LOCK_END_TIMESTAMP, newEnd)
         }
         putLong(KEY_DELAY_UNLOCK_REQUEST_TIME, 0L)
         putString(KEY_LOCK_TYPE, "NONE")
       }
+      // Since it's inside valid timestamp logic, we need to read it back or reuse local var
+      // To be safe, we push the logic:
+      val currentEnd = getLockEndTime(context)
+      val effectiveEnd = if (currentEnd == 0L) System.currentTimeMillis() else currentEnd
+      KavachRepository.updateLockState(effectiveEnd, "NONE")
     }
   }
 }

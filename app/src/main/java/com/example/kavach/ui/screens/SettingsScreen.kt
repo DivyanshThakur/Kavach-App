@@ -129,7 +129,6 @@ fun SettingsScreen() {
                                 KavachGlassCard {
                                         if (isAutoStartAvailable) {
                                                 KavachSettingsItem(
-                                                        icon = Icons.Default.SettingsSystemDaydream,
                                                         title = "Enable Autostart",
                                                         subtitle =
                                                                 "Required for background protection",
@@ -173,7 +172,6 @@ fun SettingsScreen() {
 
                                         if (!isBatteryOptimized) {
                                                 KavachSettingsItem(
-                                                        icon = Icons.Default.BatteryStd,
                                                         title = "Ignore Battery Optimization",
                                                         subtitle = "Action Required",
                                                         action = {
@@ -215,7 +213,6 @@ fun SettingsScreen() {
 
                         KavachGlassCard {
                                 KavachSettingsItem(
-                                        icon = Icons.Default.PowerSettingsNew,
                                         title = "Block Phone Reboot",
                                         subtitle =
                                                 if (isBlockingEnabled) "Protection active"
@@ -274,7 +271,6 @@ fun SettingsScreen() {
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
                                 KavachSettingsItem(
-                                        icon = Icons.Default.DeveloperMode,
                                         title = "Block Developer Options",
                                         subtitle =
                                                 if (isDevOptionsBlockEnabled) "Access blocked"
@@ -327,7 +323,6 @@ fun SettingsScreen() {
                                         )
                                 }
                                 KavachSettingsItem(
-                                        icon = Icons.Default.Public,
                                         title = "Block Unsupported Browser & Incognito",
                                         subtitle = "Enforce Chrome & block Incognito",
                                         action = {
@@ -379,7 +374,6 @@ fun SettingsScreen() {
                                         )
                                 }
                                 KavachSettingsItem(
-                                        icon = Icons.Default.BatteryChargingFull,
                                         title = "Force Phone Charging",
                                         subtitle = "Block phone usage until charged",
                                         action = {
@@ -438,7 +432,6 @@ fun SettingsScreen() {
                                 val showAppSelectionDialog = remember { mutableStateOf(false) }
 
                                 KavachSettingsItem(
-                                        icon = Icons.Default.Apps,
                                         title = "Block Specific Apps",
                                         subtitle = "Manage custom block list",
                                         onClick = { showAppSelectionDialog.value = true },
@@ -476,7 +469,6 @@ fun SettingsScreen() {
 
                         KavachGlassCard {
                                 KavachSettingsItem(
-                                        icon = Icons.Default.PlayCircle,
                                         title = "Block YouTube Shorts",
                                         action = {
                                                 Box(
@@ -520,7 +512,6 @@ fun SettingsScreen() {
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
                                 KavachSettingsItem(
-                                        icon = Icons.Default.Movie,
                                         title = "Block Instagram Reels",
                                         action = {
                                                 Box(
@@ -564,7 +555,6 @@ fun SettingsScreen() {
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
                                 KavachSettingsItem(
-                                        icon = Icons.Default.Search,
                                         title = "Block Instagram Search",
                                         action = {
                                                 Box(

@@ -48,7 +48,7 @@ fun KavachGlassCard(modifier: Modifier = Modifier, content: @Composable ColumnSc
 
 @Composable
 fun KavachSettingsItem(
-        icon: ImageVector,
+        icon: ImageVector? = null,
         title: String,
         subtitle: String? = null,
         onClick: (() -> Unit)? = null,
@@ -71,29 +71,31 @@ fun KavachSettingsItem(
                         modifier = Modifier.weight(1f)
                 ) {
                         // Icon Box
-                        Box(
-                                modifier =
-                                        Modifier.size(48.dp)
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(
-                                                        if (isDestructive)
-                                                                Color(0xFFef4444)
-                                                                        .copy(alpha = 0.15f)
-                                                        else Color.White.copy(alpha = 0.08f)
-                                                ),
-                                contentAlignment = Alignment.Center
-                        ) {
-                                Icon(
-                                        imageVector = icon,
-                                        contentDescription = null,
-                                        tint =
-                                                if (isDestructive) Color(0xFFef4444)
-                                                else Color.White,
-                                        modifier = Modifier.size(24.dp)
-                                )
-                        }
+                        if (icon != null) {
+                                Box(
+                                        modifier =
+                                                Modifier.size(48.dp)
+                                                        .clip(RoundedCornerShape(14.dp))
+                                                        .background(
+                                                                if (isDestructive)
+                                                                        Color(0xFFef4444)
+                                                                                .copy(alpha = 0.15f)
+                                                                else Color.White.copy(alpha = 0.08f)
+                                                        ),
+                                        contentAlignment = Alignment.Center
+                                ) {
+                                        Icon(
+                                                imageVector = icon,
+                                                contentDescription = null,
+                                                tint =
+                                                        if (isDestructive) Color(0xFFef4444)
+                                                        else Color.White,
+                                                modifier = Modifier.size(24.dp)
+                                        )
+                                }
 
-                        Spacer(modifier = Modifier.width(16.dp))
+                                Spacer(modifier = Modifier.width(16.dp))
+                        }
 
                         // Texts
                         Column {
