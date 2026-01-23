@@ -25,7 +25,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.kavach.ui.navigation.BottomNavItem
 import com.example.kavach.ui.screens.CalmScreen
 import com.example.kavach.ui.screens.HomeScreen
-import com.example.kavach.ui.screens.SettingsScreen
+import com.example.kavach.ui.screens.InsightsScreen
+import com.example.kavach.ui.screens.RulesScreen
 import com.example.kavach.ui.theme.KavachTheme
 import kotlinx.coroutines.launch
 
@@ -38,11 +39,17 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MainScreen() {
-        val pagerState = rememberPagerState(pageCount = { 3 })
+        val pagerState = rememberPagerState(pageCount = { 4 })
         val scope = rememberCoroutineScope()
         val haptic = LocalHapticFeedback.current
 
-        val items = listOf(BottomNavItem.Home, BottomNavItem.Calm, BottomNavItem.Settings)
+        val items =
+                listOf(
+                        BottomNavItem.Home,
+                        BottomNavItem.Insights,
+                        BottomNavItem.Calm,
+                        BottomNavItem.Rules
+                )
 
         // Handle back press -> If not on Home, go to Home
         BackHandler(enabled = pagerState.currentPage != 0) {
@@ -101,8 +108,9 @@ fun MainScreen() {
                 ) { page ->
                         when (page) {
                                 0 -> HomeScreen()
-                                1 -> CalmScreen()
-                                2 -> SettingsScreen()
+                                1 -> InsightsScreen()
+                                2 -> CalmScreen()
+                                3 -> RulesScreen()
                         }
                 }
         }

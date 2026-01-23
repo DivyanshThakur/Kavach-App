@@ -49,6 +49,7 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
   var searchQuery by remember { mutableStateOf("") }
   var installedApps by remember { mutableStateOf<List<AppInfo>>(emptyList()) }
   var isLoading by remember { mutableStateOf(true) }
+  var appToBlock by remember { mutableStateOf<AppInfo?>(null) }
 
   // Preferences State
   var blockedPackageNames by remember {
@@ -256,12 +257,7 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
                                   {
                                     Icon(Icons.Default.Add, null, tint = Color(0xFF4ade80))
                                   },
-                          onAction = {
-                            KavachPreferences.addCustomBlockedApp(context, app.packageName)
-                            blockedPackageNames = blockedPackageNames + app.packageName
-                            Toast.makeText(context, "Blocked ${app.name}", Toast.LENGTH_SHORT)
-                                    .show()
-                          }
+                          onAction = { appToBlock = app }
                   )
                 }
               }
@@ -330,6 +326,42 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
             }
           }
         }
+      }
+
+      if (appToBlock != null) {
+        AlertDialog(
+                onDismissRequest = { appToBlock = null },
+                title = { Text(text = "Block App?") },
+                text = {
+                  Text("Are you sure you want to add ${appToBlock?.name} to the blocklist?")
+                },
+                confirmButton = {
+                  Button(
+                          onClick = {
+                            appToBlock?.let { app ->
+                              KavachPreferences.addCustomBlockedApp(context, app.packageName)
+                              blockedPackageNames = blockedPackageNames + app.packageName
+                              Toast.makeText(context, "Blocked ${app.name}", Toast.LENGTH_SHORT)
+                                      .show()
+                            }
+                            appToBlock = null
+                          },
+                          colors =
+                                  ButtonDefaults.buttonColors(
+                                          containerColor = KavachPurple,
+                                          contentColor = Color.White
+                                  )
+                  ) { Text("Block") }
+                },
+                dismissButton = {
+                  TextButton(onClick = { appToBlock = null }) {
+                    Text("Cancel", color = Color.White.copy(alpha = 0.7f))
+                  }
+                },
+                containerColor = Color(0xFF16213e),
+                titleContentColor = Color.White,
+                textContentColor = Color.White
+        )
       }
     }
   }

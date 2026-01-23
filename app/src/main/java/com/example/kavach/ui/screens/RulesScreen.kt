@@ -37,7 +37,7 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen() {
+fun RulesScreen() {
         val context = LocalContext.current
         var refreshTrigger by remember { mutableIntStateOf(0) }
 
