@@ -94,7 +94,7 @@ fun RulesScreen() {
                                 .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 // Hint text for long-press feature
                 Text(
