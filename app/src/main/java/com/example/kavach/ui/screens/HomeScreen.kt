@@ -868,12 +868,9 @@ fun HomeScreen() {
                                                 LockTypeOption.NONE -> {
                                                         // Activate immediately with no lock
                                                         val now = System.currentTimeMillis()
-                                                        KavachPreferences.setLockType(
+                                                        KavachPreferences.setLockConfiguration(
                                                                 context,
-                                                                "NONE"
-                                                        )
-                                                        KavachPreferences.setLockEndTime(
-                                                                context,
+                                                                "NONE",
                                                                 Long.MAX_VALUE
                                                         )
                                                         // Only set streak if not already locked
@@ -916,8 +913,11 @@ fun HomeScreen() {
                                                         lockEndTime + durationMs
                                                 else now + durationMs
 
-                                        KavachPreferences.setLockType(context, "TIMER")
-                                        KavachPreferences.setLockEndTime(context, newEndTime)
+                                        KavachPreferences.setLockConfiguration(
+                                                context,
+                                                "TIMER",
+                                                newEndTime
+                                        )
                                         // Reset streak only if starting fresh
                                         if (!isLocked) {
                                                 KavachPreferences.setStreakStartTime(context, now)
@@ -937,10 +937,13 @@ fun HomeScreen() {
                                 onDismiss = { showDelayConfigDialog = false },
                                 onConfirm = { delayMs ->
                                         val now = System.currentTimeMillis()
-                                        KavachPreferences.setLockType(context, "DELAY")
+                                        KavachPreferences.setLockConfiguration(
+                                                context,
+                                                "DELAY",
+                                                Long.MAX_VALUE
+                                        )
                                         KavachPreferences.setDelayDuration(context, delayMs)
                                         KavachPreferences.setDelayUnlockRequestTime(context, 0L)
-                                        KavachPreferences.setLockEndTime(context, Long.MAX_VALUE)
                                         if (!isLocked) {
                                                 KavachPreferences.setStreakStartTime(context, now)
                                                 // Start tracking focus session
@@ -958,9 +961,12 @@ fun HomeScreen() {
                                 onDismiss = { showRandomTextConfigDialog = false },
                                 onConfirm = { textLength ->
                                         val now = System.currentTimeMillis()
-                                        KavachPreferences.setLockType(context, "RANDOM_TEXT")
+                                        KavachPreferences.setLockConfiguration(
+                                                context,
+                                                "RANDOM_TEXT",
+                                                Long.MAX_VALUE
+                                        )
                                         KavachPreferences.setRandomTextLength(context, textLength)
-                                        KavachPreferences.setLockEndTime(context, Long.MAX_VALUE)
                                         if (!isLocked) {
                                                 KavachPreferences.setStreakStartTime(context, now)
                                                 // Start tracking focus session

@@ -125,6 +125,10 @@ object KavachPreferences {
     KavachRepository.updateLockState(getLockEndTime(context), type)
   }
 
+  fun setLockConfiguration(context: Context, type: String, endTime: Long) {
+    KavachRepository.updateLockState(endTime, type)
+  }
+
   // --- Delay Lock Config ---
   fun getDelayDuration(context: Context): Long {
     return KavachRepository.delayDuration.value
