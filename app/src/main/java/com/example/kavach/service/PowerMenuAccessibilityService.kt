@@ -689,7 +689,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     // Priority 1: Block Device Admin screen for Kavach
     // User should NOT be able to deactivate Kavach as device admin
-    if (isKavachDeviceAdminScreen(root)) {
+    // Only block if BOTH uninstall protection is enabled AND blocker is active
+    if (KavachRepository.isUninstallProtectionEnabled.value && isKavachDeviceAdminScreen(root)) {
       Log.d(TAG, "PROTECTION: Blocked Device Admin screen for Kavach")
       KavachRepository.logBlockEvent(BlockType.SETTINGS_ACCESS, PKG_SETTINGS)
       blockSettingsAndNavigateBack("Device Admin Protected")
@@ -698,7 +699,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     // Priority 2: Block Accessibility screen for Kavach
     // User should NOT be able to disable Kavach accessibility service
-    if (isKavachAccessibilityScreen(root)) {
+    // Only block if BOTH uninstall protection is enabled AND blocker is active
+    if (KavachRepository.isUninstallProtectionEnabled.value && isKavachAccessibilityScreen(root)) {
       Log.d(TAG, "PROTECTION: Blocked Accessibility screen for Kavach")
       KavachRepository.logBlockEvent(BlockType.SETTINGS_ACCESS, PKG_SETTINGS)
       blockSettingsAndNavigateBack("Accessibility Protected")
