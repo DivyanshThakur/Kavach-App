@@ -147,9 +147,12 @@ object KavachRepository {
     // Efficient memory-only check using current StateFlow values
     val type = lockType.value
     val endTime = lockEndTime.value
+    // Add a small grace period (2 seconds) to prevent flicker during state transition
+    // when timer expires but "No Lock" state hasn't been committed to DB yet.
+    val gracePeriodMs = 500L
     return when (type) {
       "NONE" -> endTime > 0
-      "TIMER", "DELAY", "RANDOM_TEXT" -> endTime > System.currentTimeMillis()
+      "TIMER", "DELAY", "RANDOM_TEXT" -> endTime + gracePeriodMs > System.currentTimeMillis()
       else -> false
     }
   }
