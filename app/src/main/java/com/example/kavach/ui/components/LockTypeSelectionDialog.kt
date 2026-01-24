@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kavach.ui.components.shared.KavachDialog
 import com.example.kavach.ui.components.shared.KavachOptionCard
-import com.example.kavach.ui.components.shared.KavachSecondaryButton
 
 enum class LockTypeOption(
         val title: String,
@@ -31,25 +30,25 @@ enum class LockTypeOption(
 ) {
         NONE(
                 title = "No Lock",
-                description = "Turn off blocker anytime",
+                description = "Can be disabled instantly (weakest)",
                 icon = Icons.Default.LockOpen,
                 typeKey = "NONE"
         ),
         TIMER(
                 title = "Timer",
-                description = "Lock until a specific time or duration",
+                description = "Cannot be bypassed until timer ends",
                 icon = Icons.Default.Timer,
                 typeKey = "TIMER"
         ),
         DELAY(
                 title = "Delay Unlock",
-                description = "Wait before you can turn off",
+                description = "Forces a wait. Canceling resets the delay.",
                 icon = Icons.Default.HourglassEmpty,
                 typeKey = "DELAY"
         ),
         RANDOM_TEXT(
                 title = "Random Text",
-                description = "Type a random text to unlock",
+                description = "Requires effort. Easy to fail when distracted.",
                 icon = Icons.Default.Keyboard,
                 typeKey = "RANDOM_TEXT"
         )
@@ -66,7 +65,7 @@ fun LockTypeSelectionDialog(
         KavachDialog(onDismissRequest = onDismiss) {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                         Text(
-                                text = "Choose Lock Type",
+                                text = "Protect This Session",
                                 fontSize = 22.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White,
@@ -77,7 +76,7 @@ fun LockTypeSelectionDialog(
                         Spacer(modifier = Modifier.height(8.dp))
 
                         Text(
-                                text = "Select how you want to protect the blocker",
+                                text = "Stronger locks keep you focused when motivation drops",
                                 fontSize = 14.sp,
                                 color = Color.White.copy(alpha = 0.6f),
                                 textAlign = TextAlign.Center,
@@ -86,9 +85,18 @@ fun LockTypeSelectionDialog(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
+                        // Reordered: Timer -> Delay -> Random Text -> None
+                        val allOptions =
+                                listOf(
+                                        LockTypeOption.TIMER,
+                                        LockTypeOption.DELAY,
+                                        LockTypeOption.RANDOM_TEXT,
+                                        LockTypeOption.NONE
+                                )
+
                         val options =
-                                if (showNoLockOption) LockTypeOption.entries
-                                else LockTypeOption.entries.filter { it != LockTypeOption.NONE }
+                                if (showNoLockOption) allOptions
+                                else allOptions.filter { it != LockTypeOption.NONE }
 
                         options.forEach { option ->
                                 KavachOptionCard(
@@ -107,7 +115,13 @@ fun LockTypeSelectionDialog(
 
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        KavachSecondaryButton(text = "Cancel", onClick = onDismiss)
+                        TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                        text = "Skip Lock (Not Recommended)",
+                                        color = Color.White.copy(alpha = 0.4f),
+                                        fontSize = 14.sp
+                                )
+                        }
                 }
         }
 }
