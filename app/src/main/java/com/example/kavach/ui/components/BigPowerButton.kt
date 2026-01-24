@@ -188,6 +188,14 @@ fun BigPowerButton(
                                         )
                 )
 
+                // Ring rotation on press
+                val ringRotation by
+                        animateFloatAsState(
+                                targetValue = if (isPressed) 15f else 0f,
+                                animationSpec = spring(stiffness = Spring.StiffnessLow),
+                                label = "ringRotation"
+                        )
+
                 // 2. Main Button with 3D Flip
                 Box(
                         modifier =
@@ -199,6 +207,10 @@ fun BigPowerButton(
                                                 } else {
                                                         rotationX = flipRotation
                                                 }
+
+                                                // Add slight rotation on z-axis when pressed
+                                                rotationZ = ringRotation
+
                                                 cameraDistance = 12f * density
                                         }
                                         .shadow(
@@ -381,7 +393,7 @@ fun BigPowerButton(
                                                 )
                                                 Spacer(modifier = Modifier.height(12.dp))
                                                 Text(
-                                                        text = "ACTIVATE",
+                                                        text = "SECURE NOW",
                                                         style =
                                                                 MaterialTheme.typography.titleMedium
                                                                         .copy(
@@ -400,7 +412,7 @@ fun BigPowerButton(
                                                 )
                                                 Spacer(modifier = Modifier.height(4.dp))
                                                 Text(
-                                                        text = "Tap to Secure",
+                                                        text = "Start focus session",
                                                         style =
                                                                 MaterialTheme.typography.labelSmall
                                                                         .copy(
@@ -443,7 +455,7 @@ private fun SecuredContent() {
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                        text = "Swipe to view streak",
+                        text = "Swipe to see your next target",
                         style =
                                 MaterialTheme.typography.labelSmall.copy(
                                         color = Color.White.copy(alpha = 0.5f)

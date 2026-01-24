@@ -205,4 +205,19 @@ object KavachPreferences {
       KavachRepository.updateDelayUnlockRequestTime(0)
     }
   }
+
+  // --- UI Helpers (SharedPreferences Direct) ---
+  private const val PREFS_NAME = "kavach_ui_prefs"
+  private const val KEY_TIMER_HELPER_SHOWN_COUNT = "timer_helper_shown_count"
+
+  fun getTimerHelperShownCount(context: Context): Int {
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    return prefs.getInt(KEY_TIMER_HELPER_SHOWN_COUNT, 0)
+  }
+
+  fun incrementTimerHelperShownCount(context: Context) {
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    val current = prefs.getInt(KEY_TIMER_HELPER_SHOWN_COUNT, 0)
+    prefs.edit().putInt(KEY_TIMER_HELPER_SHOWN_COUNT, current + 1).apply()
+  }
 }

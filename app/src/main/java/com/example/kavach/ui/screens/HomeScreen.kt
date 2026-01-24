@@ -367,6 +367,33 @@ fun HomeScreen() {
                                                                 isButtonFlipped = flipped
                                                         }
                                                 )
+
+                                                AnimatedVisibility(
+                                                        visible = !isLocked,
+                                                        enter = fadeIn() + expandVertically(),
+                                                        exit = fadeOut() + shrinkVertically()
+                                                ) {
+                                                        Text(
+                                                                text =
+                                                                        "No apps are blocked until you start.",
+                                                                style =
+                                                                        MaterialTheme.typography
+                                                                                .labelSmall.copy(
+                                                                                color =
+                                                                                        Color.White
+                                                                                                .copy(
+                                                                                                        alpha =
+                                                                                                                0.3f
+                                                                                                ),
+                                                                                fontSize = 11.sp
+                                                                        ),
+                                                                modifier =
+                                                                        Modifier.padding(
+                                                                                top = 16.dp
+                                                                        ),
+                                                                textAlign = TextAlign.Center
+                                                        )
+                                                }
                                         }
                                 }
                         }
@@ -490,7 +517,7 @@ fun HomeScreen() {
                                                 shape = MaterialTheme.shapes.extraLarge,
                                         ) {
                                                 Text(
-                                                        text = "Kavach Ready",
+                                                        text = "Protection Off",
                                                         color = Color.White.copy(alpha = 0.4f),
                                                         fontSize = 12.sp,
                                                         fontWeight = FontWeight.Medium,
@@ -593,7 +620,7 @@ fun HomeScreen() {
                                                                 ) {
                                                                         Text(
                                                                                 text =
-                                                                                        "TIME PROTECTED",
+                                                                                        "PROTECTED FOR",
                                                                                 color =
                                                                                         Color.White
                                                                                                 .copy(
@@ -620,6 +647,69 @@ fun HomeScreen() {
                                                                                                         streakStartTime
                                                                                         else 0L
                                                                         )
+
+                                                                        // One-time helper text
+                                                                        var showHelper by remember {
+                                                                                mutableStateOf(
+                                                                                        false
+                                                                                )
+                                                                        }
+                                                                        LaunchedEffect(isLocked) {
+                                                                                if (isLocked) {
+                                                                                        val count =
+                                                                                                KavachPreferences
+                                                                                                        .getTimerHelperShownCount(
+                                                                                                                context
+                                                                                                        )
+                                                                                        if (count <
+                                                                                                        3
+                                                                                        ) {
+                                                                                                showHelper =
+                                                                                                        true
+                                                                                                delay(
+                                                                                                        5000
+                                                                                                ) // Show for 5 seconds
+                                                                                                showHelper =
+                                                                                                        false
+                                                                                                KavachPreferences
+                                                                                                        .incrementTimerHelperShownCount(
+                                                                                                                context
+                                                                                                        )
+                                                                                        }
+                                                                                }
+                                                                        }
+
+                                                                        AnimatedVisibility(
+                                                                                visible =
+                                                                                        showHelper,
+                                                                                enter =
+                                                                                        fadeIn() +
+                                                                                                expandVertically(),
+                                                                                exit =
+                                                                                        fadeOut() +
+                                                                                                shrinkVertically()
+                                                                        ) {
+                                                                                Text(
+                                                                                        text =
+                                                                                                "This timer counts up while the blocker is active.",
+                                                                                        color =
+                                                                                                Color.White
+                                                                                                        .copy(
+                                                                                                                alpha =
+                                                                                                                        0.3f
+                                                                                                        ),
+                                                                                        fontSize =
+                                                                                                10.sp,
+                                                                                        textAlign =
+                                                                                                TextAlign
+                                                                                                        .Center,
+                                                                                        modifier =
+                                                                                                Modifier.padding(
+                                                                                                        top =
+                                                                                                                12.dp
+                                                                                                )
+                                                                                )
+                                                                        }
                                                                 }
                                                         } else {
                                                                 // Show Stats when button shows
