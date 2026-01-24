@@ -707,7 +707,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     // Priority 3: Allow App Info viewing, but block Uninstall/Force Stop attempts
     // User CAN view App Info, but CANNOT uninstall or force stop
-    if (isKavachDangerousAction(root)) {
+    // Only block if BOTH uninstall protection is enabled AND blocker is active
+    if (KavachRepository.isUninstallProtectionEnabled.value && isKavachDangerousAction(root)) {
       Log.d(TAG, "PROTECTION: Blocked dangerous action on Kavach App Info")
       KavachRepository.logBlockEvent(BlockType.UNINSTALL_ATTEMPT, PKG_SETTINGS)
       blockSettingsAndNavigateBack("Action Blocked")

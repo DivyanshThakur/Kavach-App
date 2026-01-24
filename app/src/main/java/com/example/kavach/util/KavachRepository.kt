@@ -69,6 +69,10 @@ object KavachRepository {
     preferenceFlow({ it.isBatteryOptimizationEnabled }, false)
   }
 
+  val isUninstallProtectionEnabled: StateFlow<Boolean> by lazy {
+    preferenceFlow({ it.isUninstallProtectionEnabled }, false)
+  }
+
   // Lock State
   val lockEndTime: StateFlow<Long> by lazy { preferenceFlow({ it.lockEndTime }, 0L) }
 
@@ -121,11 +125,12 @@ object KavachRepository {
       }
     }
 
-    // Handle crash/kill session cleanup
+    // Handle crash/kill session cleanup - delete orphaned sessions
+    // instead of closing them to prevent incorrect duration calculations
     repositoryScope.launch {
       val lastActive = database?.statsDao()?.getCurrentActiveSession()
       if (lastActive != null && !isBlockingEffectivelyActive()) {
-        endFocusSession()
+        database?.statsDao()?.deleteOrphanedSessions()
       }
     }
 
@@ -199,6 +204,12 @@ object KavachRepository {
     }
   }
 
+  fun updateUninstallProtectionState(enabled: Boolean) {
+    repositoryScope.launch {
+      database?.userPreferencesDao()?.updateUninstallProtectionEnabled(enabled)
+    }
+  }
+
   fun updateDelayDuration(duration: Long) {
     repositoryScope.launch { database?.userPreferencesDao()?.updateDelayDuration(duration) }
   }
@@ -216,7 +227,10 @@ object KavachRepository {
   fun startFocusSession() {
     repositoryScope.launch {
       // Close any existing open session first to be safe
-      database?.statsDao()?.endAllActiveSessions(System.currentTimeMillis())
+      // DISCARD any existing open session (orphans) instead of saving them
+      // This prevents "zombie" sessions from earlier crashes/backups from
+      // counting as massive streaks.
+      database?.statsDao()?.deleteOrphanedSessions()
       database?.statsDao()?.insertFocusSession(FocusSession(startTime = System.currentTimeMillis()))
     }
   }

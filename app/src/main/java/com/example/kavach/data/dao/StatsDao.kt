@@ -36,9 +36,14 @@ interface StatsDao {
         @Query("SELECT SUM(totalDuration) FROM focus_sessions")
         fun getTotalFocusDuration(): Flow<Long?>
 
-        @Query("SELECT MAX(totalDuration) FROM focus_sessions")
+        @Query(
+                "SELECT MAX(totalDuration) FROM focus_sessions WHERE totalDuration > 0 AND totalDuration < 86400000"
+        )
         fun getBestFocusDuration(): Flow<Long?>
 
         @Query("SELECT COUNT(*) FROM focus_sessions WHERE totalDuration > 0")
         fun getTotalSessionsCount(): Flow<Int>
+
+        @Query("DELETE FROM focus_sessions WHERE endTime IS NULL")
+        suspend fun deleteOrphanedSessions()
 }

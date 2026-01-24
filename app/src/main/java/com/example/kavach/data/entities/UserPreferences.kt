@@ -27,6 +27,9 @@ data class UserPreferences(
         // Battery Optimization
         val isBatteryOptimizationEnabled: Boolean = false,
 
+        // Uninstall Protection
+        val isUninstallProtectionEnabled: Boolean = false,
+
         // Delay Lock Config
         val delayDuration: Long = 30 * 60 * 1000L, // 30 min default
         val delayUnlockRequestTime: Long = 0L,

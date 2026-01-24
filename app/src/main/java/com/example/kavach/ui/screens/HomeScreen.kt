@@ -169,6 +169,7 @@ fun HomeScreen() {
                 // If we are in TIMER mode and the time has expired, seamless transition to NONE
                 // Use >= to ensure we trigger as soon as it hits 0 or passes it
                 if (currentType == "TIMER" && currentEndTime > 0 && currentTime >= currentEndTime) {
+                        KavachRepository.endFocusSession()
                         KavachPreferences.clearLockState(context, forceDisable = false)
                 }
         }
@@ -641,7 +642,8 @@ fun HomeScreen() {
                                                                                                         val formatted =
                                                                                                                 StreakUtils
                                                                                                                         .formatDurationFull(
-                                                                                                                                bestStreak
+                                                                                                                                bestStreak /
+                                                                                                                                        1000
                                                                                                                         )
                                                                                                                         .uppercase()
                                                                                                         val parts =

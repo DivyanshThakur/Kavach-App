@@ -1,7 +1,7 @@
 package com.example.kavach.ui.screens
 
 import android.content.res.Configuration
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -59,7 +59,8 @@ private val DURATION_OPEN = 0L // Open-ended
 @Composable
 fun CalmScreen(
         viewModel: com.example.kavach.ui.viewmodel.CalmViewModel =
-                androidx.lifecycle.viewmodel.compose.viewModel()
+                androidx.lifecycle.viewmodel.compose.viewModel(),
+        onMeditationStateChanged: ((Boolean) -> Unit)? = null
 ) {
         val context = LocalContext.current
         val haptic = LocalHapticFeedback.current
@@ -71,6 +72,9 @@ fun CalmScreen(
         var targetDuration = viewModel.targetDuration
         val history by viewModel.history.collectAsState()
         val elapsedTime = viewModel.elapsedTime
+
+        // Report state change to parent
+        LaunchedEffect(isMeditating) { onMeditationStateChanged?.invoke(isMeditating) }
 
         // Effect to handle completion sound/vibration is better handled in ViewModel or explicitly
         // here based on state change
@@ -180,9 +184,38 @@ fun CalmScreen(
                 }
         }
 
-        Box(modifier = Modifier.fillMaxSize().background(brush = KavachBackgroundGradient)) {
+        // Background with transition
+        val blackAlpha by
+                animateFloatAsState(
+                        targetValue = if (isMeditating) 1f else 0f,
+                        animationSpec = tween(durationMillis = 1000)
+                )
+
+        // Layout weights for smooth transition
+        val centerSpacerWeight by
+                animateFloatAsState(
+                        targetValue = if (isMeditating) 1f else 0.001f,
+                        animationSpec = tween(durationMillis = 1000)
+                )
+        val historyWeight by
+                animateFloatAsState(
+                        targetValue = if (isMeditating) 0.001f else 1f,
+                        animationSpec = tween(durationMillis = 1000)
+                )
+
+        Box(modifier = Modifier.fillMaxSize()) {
+                // Base Gradient Background
+                Box(modifier = Modifier.fillMaxSize().background(brush = KavachBackgroundGradient))
+
+                // Dark Overlay for Meditation
+                Box(
+                        modifier =
+                                Modifier.fillMaxSize()
+                                        .background(Color.Black.copy(alpha = blackAlpha))
+                )
+
                 if (isLandscape) {
-                        // Landscape Layout (Keeping mostly same structure but updated content)
+                        // Landscape Layout
                         Row(
                                 modifier =
                                         Modifier.fillMaxSize()
@@ -195,22 +228,21 @@ fun CalmScreen(
                                                                 )
                                                 ),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceEvenly
+                                horizontalArrangement = Arrangement.Center
                         ) {
                                 Box(
                                         modifier = Modifier.weight(1f),
                                         contentAlignment = Alignment.Center
                                 ) {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                // Duration Selector - Visibility fix
-                                                // Always compose it, controls opacity/input
-                                                Box(contentAlignment = Alignment.Center) {
-                                                        Box(
-                                                                modifier =
-                                                                        Modifier.alpha(
-                                                                                if (isMeditating) 0f
-                                                                                else 1f
-                                                                        )
+                                                AnimatedVisibility(
+                                                        visible = !isMeditating,
+                                                        enter = fadeIn() + expandVertically(),
+                                                        exit = fadeOut() + shrinkVertically()
+                                                ) {
+                                                        Column(
+                                                                horizontalAlignment =
+                                                                        Alignment.CenterHorizontally
                                                         ) {
                                                                 DurationSelector(
                                                                         selectedDuration =
@@ -223,24 +255,14 @@ fun CalmScreen(
                                                                         },
                                                                         enabled = !isMeditating
                                                                 )
-                                                        }
-
-                                                        if (isMeditating) {
-                                                                Text(
-                                                                        text = "Breathe deeply...",
-                                                                        fontSize = 20.sp,
-                                                                        color =
-                                                                                Color.White.copy(
-                                                                                        alpha = 0.7f
-                                                                                ),
-                                                                        fontWeight =
-                                                                                FontWeight.Light,
-                                                                        letterSpacing = 2.sp
+                                                                Spacer(
+                                                                        modifier =
+                                                                                Modifier.height(
+                                                                                        24.dp
+                                                                                )
                                                                 )
                                                         }
                                                 }
-
-                                                Spacer(modifier = Modifier.height(24.dp))
 
                                                 MeditationButton(
                                                         isMeditating = isMeditating,
@@ -251,15 +273,27 @@ fun CalmScreen(
                                         }
                                 }
 
-                                Column(
-                                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                                        horizontalAlignment = Alignment.CenterHorizontally
+                                // Wrap in Box to animate weight
+                                Box(
+                                        modifier =
+                                                Modifier.weight(historyWeight)
+                                                        .fillMaxHeight()
+                                                        .clip(RoundedCornerShape(0.dp))
                                 ) {
-                                        HistorySection(
-                                                history = history,
-                                                onClearHistory = { viewModel.clearHistory() },
-                                                modifier = Modifier.fillMaxSize()
-                                        )
+                                        Column(
+                                                modifier = Modifier.fillMaxSize(),
+                                                horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
+                                                if (historyWeight > 0.1f) {
+                                                        HistorySection(
+                                                                history = history,
+                                                                onClearHistory = {
+                                                                        viewModel.clearHistory()
+                                                                },
+                                                                modifier = Modifier.fillMaxSize()
+                                                        )
+                                                }
+                                        }
                                 }
                         }
                 } else {
@@ -277,13 +311,13 @@ fun CalmScreen(
                                                 ),
                                 horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                                Spacer(modifier = Modifier.height(32.dp))
-
-                                Box(contentAlignment = Alignment.Center) {
-                                        Box(
-                                                modifier =
-                                                        Modifier.alpha(if (isMeditating) 0f else 1f)
-                                        ) {
+                                AnimatedVisibility(
+                                        visible = !isMeditating,
+                                        enter = fadeIn() + expandVertically(),
+                                        exit = fadeOut() + shrinkVertically()
+                                ) {
+                                        Column {
+                                                Spacer(modifier = Modifier.height(32.dp))
                                                 DurationSelector(
                                                         selectedDuration = targetDuration,
                                                         onDurationSelected = {
@@ -291,20 +325,11 @@ fun CalmScreen(
                                                         },
                                                         enabled = !isMeditating
                                                 )
-                                        }
-
-                                        if (isMeditating) {
-                                                Text(
-                                                        text = "Breathe deeply...",
-                                                        fontSize = 20.sp,
-                                                        color = Color.White.copy(alpha = 0.7f),
-                                                        fontWeight = FontWeight.Light,
-                                                        letterSpacing = 2.sp
-                                                )
+                                                Spacer(modifier = Modifier.height(24.dp))
                                         }
                                 }
 
-                                Spacer(modifier = Modifier.height(24.dp))
+                                Spacer(modifier = Modifier.weight(centerSpacerWeight))
 
                                 // Meditation Button
                                 MeditationButton(
@@ -314,14 +339,22 @@ fun CalmScreen(
                                         onClick = { toggleMeditation() }
                                 )
 
-                                Spacer(modifier = Modifier.height(24.dp))
+                                Spacer(modifier = Modifier.weight(centerSpacerWeight))
 
-                                // History Section
-                                HistorySection(
-                                        history = history,
-                                        onClearHistory = { viewModel.clearHistory() },
-                                        modifier = Modifier.weight(1f)
-                                )
+                                Box(modifier = Modifier.weight(historyWeight)) {
+                                        if (historyWeight > 0.1f) {
+                                                Column {
+                                                        Spacer(modifier = Modifier.height(24.dp))
+                                                        HistorySection(
+                                                                history = history,
+                                                                onClearHistory = {
+                                                                        viewModel.clearHistory()
+                                                                },
+                                                                modifier = Modifier.fillMaxSize()
+                                                        )
+                                                }
+                                        }
+                                }
                         }
                 }
         }

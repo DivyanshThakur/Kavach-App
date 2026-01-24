@@ -107,6 +107,15 @@ object KavachPreferences {
     KavachRepository.updateBatteryOptimizationState(enabled)
   }
 
+  // --- Uninstall Protection ---
+  fun isUninstallProtectionEnabled(context: Context): Boolean {
+    return KavachRepository.isUninstallProtectionEnabled.value
+  }
+
+  fun setUninstallProtectionEnabled(context: Context, enabled: Boolean) {
+    KavachRepository.updateUninstallProtectionState(enabled)
+  }
+
   // --- Lock Type ---
   fun getLockType(context: Context): String {
     return KavachRepository.lockType.value

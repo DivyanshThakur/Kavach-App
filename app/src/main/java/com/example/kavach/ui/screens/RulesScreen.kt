@@ -192,10 +192,10 @@ fun RulesScreen() {
                         }
                 }
 
-                // Core Protection Section
+                // Social Media Controls Section
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Text(
-                                text = "CORE PROTECTION",
+                                text = "SOCIAL MEDIA CONTROLS",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = KavachPurple,
@@ -204,6 +204,244 @@ fun RulesScreen() {
                         )
 
                         KavachGlassCard {
+                                KavachSettingsItem(
+                                        title = "Block YouTube Shorts",
+                                        action = {
+                                                Box(
+                                                        modifier =
+                                                                Modifier.clickable(
+                                                                        enabled =
+                                                                                isLocked &&
+                                                                                        isShortsBlockEnabled,
+                                                                        indication = null,
+                                                                        interactionSource =
+                                                                                remember {
+                                                                                        MutableInteractionSource()
+                                                                                }
+                                                                ) {
+                                                                        Toast.makeText(
+                                                                                        context,
+                                                                                        "Cannot change this while blocker is active",
+                                                                                        Toast.LENGTH_SHORT
+                                                                                )
+                                                                                .show()
+                                                                }
+                                                ) {
+                                                        KavachSwitch(
+                                                                checked = isShortsBlockEnabled,
+                                                                enabled =
+                                                                        !isLocked ||
+                                                                                !isShortsBlockEnabled,
+                                                                onCheckedChange = {
+                                                                        isShortsBlockEnabled = it
+                                                                        KavachPreferences
+                                                                                .setShortsBlockEnabled(
+                                                                                        context,
+                                                                                        it
+                                                                                )
+                                                                }
+                                                        )
+                                                }
+                                        }
+                                )
+
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+
+                                KavachSettingsItem(
+                                        title = "Block Instagram Reels",
+                                        action = {
+                                                Box(
+                                                        modifier =
+                                                                Modifier.clickable(
+                                                                        enabled =
+                                                                                isLocked &&
+                                                                                        isReelsBlockEnabled,
+                                                                        indication = null,
+                                                                        interactionSource =
+                                                                                remember {
+                                                                                        MutableInteractionSource()
+                                                                                }
+                                                                ) {
+                                                                        Toast.makeText(
+                                                                                        context,
+                                                                                        "Cannot change this while blocker is active",
+                                                                                        Toast.LENGTH_SHORT
+                                                                                )
+                                                                                .show()
+                                                                }
+                                                ) {
+                                                        KavachSwitch(
+                                                                checked = isReelsBlockEnabled,
+                                                                enabled =
+                                                                        !isLocked ||
+                                                                                !isReelsBlockEnabled,
+                                                                onCheckedChange = {
+                                                                        isReelsBlockEnabled = it
+                                                                        KavachPreferences
+                                                                                .setReelsBlockEnabled(
+                                                                                        context,
+                                                                                        it
+                                                                                )
+                                                                }
+                                                        )
+                                                }
+                                        }
+                                )
+
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+
+                                KavachSettingsItem(
+                                        title = "Block Instagram Search",
+                                        action = {
+                                                Box(
+                                                        modifier =
+                                                                Modifier.clickable(
+                                                                        enabled =
+                                                                                isLocked &&
+                                                                                        isInstaSearchBlockEnabled,
+                                                                        indication = null,
+                                                                        interactionSource =
+                                                                                remember {
+                                                                                        MutableInteractionSource()
+                                                                                }
+                                                                ) {
+                                                                        Toast.makeText(
+                                                                                        context,
+                                                                                        "Cannot change this while blocker is active",
+                                                                                        Toast.LENGTH_SHORT
+                                                                                )
+                                                                                .show()
+                                                                }
+                                                ) {
+                                                        KavachSwitch(
+                                                                checked = isInstaSearchBlockEnabled,
+                                                                enabled =
+                                                                        !isLocked ||
+                                                                                !isInstaSearchBlockEnabled,
+                                                                onCheckedChange = {
+                                                                        isInstaSearchBlockEnabled =
+                                                                                it
+                                                                        KavachPreferences
+                                                                                .setInstaSearchBlockEnabled(
+                                                                                        context,
+                                                                                        it
+                                                                                )
+                                                                }
+                                                        )
+                                                }
+                                        }
+                                )
+                        }
+                }
+
+                // App Blocking Section
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(
+                                text = "APP BLOCKING",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = KavachPurple,
+                                letterSpacing = 1.sp,
+                                modifier = Modifier.padding(start = 8.dp)
+                        )
+
+                        KavachGlassCard {
+                                val showAppSelectionDialog = remember { mutableStateOf(false) }
+
+                                KavachSettingsItem(
+                                        title = "Block Specific Apps",
+                                        subtitle = "Manage custom block list",
+                                        onClick = { showAppSelectionDialog.value = true },
+                                        action = {
+                                                Icon(
+                                                        Icons.AutoMirrored.Filled.ArrowForward,
+                                                        contentDescription = null,
+                                                        tint = Color.White.copy(alpha = 0.5f),
+                                                        modifier = Modifier.size(20.dp)
+                                                )
+                                        }
+                                )
+
+                                if (showAppSelectionDialog.value) {
+                                        AppSelectionDialog(
+                                                onDismiss = {
+                                                        showAppSelectionDialog.value = false
+                                                },
+                                                isBlockingEnabled = isLocked
+                                        )
+                                }
+                        }
+                }
+
+                // Advanced Protection Section
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(
+                                text = "ADVANCED PROTECTION",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = KavachPurple,
+                                letterSpacing = 1.sp,
+                                modifier = Modifier.padding(start = 8.dp)
+                        )
+
+                        KavachGlassCard {
+                                var isUninstallProtectionEnabled by remember {
+                                        mutableStateOf(
+                                                KavachPreferences.isUninstallProtectionEnabled(
+                                                        context
+                                                )
+                                        )
+                                }
+
+                                KavachSettingsItem(
+                                        title = "Uninstall Protection",
+                                        subtitle =
+                                                if (isUninstallProtectionEnabled)
+                                                        "App cannot be uninstalled"
+                                                else "App can be uninstalled",
+                                        action = {
+                                                Box(
+                                                        modifier =
+                                                                Modifier.clickable(
+                                                                        enabled =
+                                                                                isLocked &&
+                                                                                        isUninstallProtectionEnabled,
+                                                                        indication = null,
+                                                                        interactionSource =
+                                                                                remember {
+                                                                                        MutableInteractionSource()
+                                                                                }
+                                                                ) {
+                                                                        Toast.makeText(
+                                                                                        context,
+                                                                                        "Cannot change this while blocker is active",
+                                                                                        Toast.LENGTH_SHORT
+                                                                                )
+                                                                                .show()
+                                                                }
+                                                ) {
+                                                        KavachSwitch(
+                                                                checked =
+                                                                        isUninstallProtectionEnabled,
+                                                                enabled =
+                                                                        !isLocked ||
+                                                                                !isUninstallProtectionEnabled,
+                                                                onCheckedChange = {
+                                                                        isUninstallProtectionEnabled =
+                                                                                it
+                                                                        KavachPreferences
+                                                                                .setUninstallProtectionEnabled(
+                                                                                        context,
+                                                                                        it
+                                                                                )
+                                                                }
+                                                        )
+                                                }
+                                        }
+                                )
+
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+
                                 KavachSettingsItem(
                                         title = "Block Phone Reboot",
                                         subtitle =
@@ -409,191 +647,10 @@ fun RulesScreen() {
                         }
                 }
 
-                // App Blocking Section
+                // Customize Block Screen Section
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Text(
-                                text = "APP BLOCKING",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = KavachPurple,
-                                letterSpacing = 1.sp,
-                                modifier = Modifier.padding(start = 8.dp)
-                        )
-
-                        KavachGlassCard {
-                                val showAppSelectionDialog = remember { mutableStateOf(false) }
-
-                                KavachSettingsItem(
-                                        title = "Block Specific Apps",
-                                        subtitle = "Manage custom block list",
-                                        onClick = { showAppSelectionDialog.value = true },
-                                        action = {
-                                                Icon(
-                                                        Icons.AutoMirrored.Filled.ArrowForward,
-                                                        contentDescription = null,
-                                                        tint = Color.White.copy(alpha = 0.5f),
-                                                        modifier = Modifier.size(20.dp)
-                                                )
-                                        }
-                                )
-
-                                if (showAppSelectionDialog.value) {
-                                        AppSelectionDialog(
-                                                onDismiss = {
-                                                        showAppSelectionDialog.value = false
-                                                },
-                                                isBlockingEnabled = isLocked
-                                        )
-                                }
-                        }
-                }
-
-                // Social Media Specific Section
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(
-                                text = "SOCIAL MEDIA CONTROLS",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = KavachPurple,
-                                letterSpacing = 1.sp,
-                                modifier = Modifier.padding(start = 8.dp)
-                        )
-
-                        KavachGlassCard {
-                                KavachSettingsItem(
-                                        title = "Block YouTube Shorts",
-                                        action = {
-                                                Box(
-                                                        modifier =
-                                                                Modifier.clickable(
-                                                                        enabled =
-                                                                                isLocked &&
-                                                                                        isShortsBlockEnabled,
-                                                                        indication = null,
-                                                                        interactionSource =
-                                                                                remember {
-                                                                                        MutableInteractionSource()
-                                                                                }
-                                                                ) {
-                                                                        Toast.makeText(
-                                                                                        context,
-                                                                                        "Cannot change this while blocker is active",
-                                                                                        Toast.LENGTH_SHORT
-                                                                                )
-                                                                                .show()
-                                                                }
-                                                ) {
-                                                        KavachSwitch(
-                                                                checked = isShortsBlockEnabled,
-                                                                enabled =
-                                                                        !isLocked ||
-                                                                                !isShortsBlockEnabled,
-                                                                onCheckedChange = {
-                                                                        isShortsBlockEnabled = it
-                                                                        KavachPreferences
-                                                                                .setShortsBlockEnabled(
-                                                                                        context,
-                                                                                        it
-                                                                                )
-                                                                }
-                                                        )
-                                                }
-                                        }
-                                )
-
-                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
-
-                                KavachSettingsItem(
-                                        title = "Block Instagram Reels",
-                                        action = {
-                                                Box(
-                                                        modifier =
-                                                                Modifier.clickable(
-                                                                        enabled =
-                                                                                isLocked &&
-                                                                                        isReelsBlockEnabled,
-                                                                        indication = null,
-                                                                        interactionSource =
-                                                                                remember {
-                                                                                        MutableInteractionSource()
-                                                                                }
-                                                                ) {
-                                                                        Toast.makeText(
-                                                                                        context,
-                                                                                        "Cannot change this while blocker is active",
-                                                                                        Toast.LENGTH_SHORT
-                                                                                )
-                                                                                .show()
-                                                                }
-                                                ) {
-                                                        KavachSwitch(
-                                                                checked = isReelsBlockEnabled,
-                                                                enabled =
-                                                                        !isLocked ||
-                                                                                !isReelsBlockEnabled,
-                                                                onCheckedChange = {
-                                                                        isReelsBlockEnabled = it
-                                                                        KavachPreferences
-                                                                                .setReelsBlockEnabled(
-                                                                                        context,
-                                                                                        it
-                                                                                )
-                                                                }
-                                                        )
-                                                }
-                                        }
-                                )
-
-                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
-
-                                KavachSettingsItem(
-                                        title = "Block Instagram Search",
-                                        action = {
-                                                Box(
-                                                        modifier =
-                                                                Modifier.clickable(
-                                                                        enabled =
-                                                                                isLocked &&
-                                                                                        isInstaSearchBlockEnabled,
-                                                                        indication = null,
-                                                                        interactionSource =
-                                                                                remember {
-                                                                                        MutableInteractionSource()
-                                                                                }
-                                                                ) {
-                                                                        Toast.makeText(
-                                                                                        context,
-                                                                                        "Cannot change this while blocker is active",
-                                                                                        Toast.LENGTH_SHORT
-                                                                                )
-                                                                                .show()
-                                                                }
-                                                ) {
-                                                        KavachSwitch(
-                                                                checked = isInstaSearchBlockEnabled,
-                                                                enabled =
-                                                                        !isLocked ||
-                                                                                !isInstaSearchBlockEnabled,
-                                                                onCheckedChange = {
-                                                                        isInstaSearchBlockEnabled =
-                                                                                it
-                                                                        KavachPreferences
-                                                                                .setInstaSearchBlockEnabled(
-                                                                                        context,
-                                                                                        it
-                                                                                )
-                                                                }
-                                                        )
-                                                }
-                                        }
-                                )
-                        }
-                }
-
-                // Advanced Section
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(
-                                text = "ADVANCED",
+                                text = "CUSTOMIZE BLOCK SCREEN",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = KavachPurple,

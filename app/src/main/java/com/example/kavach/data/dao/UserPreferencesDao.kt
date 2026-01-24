@@ -53,6 +53,9 @@ interface UserPreferencesDao {
   @Query("UPDATE user_preferences SET isBatteryOptimizationEnabled = :enabled WHERE id = 1")
   suspend fun updateBatteryOptimizationEnabled(enabled: Boolean)
 
+  @Query("UPDATE user_preferences SET isUninstallProtectionEnabled = :enabled WHERE id = 1")
+  suspend fun updateUninstallProtectionEnabled(enabled: Boolean)
+
   @Query("UPDATE user_preferences SET delayDuration = :duration WHERE id = 1")
   suspend fun updateDelayDuration(duration: Long)
 
