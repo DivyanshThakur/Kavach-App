@@ -28,10 +28,7 @@ val KavachTextWhite = Color.White
 // Common Gradients
 // ========================================
 
-/**
- * Standard background gradient used across screens (HomeScreen, CalmScreen, RulesScreen,
- * InsightsScreen, etc.)
- */
+/** Standard background gradient used across screens (HomeScreen, CalmScreen, RulesScreen, etc.) */
 val KavachBackgroundGradient =
         Brush.verticalGradient(colors = listOf(KavachBlueDark, KavachBlueMedium))
 

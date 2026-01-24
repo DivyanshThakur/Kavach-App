@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -53,6 +54,7 @@ fun KavachSettingsItem(
         title: String,
         subtitle: String? = null,
         onClick: (() -> Unit)? = null,
+        onInfoClick: (() -> Unit)? = null,
         action: @Composable (() -> Unit)? = null,
         isDestructive: Boolean = false
 ) {
@@ -119,6 +121,18 @@ fun KavachSettingsItem(
                         }
                 }
 
+                if (onInfoClick != null) {
+                        IconButton(onClick = onInfoClick) {
+                                Icon(
+                                        imageVector =
+                                                androidx.compose.material.icons.Icons.Default.Info,
+                                        contentDescription = "Info",
+                                        tint = Color.White.copy(alpha = 0.3f),
+                                        modifier = Modifier.size(20.dp)
+                                )
+                        }
+                }
+
                 if (action != null) {
                         Box(modifier = Modifier.padding(start = 16.dp)) { action() }
                 }
@@ -182,5 +196,47 @@ fun KavachSlider(
                                 inactiveTickColor = Color.White.copy(alpha = 0.2f)
                         ),
                 modifier = Modifier.height(20.dp)
+        )
+}
+
+@Composable
+fun KavachInfoDialog(title: String, description: String, onDismiss: () -> Unit) {
+        AlertDialog(
+                onDismissRequest = onDismiss,
+                title = {
+                        Text(
+                                text = title,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = KavachPurple,
+                                fontWeight = FontWeight.Bold
+                        )
+                },
+                text = {
+                        Text(
+                                text = description,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.8f),
+                                lineHeight = 24.sp
+                        )
+                },
+                confirmButton = {
+                        TextButton(onClick = onDismiss) {
+                                Text(
+                                        text = "Got it",
+                                        color = KavachPurple,
+                                        fontWeight = FontWeight.SemiBold
+                                )
+                        }
+                },
+                containerColor = Color(0xFF1E1E1E),
+                textContentColor = Color.White,
+                titleContentColor = KavachPurple,
+                shape = RoundedCornerShape(24.dp),
+                modifier =
+                        Modifier.border(
+                                1.dp,
+                                Color.White.copy(alpha = 0.1f),
+                                RoundedCornerShape(24.dp)
+                        )
         )
 }

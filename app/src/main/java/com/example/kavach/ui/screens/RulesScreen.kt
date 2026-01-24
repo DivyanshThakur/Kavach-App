@@ -41,6 +41,7 @@ import kotlinx.coroutines.delay
 fun RulesScreen() {
         val context = LocalContext.current
         var refreshTrigger by remember { mutableIntStateOf(0) }
+        var infoDialogData by remember { mutableStateOf<Pair<String, String>?>(null) }
 
         // State
         val isLocked = remember(refreshTrigger) { KavachPreferences.isLocked(context) }
@@ -124,6 +125,11 @@ fun RulesScreen() {
                                                         title = "Enable Autostart",
                                                         subtitle =
                                                                 "Required for background protection",
+                                                        onInfoClick = {
+                                                                infoDialogData =
+                                                                        "Enable Autostart" to
+                                                                                "Granting Autostart permission ensures that Kavach can run reliably in the background to enforce your rules. Without this, the system might kill the app to save battery, disabling your protection."
+                                                        },
                                                         action = {
                                                                 Icon(
                                                                         Icons.AutoMirrored.Filled
@@ -165,7 +171,12 @@ fun RulesScreen() {
                                         if (!isBatteryOptimized) {
                                                 KavachSettingsItem(
                                                         title = "Ignore Battery Optimization",
-                                                        subtitle = "Action Required",
+                                                        subtitle = "Prevents app from being killed",
+                                                        onInfoClick = {
+                                                                infoDialogData =
+                                                                        "Ignore Battery Optimization" to
+                                                                                "Battery optimization can stop Kavach from running when your screen is off. Disabling this ensures your rules are active 24/7 without interruption."
+                                                        },
                                                         action = {
                                                                 Icon(
                                                                         Icons.AutoMirrored.Filled
@@ -206,6 +217,12 @@ fun RulesScreen() {
                         KavachGlassCard {
                                 KavachSettingsItem(
                                         title = "Block YouTube Shorts",
+                                        subtitle = "Blocks all access to YouTube Shorts",
+                                        onInfoClick = {
+                                                infoDialogData =
+                                                        "Block YouTube Shorts" to
+                                                                "Enabled: Completely prevents access to YouTube Shorts to stop doom-scrolling.\nDisabled: YouTube Shorts are accessible."
+                                        },
                                         action = {
                                                 Box(
                                                         modifier =
@@ -249,6 +266,12 @@ fun RulesScreen() {
 
                                 KavachSettingsItem(
                                         title = "Block Instagram Reels",
+                                        subtitle = "Blocks all access to Instagram Reels",
+                                        onInfoClick = {
+                                                infoDialogData =
+                                                        "Block Instagram Reels" to
+                                                                "Enabled: Removes the Reels tab and blocks video playback to keep you focused on what matters.\nDisabled: Instagram Reels function normally."
+                                        },
                                         action = {
                                                 Box(
                                                         modifier =
@@ -292,6 +315,12 @@ fun RulesScreen() {
 
                                 KavachSettingsItem(
                                         title = "Block Instagram Search",
+                                        subtitle = "Disables Search & Explore tab",
+                                        onInfoClick = {
+                                                infoDialogData =
+                                                        "Block Instagram Search" to
+                                                                "Enabled: Blocks the Search and Explore tab on Instagram to prevent aimless browsing.\nDisabled: Search and Explore are fully accessible."
+                                        },
                                         action = {
                                                 Box(
                                                         modifier =
@@ -350,7 +379,12 @@ fun RulesScreen() {
 
                                 KavachSettingsItem(
                                         title = "Block Specific Apps",
-                                        subtitle = "Manage custom block list",
+                                        subtitle = "Select apps to completely block",
+                                        onInfoClick = {
+                                                infoDialogData =
+                                                        "Block Specific Apps" to
+                                                                "Choose which applications to restrict. When the blocker is active, these selected apps will be completely inaccessible."
+                                        },
                                         onClick = { showAppSelectionDialog.value = true },
                                         action = {
                                                 Icon(
@@ -395,10 +429,12 @@ fun RulesScreen() {
 
                                 KavachSettingsItem(
                                         title = "Uninstall Protection",
-                                        subtitle =
-                                                if (isUninstallProtectionEnabled)
-                                                        "App cannot be uninstalled"
-                                                else "App can be uninstalled",
+                                        subtitle = "Prevents app removal when locked",
+                                        onInfoClick = {
+                                                infoDialogData =
+                                                        "Uninstall Protection" to
+                                                                "Enabled: Prevents Kavach from being uninstalled during an active block session, ensuring you stick to your commitment.\nDisabled: App can be uninstalled freely."
+                                        },
                                         action = {
                                                 Box(
                                                         modifier =
@@ -444,9 +480,12 @@ fun RulesScreen() {
 
                                 KavachSettingsItem(
                                         title = "Block Phone Reboot",
-                                        subtitle =
-                                                if (isBlockingEnabled) "Protection active"
-                                                else "Protection disabled",
+                                        subtitle = "Prevents bypassing by restart",
+                                        onInfoClick = {
+                                                infoDialogData =
+                                                        "Block Phone Reboot" to
+                                                                "Enabled: Prevents powering off or restarting the phone during a block session to ensure rules are enforced.\nDisabled: Power menu works normally."
+                                        },
                                         action = {
                                                 Box(
                                                         modifier =
@@ -502,9 +541,12 @@ fun RulesScreen() {
 
                                 KavachSettingsItem(
                                         title = "Block Developer Options",
-                                        subtitle =
-                                                if (isDevOptionsBlockEnabled) "Access blocked"
-                                                else "Access allowed",
+                                        subtitle = "Prevents system setting tampering",
+                                        onInfoClick = {
+                                                infoDialogData =
+                                                        "Block Developer Options" to
+                                                                "Enabled: Blocks access to Developer Options to prevent bypassing the app via system settings.\nDisabled: Developer Options are accessible."
+                                        },
                                         action = {
                                                 Box(
                                                         modifier =
@@ -554,7 +596,12 @@ fun RulesScreen() {
                                 }
                                 KavachSettingsItem(
                                         title = "Block Unsupported Browser & Incognito",
-                                        subtitle = "Enforce Chrome & block Incognito",
+                                        subtitle = "Blocks Incognito & other browsers",
+                                        onInfoClick = {
+                                                infoDialogData =
+                                                        "Block Unsupported Browser & Incognito" to
+                                                                "Enabled: restricts web browsing to supported browsers (like Chrome) and blocks Incognito mode.\nDisabled: All browsers and modes are allowed."
+                                        },
                                         action = {
                                                 Box(
                                                         modifier =
@@ -605,7 +652,12 @@ fun RulesScreen() {
                                 }
                                 KavachSettingsItem(
                                         title = "Force Phone Charging",
-                                        subtitle = "Block phone usage until charged",
+                                        subtitle = "Restricts usage unless charging",
+                                        onInfoClick = {
+                                                infoDialogData =
+                                                        "Force Phone Charging" to
+                                                                "Enabled: Blocks access to apps unless the device is connected to a charger. Helps you detach from your phone.\nDisabled: Phone can be used without charging."
+                                        },
                                         action = {
                                                 Box(
                                                         modifier =
@@ -728,5 +780,13 @@ fun RulesScreen() {
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))
+        }
+
+        if (infoDialogData != null) {
+                com.example.kavach.ui.components.KavachInfoDialog(
+                        title = infoDialogData!!.first,
+                        description = infoDialogData!!.second,
+                        onDismiss = { infoDialogData = null }
+                )
         }
 }
