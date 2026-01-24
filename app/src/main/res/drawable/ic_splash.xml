@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="240dp"
+    android:height="240dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    
+    <!-- Shield icon centered and sized appropriately for splash screen (160dp visible area) -->
+    <group android:translateX="60" android:translateY="60">
+        <!-- 120x120 visible area, centered in 240x240 -->
+        
+        <!-- Outer Shield Background -->
+        <path
+            android:fillColor="#1a1a2e"
+            android:pathData="M60,8 L16,28 V60 C16,88 36,112 60,120 C84,112 104,88 104,60 V28 L60,8 Z"/>
+        
+        <!-- Purple Shield Glow -->
+        <path
+            android:fillColor="#8e2de2"
+            android:fillAlpha="0.4"
+            android:pathData="M60,12 L20,30 V60 C20,86 38,108 60,116 C82,108 100,86 100,60 V30 L60,12 Z"/>
+            
+        <!-- Main White Shield -->
+        <path
+            android:fillColor="#ffffff"
+            android:pathData="M60,20 L28,36 V60 C28,80 42,98 60,104 C78,98 92,80 92,60 V36 L60,20 Z M60,88 C44.5,88 32,75.5 32,60 C32,44.5 44.5,32 60,32 C75.5,32 88,44.5 88,60 C88,75.5 75.5,88 60,88 Z"/>
+        
+        <!-- Purple Inner Ring -->
+        <path
+            android:fillColor="#6b21a8"
+            android:pathData="M60,40 C49,40 40,49 40,60 C40,71 49,80 60,80 C71,80 80,71 80,60 C80,49 71,40 60,40 Z M60,72 C53.4,72 48,66.6 48,60 C48,53.4 53.4,48 60,48 C66.6,48 72,53.4 72,60 C72,66.6 66.6,72 60,72 Z"/>
+        
+        <!-- Central Purple Core -->
+        <path
+            android:fillColor="#8e2de2"
+            android:pathData="M60,50 A10,10 0 1,0 60,70 A10,10 0 1,0 60,50 Z"/>
+    </group>
+</vector>

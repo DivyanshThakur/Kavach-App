@@ -25,7 +25,8 @@ data class UserPreferences(
         val isFamilyFilterEnabled: Boolean = false,
 
         // Battery Optimization
-        val isBatteryOptimizationEnabled: Boolean = false,
+        val batteryProtectionEnabled: Boolean = false,
+        val batteryProtectionConfig: String = "20:WARN|15:WARN|10:NOTIFY|5:STRICT",
 
         // Uninstall Protection
         val isUninstallProtectionEnabled: Boolean = false,

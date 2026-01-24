@@ -98,13 +98,21 @@ object KavachPreferences {
     KavachRepository.updateFamilyFilterState(enabled)
   }
 
-  // --- Battery Optimization ---
-  fun isBatteryOptimizationEnabled(context: Context): Boolean {
-    return KavachRepository.isBatteryOptimizationEnabled.value
+  // --- Battery Protection ---
+  fun isBatteryProtectionEnabled(context: Context): Boolean {
+    return KavachRepository.isBatteryProtectionEnabled.value
   }
 
-  fun setBatteryOptimizationEnabled(context: Context, enabled: Boolean) {
-    KavachRepository.updateBatteryOptimizationState(enabled)
+  fun setBatteryProtectionEnabled(context: Context, enabled: Boolean) {
+    KavachRepository.updateBatteryProtectionEnabled(enabled)
+  }
+
+  fun getBatteryProtectionConfig(context: Context): String {
+    return KavachRepository.batteryProtectionConfig.value
+  }
+
+  fun setBatteryProtectionConfig(context: Context, config: String) {
+    KavachRepository.updateBatteryProtectionConfig(config)
   }
 
   // --- Uninstall Protection ---

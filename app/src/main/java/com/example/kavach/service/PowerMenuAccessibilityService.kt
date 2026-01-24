@@ -20,6 +20,8 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.example.kavach.data.entities.BlockType
+import com.example.kavach.data.models.BatteryConfigParser
+import com.example.kavach.data.models.BatteryProtectionAction
 import com.example.kavach.ui.BlockingScreen
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.KavachRepository
@@ -1023,7 +1025,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     }
 
     // Check feature and thresholds
-    if (KavachPreferences.isBatteryOptimizationEnabled(this) && !isCharging) {
+    if (KavachPreferences.isBatteryProtectionEnabled(this) && !isCharging) {
       checkBatteryThresholds(batteryPct)
     }
 
@@ -1032,43 +1034,46 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   }
 
   private fun checkBatteryThresholds(batteryPct: Int) {
-    var shouldBlock = false
-    var isStrict = false
+    val configStr = KavachPreferences.getBatteryProtectionConfig(this)
+    val rules = BatteryConfigParser.deserialize(configStr)
 
-    // <= 5% STRICT LOCK (Highest Priority)
-    if (batteryPct <= 5) {
-      shouldBlock = true
-      isStrict = true
-      overlayMessage = "Battery Depleted ($batteryPct%)"
-      overlaySubMessage = "Phone locked until charging starts."
-    }
-    // < 10% drop warning
-    else if (batteryPct < 10 && batteryPct < lastBatteryLevel) {
-      shouldBlock = true
-      overlayMessage = "Draining Fast ($batteryPct%)"
-      overlaySubMessage = "Stop using the phone!"
-    }
-    // 10%
-    else if (batteryPct <= 10 && lastBatteryLevel > 10) {
-      shouldBlock = true
-      overlayMessage = "Battery Critical (10%)"
-      overlaySubMessage = "Last warning before strict lockdown."
-    }
-    // 15%
-    else if (batteryPct <= 15 && lastBatteryLevel > 15) {
-      shouldBlock = true
-      overlayMessage = "Battery Critical (15%)"
-      overlaySubMessage = "Plug in your charger immediately."
-    }
-    // 20%
-    else if (batteryPct <= 20 && lastBatteryLevel > 20) {
-      shouldBlock = true
-      overlayMessage = "Battery Low (20%)"
-      overlaySubMessage = "Please charge your phone now."
-    }
+    // Find the rule with the lowest level that is currently applicable (battery <= level)
+    // This ensures that if we have rules for 20% and 10%, at 8% the 10% rule takes precedence
+    // (assuming it's stricter or more relevant)
+    val activeRule = rules.filter { batteryPct <= it.level }.minByOrNull { it.level }
 
-    if (shouldBlock) {
-      showOverlay(message = overlayMessage, subMessage = overlaySubMessage, dismissible = !isStrict)
+    if (activeRule == null) return
+
+    when (activeRule.action) {
+      BatteryProtectionAction.STRICT -> {
+        showOverlay(
+                message = "Battery Depleted ($batteryPct%)",
+                subMessage = "Strict Lock active below ${activeRule.level}%",
+                dismissible = false
+        )
+      }
+      BatteryProtectionAction.WARN -> {
+        // Warn is a dismissible overlay
+        showOverlay(
+                message = "Battery Warning ($batteryPct%)",
+                subMessage = "Please charge your phone",
+                dismissible = true
+        )
+      }
+      BatteryProtectionAction.NOTIFY -> {
+        // Only notify if we just crossed the threshold to avoid spamming
+        if (lastBatteryLevel > activeRule.level) {
+          android.widget.Toast.makeText(
+                          this,
+                          "Battery Low: $batteryPct% (Trigger: ${activeRule.level}%)",
+                          android.widget.Toast.LENGTH_LONG
+                  )
+                  .show()
+        }
+      }
+      BatteryProtectionAction.NONE -> {
+        // Do nothing
+      }
     }
   }
 

@@ -1,6 +1,8 @@
 package com.example.kavach
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -20,7 +22,6 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.example.kavach.ui.navigation.BottomNavItem
 import com.example.kavach.ui.screens.CalmScreen
 import com.example.kavach.ui.screens.HomeScreen
@@ -40,8 +42,16 @@ import com.example.kavach.ui.theme.KavachTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+        private var keepSplashScreen = true
+
         override fun onCreate(savedInstanceState: Bundle?) {
                 super.onCreate(savedInstanceState)
+                val splashScreen = installSplashScreen()
+
+                // Keep splash screen visible for at least 1.5 seconds
+                splashScreen.setKeepOnScreenCondition { keepSplashScreen }
+                Handler(Looper.getMainLooper()).postDelayed({ keepSplashScreen = false }, 500)
+
                 setContent { KavachTheme { MainScreen() } }
         }
 }
@@ -63,7 +73,7 @@ fun MainScreen() {
         Scaffold(
                 bottomBar = {
                         AnimatedVisibility(
-                                visible = !isMeditationActive,
+                                visible = !isMeditationActive || pagerState.currentPage != 1,
                                 enter = slideInVertically { it } + expandVertically(),
                                 exit = slideOutVertically { it } + shrinkVertically()
                         ) {
@@ -127,21 +137,10 @@ fun MainScreen() {
                                 1 ->
                                         CalmScreen(
                                                 onMeditationStateChanged = { isActive ->
-                                                        // Only hide bar if we are ON the Calm
-                                                        // screen
-                                                        if (pagerState.currentPage == 1) {
-                                                                isMeditationActive = isActive
-                                                        }
+                                                        isMeditationActive = isActive
                                                 }
                                         )
                                 2 -> RulesScreen()
-                        }
-                }
-
-                // Reset full screen mode if user swipes away from Calm screen while meditating
-                LaunchedEffect(pagerState.currentPage) {
-                        if (pagerState.currentPage != 1) {
-                                isMeditationActive = false
                         }
                 }
         }

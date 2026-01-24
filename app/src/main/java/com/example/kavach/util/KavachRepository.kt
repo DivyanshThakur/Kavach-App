@@ -65,8 +65,12 @@ object KavachRepository {
     preferenceFlow({ it.isFamilyFilterEnabled }, false)
   }
 
-  val isBatteryOptimizationEnabled: StateFlow<Boolean> by lazy {
-    preferenceFlow({ it.isBatteryOptimizationEnabled }, false)
+  val isBatteryProtectionEnabled: StateFlow<Boolean> by lazy {
+    preferenceFlow({ it.batteryProtectionEnabled }, false)
+  }
+
+  val batteryProtectionConfig: StateFlow<String> by lazy {
+    preferenceFlow({ it.batteryProtectionConfig }, "20:WARN|15:WARN|10:NOTIFY|5:STRICT")
   }
 
   val isUninstallProtectionEnabled: StateFlow<Boolean> by lazy {
@@ -198,10 +202,14 @@ object KavachRepository {
     repositoryScope.launch { database?.userPreferencesDao()?.updateFamilyFilterEnabled(enabled) }
   }
 
-  fun updateBatteryOptimizationState(enabled: Boolean) {
+  fun updateBatteryProtectionEnabled(enabled: Boolean) {
     repositoryScope.launch {
-      database?.userPreferencesDao()?.updateBatteryOptimizationEnabled(enabled)
+      database?.userPreferencesDao()?.updateBatteryProtectionEnabled(enabled)
     }
+  }
+
+  fun updateBatteryProtectionConfig(config: String) {
+    repositoryScope.launch { database?.userPreferencesDao()?.updateBatteryProtectionConfig(config) }
   }
 
   fun updateUninstallProtectionState(enabled: Boolean) {

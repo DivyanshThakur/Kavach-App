@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -16,6 +17,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -25,11 +27,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.kavach.ui.components.AppSelectionDialog
-import com.example.kavach.ui.components.KavachGlassCard
+import com.example.kavach.ui.components.BatteryProtectionDialog
 import com.example.kavach.ui.components.KavachSettingsItem
 import com.example.kavach.ui.components.KavachSlider
 import com.example.kavach.ui.components.KavachSwitch
-import com.example.kavach.ui.components.RuleInfo
+import com.example.kavach.ui.components.shared.KavachGlassCard
+import com.example.kavach.ui.components.shared.KavachGlassInfoDialog
+import com.example.kavach.ui.components.shared.RuleInfo
 import com.example.kavach.ui.theme.KavachBackgroundGradient
 import com.example.kavach.ui.theme.KavachPurple
 import com.example.kavach.util.KavachPreferences
@@ -127,10 +131,13 @@ fun RulesScreen() {
                                                         subtitle =
                                                                 "Required for background protection",
                                                         onInfoClick = {
-                                                                infoDialogData = RuleInfo(
-                                                                    title = "Enable Autostart",
-                                                                    description = "Granting Autostart permission ensures that Kavach can run reliably in the background to enforce your rules. Without this, the system might kill the app to save battery, disabling your protection."
-                                                                )
+                                                                infoDialogData =
+                                                                        RuleInfo(
+                                                                                title =
+                                                                                        "Enable Autostart",
+                                                                                description =
+                                                                                        "Granting Autostart permission ensures that Kavach can run reliably in the background to enforce your rules. Without this, the system might kill the app to save battery, disabling your protection."
+                                                                        )
                                                         },
                                                         action = {
                                                                 Icon(
@@ -175,10 +182,13 @@ fun RulesScreen() {
                                                         title = "Ignore Battery Optimization",
                                                         subtitle = "Prevents app from being killed",
                                                         onInfoClick = {
-                                                                infoDialogData = RuleInfo(
-                                                                    title = "Ignore Battery Optimization",
-                                                                    description = "Battery optimization can stop Kavach from running when your screen is off. Disabling this ensures your rules are active 24/7 without interruption."
-                                                                )
+                                                                infoDialogData =
+                                                                        RuleInfo(
+                                                                                title =
+                                                                                        "Ignore Battery Optimization",
+                                                                                description =
+                                                                                        "Battery optimization can stop Kavach from running when your screen is off. Disabling this ensures your rules are active 24/7 without interruption."
+                                                                        )
                                                         },
                                                         action = {
                                                                 Icon(
@@ -222,11 +232,14 @@ fun RulesScreen() {
                                         title = "Block YouTube Shorts",
                                         subtitle = "Blocks all access to YouTube Shorts",
                                         onInfoClick = {
-                                                infoDialogData = RuleInfo(
-                                                    title = "Block YouTube Shorts",
-                                                    enabledText = "Completely prevents access to YouTube Shorts to stop doom-scrolling.",
-                                                    disabledText = "YouTube Shorts are accessible."
-                                                )
+                                                infoDialogData =
+                                                        RuleInfo(
+                                                                title = "Block YouTube Shorts",
+                                                                enabledText =
+                                                                        "Completely prevents access to YouTube Shorts to stop doom-scrolling.",
+                                                                disabledText =
+                                                                        "YouTube Shorts are accessible."
+                                                        )
                                         },
                                         action = {
                                                 Box(
@@ -273,11 +286,14 @@ fun RulesScreen() {
                                         title = "Block Instagram Reels",
                                         subtitle = "Blocks all access to Instagram Reels",
                                         onInfoClick = {
-                                                infoDialogData = RuleInfo(
-                                                    title = "Block Instagram Reels",
-                                                    enabledText = "Removes the Reels tab and blocks video playback to keep you focused on what matters.",
-                                                    disabledText = "Instagram Reels function normally."
-                                                )
+                                                infoDialogData =
+                                                        RuleInfo(
+                                                                title = "Block Instagram Reels",
+                                                                enabledText =
+                                                                        "Removes the Reels tab and blocks video playback to keep you focused on what matters.",
+                                                                disabledText =
+                                                                        "Instagram Reels function normally."
+                                                        )
                                         },
                                         action = {
                                                 Box(
@@ -324,11 +340,14 @@ fun RulesScreen() {
                                         title = "Block Instagram Search",
                                         subtitle = "Disables Search & Explore tab",
                                         onInfoClick = {
-                                                infoDialogData = RuleInfo(
-                                                    title = "Block Instagram Search",
-                                                    enabledText = "Blocks the Search and Explore tab on Instagram to prevent aimless browsing.",
-                                                    disabledText = "Search and Explore are fully accessible."
-                                                )
+                                                infoDialogData =
+                                                        RuleInfo(
+                                                                title = "Block Instagram Search",
+                                                                enabledText =
+                                                                        "Blocks the Search and Explore tab on Instagram to prevent aimless browsing.",
+                                                                disabledText =
+                                                                        "Search and Explore are fully accessible."
+                                                        )
                                         },
                                         action = {
                                                 Box(
@@ -390,10 +409,12 @@ fun RulesScreen() {
                                         title = "Block Specific Apps",
                                         subtitle = "Select apps to completely block",
                                         onInfoClick = {
-                                                infoDialogData = RuleInfo(
-                                                    title = "Block Specific Apps",
-                                                    description = "Choose which applications to restrict. When the blocker is active, these selected apps will be completely inaccessible."
-                                                )
+                                                infoDialogData =
+                                                        RuleInfo(
+                                                                title = "Block Specific Apps",
+                                                                description =
+                                                                        "Choose which applications to restrict. When the blocker is active, these selected apps will be completely inaccessible."
+                                                        )
                                         },
                                         onClick = { showAppSelectionDialog.value = true },
                                         action = {
@@ -441,11 +462,14 @@ fun RulesScreen() {
                                         title = "Uninstall Protection",
                                         subtitle = "Prevents app removal when locked",
                                         onInfoClick = {
-                                                infoDialogData = RuleInfo(
-                                                    title = "Uninstall Protection",
-                                                    enabledText = "Prevents Kavach from being uninstalled during an active block session, ensuring you stick to your commitment.",
-                                                    disabledText = "App can be uninstalled freely."
-                                                )
+                                                infoDialogData =
+                                                        RuleInfo(
+                                                                title = "Uninstall Protection",
+                                                                enabledText =
+                                                                        "Prevents Kavach from being uninstalled during an active block session, ensuring you stick to your commitment.",
+                                                                disabledText =
+                                                                        "App can be uninstalled freely."
+                                                        )
                                         },
                                         action = {
                                                 Box(
@@ -494,11 +518,14 @@ fun RulesScreen() {
                                         title = "Block Phone Reboot",
                                         subtitle = "Prevents bypassing by restart",
                                         onInfoClick = {
-                                                infoDialogData = RuleInfo(
-                                                    title = "Block Phone Reboot",
-                                                    enabledText = "Prevents powering off or restarting the phone during a block session to ensure rules are enforced.",
-                                                    disabledText = "Power menu works normally."
-                                                )
+                                                infoDialogData =
+                                                        RuleInfo(
+                                                                title = "Block Phone Reboot",
+                                                                enabledText =
+                                                                        "Prevents powering off or restarting the phone during a block session to ensure rules are enforced.",
+                                                                disabledText =
+                                                                        "Power menu works normally."
+                                                        )
                                         },
                                         action = {
                                                 Box(
@@ -557,11 +584,14 @@ fun RulesScreen() {
                                         title = "Block Developer Options",
                                         subtitle = "Prevents system setting tampering",
                                         onInfoClick = {
-                                                infoDialogData = RuleInfo(
-                                                    title = "Block Developer Options",
-                                                    enabledText = "Blocks access to Developer Options to prevent bypassing the app via system settings.",
-                                                    disabledText = "Developer Options are accessible."
-                                                )
+                                                infoDialogData =
+                                                        RuleInfo(
+                                                                title = "Block Developer Options",
+                                                                enabledText =
+                                                                        "Blocks access to Developer Options to prevent bypassing the app via system settings.",
+                                                                disabledText =
+                                                                        "Developer Options are accessible."
+                                                        )
                                         },
                                         action = {
                                                 Box(
@@ -614,11 +644,15 @@ fun RulesScreen() {
                                         title = "Block Unsupported Browser & Incognito",
                                         subtitle = "Blocks Incognito & other browsers",
                                         onInfoClick = {
-                                                infoDialogData = RuleInfo(
-                                                    title = "Block Unsupported Browser & Incognito",
-                                                    enabledText = "Restricts web browsing to supported browsers (like Chrome) and blocks Incognito mode.",
-                                                    disabledText = "All browsers and modes are allowed."
-                                                )
+                                                infoDialogData =
+                                                        RuleInfo(
+                                                                title =
+                                                                        "Block Unsupported Browser & Incognito",
+                                                                enabledText =
+                                                                        "Restricts web browsing to supported browsers (like Chrome) and blocks Incognito mode.",
+                                                                disabledText =
+                                                                        "All browsers and modes are allowed."
+                                                        )
                                         },
                                         action = {
                                                 Box(
@@ -661,60 +695,165 @@ fun RulesScreen() {
 
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
-                                var isBatteryOptEnabled by remember {
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+
+                                var isBatteryProtectionEnabled by remember {
                                         mutableStateOf(
-                                                KavachPreferences.isBatteryOptimizationEnabled(
+                                                KavachPreferences.isBatteryProtectionEnabled(
                                                         context
                                                 )
                                         )
                                 }
-                                KavachSettingsItem(
-                                        title = "Force Phone Charging",
-                                        subtitle = "Restricts usage unless charging",
-                                        onInfoClick = {
-                                                infoDialogData = RuleInfo(
-                                                    title = "Smart Battery Lock",
-                                                    description = "Prevents usage when battery is low to ensure you don't get stranded.\n\n• 20% & 15%: Warning block (15s timer)\n• < 10%: Frequent warnings on drain\n• ≤ 5%: Strict Lock until you plug in your charger"
+                                var batteryProtectionConfig by remember {
+                                        mutableStateOf(
+                                                KavachPreferences.getBatteryProtectionConfig(
+                                                        context
                                                 )
+                                        )
+                                }
+                                val showBatteryDialog = remember { mutableStateOf(false) }
+
+                                KavachSettingsItem(
+                                        title = "Smart Battery Protection",
+                                        subtitle =
+                                                if (isBatteryProtectionEnabled)
+                                                        "Tap to configure rules"
+                                                else "Disabled",
+                                        onInfoClick = {
+                                                infoDialogData =
+                                                        RuleInfo(
+                                                                title = "Smart Battery Protection",
+                                                                description =
+                                                                        "Prevents usage when battery is low to ensure you don't get stranded.\n\nTap to configure custom thresholds and actions (Notify, Warn, Strict Lock).",
+                                                                enabledText =
+                                                                        "Battery rules are active.",
+                                                                disabledText =
+                                                                        "Battery rules are ignored."
+                                                        )
                                         },
                                         action = {
-                                                Box(
-                                                        modifier =
-                                                                Modifier.clickable(
-                                                                        enabled =
-                                                                                isLocked &&
-                                                                                        isBatteryOptEnabled,
-                                                                        indication = null,
-                                                                        interactionSource =
-                                                                                remember {
-                                                                                        MutableInteractionSource()
-                                                                                }
-                                                                ) {
-                                                                        Toast.makeText(
-                                                                                        context,
-                                                                                        "Cannot change this while blocker is active",
-                                                                                        Toast.LENGTH_SHORT
-                                                                                )
-                                                                                .show()
-                                                                }
+                                                Row(
+                                                        verticalAlignment =
+                                                                Alignment.CenterVertically,
+                                                        horizontalArrangement =
+                                                                Arrangement.spacedBy(12.dp)
                                                 ) {
-                                                        KavachSwitch(
-                                                                checked = isBatteryOptEnabled,
-                                                                enabled =
-                                                                        !isLocked ||
-                                                                                !isBatteryOptEnabled,
-                                                                onCheckedChange = {
-                                                                        isBatteryOptEnabled = it
-                                                                        KavachPreferences
-                                                                                .setBatteryOptimizationEnabled(
-                                                                                        context,
-                                                                                        it
+                                                        // Configure button - opens dialog
+                                                        Box(
+                                                                modifier =
+                                                                        Modifier.clip(
+                                                                                        RoundedCornerShape(
+                                                                                                8.dp
+                                                                                        )
                                                                                 )
+                                                                                .background(
+                                                                                        KavachPurple
+                                                                                                .copy(
+                                                                                                        alpha =
+                                                                                                                0.2f
+                                                                                                )
+                                                                                )
+                                                                                .clickable {
+                                                                                        showBatteryDialog
+                                                                                                .value =
+                                                                                                true
+                                                                                }
+                                                                                .padding(
+                                                                                        horizontal =
+                                                                                                12.dp,
+                                                                                        vertical =
+                                                                                                6.dp
+                                                                                )
+                                                        ) {
+                                                                Row(
+                                                                        verticalAlignment =
+                                                                                Alignment
+                                                                                        .CenterVertically,
+                                                                        horizontalArrangement =
+                                                                                Arrangement
+                                                                                        .spacedBy(
+                                                                                                4.dp
+                                                                                        )
+                                                                ) {
+                                                                        Text(
+                                                                                text = "Configure",
+                                                                                fontSize = 12.sp,
+                                                                                fontWeight =
+                                                                                        FontWeight
+                                                                                                .Medium,
+                                                                                color = KavachPurple
+                                                                        )
+                                                                        Icon(
+                                                                                Icons.Default
+                                                                                        .Settings,
+                                                                                contentDescription =
+                                                                                        null,
+                                                                                tint = KavachPurple,
+                                                                                modifier =
+                                                                                        Modifier.size(
+                                                                                                14.dp
+                                                                                        )
+                                                                        )
                                                                 }
-                                                        )
+                                                        }
+
+                                                        // Toggle switch
+                                                        Box(
+                                                                modifier =
+                                                                        Modifier.clickable(
+                                                                                enabled =
+                                                                                        isLocked &&
+                                                                                                isBatteryProtectionEnabled,
+                                                                                indication = null,
+                                                                                interactionSource =
+                                                                                        remember {
+                                                                                                MutableInteractionSource()
+                                                                                        }
+                                                                        ) {
+                                                                                Toast.makeText(
+                                                                                                context,
+                                                                                                "Cannot disable while blocker is active",
+                                                                                                Toast.LENGTH_SHORT
+                                                                                        )
+                                                                                        .show()
+                                                                        }
+                                                        ) {
+                                                                KavachSwitch(
+                                                                        checked =
+                                                                                isBatteryProtectionEnabled,
+                                                                        enabled =
+                                                                                !isLocked ||
+                                                                                        !isBatteryProtectionEnabled,
+                                                                        onCheckedChange = {
+                                                                                isBatteryProtectionEnabled =
+                                                                                        it
+                                                                                KavachPreferences
+                                                                                        .setBatteryProtectionEnabled(
+                                                                                                context,
+                                                                                                it
+                                                                                        )
+                                                                        }
+                                                                )
+                                                        }
                                                 }
                                         }
                                 )
+
+                                if (showBatteryDialog.value) {
+                                        BatteryProtectionDialog(
+                                                initialConfigRaw = batteryProtectionConfig,
+                                                isLocked = isLocked,
+                                                onSave = { newConfig ->
+                                                        batteryProtectionConfig = newConfig
+                                                        KavachPreferences
+                                                                .setBatteryProtectionConfig(
+                                                                        context,
+                                                                        newConfig
+                                                                )
+                                                },
+                                                onDismiss = { showBatteryDialog.value = false }
+                                        )
+                                }
                         }
                 }
 
@@ -802,7 +941,7 @@ fun RulesScreen() {
         }
 
         if (infoDialogData != null) {
-                com.example.kavach.ui.components.KavachGlassInfoDialog(
+                KavachGlassInfoDialog(
                         info = infoDialogData!!,
                         onDismiss = { infoDialogData = null }
                 )

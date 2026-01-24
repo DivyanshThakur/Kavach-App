@@ -23,7 +23,7 @@ import com.example.kavach.data.entities.UserPreferences
                         BlockLog::class,
                         FocusSession::class,
                         MeditationSession::class],
-        version = 3, // Increment version
+        version = 4, // Increment version
         exportSchema = false
 )
 @TypeConverters(Converters::class)
