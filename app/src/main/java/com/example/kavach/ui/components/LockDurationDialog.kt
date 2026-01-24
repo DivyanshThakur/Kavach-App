@@ -24,6 +24,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.kavach.ui.theme.KavachBlueDark
+import com.example.kavach.ui.theme.KavachBlueMedium
 import com.example.kavach.ui.theme.KavachPurple
 import java.time.Instant
 import java.time.ZoneId
@@ -100,8 +102,8 @@ fun LockDurationDialog(
                                                 Brush.verticalGradient(
                                                         colors =
                                                                 listOf(
-                                                                        Color(0xFF1a1a2e),
-                                                                        Color(0xFF16213e)
+                                                                        KavachBlueDark,
+                                                                        KavachBlueMedium
                                                                 )
                                                 )
                                         )
@@ -394,7 +396,7 @@ fun LockDurationDialog(
                                                         colors =
                                                                 DatePickerDefaults.colors(
                                                                         containerColor =
-                                                                                Color(0xFF16213e),
+                                                                                KavachBlueMedium,
                                                                         titleContentColor =
                                                                                 Color.White,
                                                                         headlineContentColor =
@@ -439,10 +441,7 @@ fun LockDurationDialog(
                                                                 state = datePickerState,
                                                                 colors =
                                                                         DatePickerDefaults.colors(
-                                                                                containerColor =
-                                                                                        Color(
-                                                                                                0xFF16213e
-                                                                                        ),
+                                                                                 containerColor = KavachBlueMedium,
                                                                                 titleContentColor =
                                                                                         Color.White,
                                                                                 headlineContentColor =

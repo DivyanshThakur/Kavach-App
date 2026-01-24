@@ -16,24 +16,35 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme =
-        darkColorScheme(primary = Purple80, secondary = PurpleGrey80, tertiary = Pink80)
+        darkColorScheme(
+                primary = KavachPurple,
+                secondary = KavachGreen,
+                tertiary = KavachPurple,
+                background = KavachBlueDark,
+                surface = KavachBlueMedium,
+                surfaceVariant = KavachSurfaceVariant,
+                error = KavachError,
+                onPrimary = Color.White,
+                onSecondary = Color.Black,
+                onTertiary = Color.White,
+                onBackground = Color.White,
+                onSurface = Color.White,
+                onError = Color.White
+        )
 
 private val LightColorScheme =
         lightColorScheme(
-                primary = Purple40,
-                secondary = PurpleGrey40,
-                tertiary = Pink40
-
-                /* Other default colors to override
+                primary = KavachPurple,
+                secondary = KavachGreen,
+                tertiary = KavachPurple,
                 background = Color(0xFFFFFBFE),
                 surface = Color(0xFFFFFBFE),
+                error = KavachError,
                 onPrimary = Color.White,
-                onSecondary = Color.White,
-                onTertiary = Color.White,
+                onSecondary = Color.Black,
                 onBackground = Color(0xFF1C1B1F),
-                onSurface = Color(0xFF1C1B1F),
-                */
-                )
+                onSurface = Color(0xFF1C1B1F)
+        )
 
 @Composable
 fun KavachTheme(
@@ -57,7 +68,7 @@ fun KavachTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = Color(0xFF16213e).toArgb()
+            window.statusBarColor = KavachBlueMedium.toArgb()
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
         }
     }

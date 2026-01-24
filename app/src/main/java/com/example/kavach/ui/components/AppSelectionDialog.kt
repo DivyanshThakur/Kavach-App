@@ -33,6 +33,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.drawable.toBitmap
+import com.example.kavach.ui.theme.KavachBlueDark
+import com.example.kavach.ui.theme.KavachBlueMedium
+import com.example.kavach.ui.theme.KavachError
+import com.example.kavach.ui.theme.KavachGreen
 import com.example.kavach.ui.theme.KavachPurple
 import com.example.kavach.util.KavachRepository
 import kotlinx.coroutines.Dispatchers
@@ -124,7 +128,7 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
                     Modifier.fillMaxSize()
                             .background(
                                     Brush.verticalGradient(
-                                            colors = listOf(Color(0xFF1a1a2e), Color(0xFF16213e))
+                                            colors = listOf(KavachBlueDark, KavachBlueMedium)
                                     )
                             )
                             .padding(16.dp)
@@ -251,10 +255,7 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
                   AppItem(
                           app = app,
                           actionIcon =
-                                  @Composable
-                                  {
-                                    Icon(Icons.Default.Add, null, tint = Color(0xFF4ade80))
-                                  },
+                                  @Composable { Icon(Icons.Default.Add, null, tint = KavachGreen) },
                           onAction = { appToBlock = app }
                   )
                 }
@@ -276,7 +277,7 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
                                   @Composable
                                   {
                                     if (canRemove) {
-                                      Icon(Icons.Default.Delete, null, tint = Color(0xFFef4444))
+                                      Icon(Icons.Default.Delete, null, tint = KavachError)
                                     } else {
                                       Icon(Icons.Default.Lock, null, tint = Color.Gray)
                                     }
@@ -356,7 +357,7 @@ fun AppSelectionDialog(onDismiss: () -> Unit, isBlockingEnabled: Boolean) {
                     Text("Cancel", color = Color.White.copy(alpha = 0.7f))
                   }
                 },
-                containerColor = Color(0xFF16213e),
+                containerColor = KavachBlueMedium,
                 titleContentColor = Color.White,
                 textContentColor = Color.White
         )

@@ -30,6 +30,9 @@ import com.example.kavach.ui.components.KavachGlassCard
 import com.example.kavach.ui.components.KavachSettingsItem
 import com.example.kavach.ui.components.KavachSlider
 import com.example.kavach.ui.components.KavachSwitch
+import com.example.kavach.ui.theme.KavachBlueDark
+import com.example.kavach.ui.theme.KavachBlueMedium
+import com.example.kavach.ui.theme.KavachPurple
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.PermissionUtils
 import kotlin.math.roundToInt
@@ -93,8 +96,8 @@ fun RulesScreen() {
                                                 Brush.verticalGradient(
                                                         colors =
                                                                 listOf(
-                                                                        Color(0xFF1a1a2e),
-                                                                        Color(0xFF16213e)
+                                                                        KavachBlueDark,
+                                                                        KavachBlueMedium
                                                                 )
                                                 )
                                 )
@@ -121,7 +124,7 @@ fun RulesScreen() {
                                         text = "DEVICE SETUP",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF8e2de2),
+                                        color = KavachPurple,
                                         letterSpacing = 1.sp,
                                         modifier = Modifier.padding(start = 8.dp)
                                 )
@@ -206,7 +209,7 @@ fun RulesScreen() {
                                 text = "CORE PROTECTION",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF8e2de2),
+                                color = KavachPurple,
                                 letterSpacing = 1.sp,
                                 modifier = Modifier.padding(start = 8.dp)
                         )
@@ -423,7 +426,7 @@ fun RulesScreen() {
                                 text = "APP BLOCKING",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF8e2de2),
+                                color = KavachPurple,
                                 letterSpacing = 1.sp,
                                 modifier = Modifier.padding(start = 8.dp)
                         )
@@ -462,7 +465,7 @@ fun RulesScreen() {
                                 text = "SOCIAL MEDIA CONTROLS",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF8e2de2),
+                                color = KavachPurple,
                                 letterSpacing = 1.sp,
                                 modifier = Modifier.padding(start = 8.dp)
                         )
@@ -604,7 +607,7 @@ fun RulesScreen() {
                                 text = "ADVANCED",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF8e2de2),
+                                color = KavachPurple,
                                 letterSpacing = 1.sp,
                                 modifier = Modifier.padding(start = 8.dp)
                         )
@@ -630,7 +633,7 @@ fun RulesScreen() {
                                                         text = "${selectedDelay / 1000}s",
                                                         fontSize = 17.sp,
                                                         fontWeight = FontWeight.Bold,
-                                                        color = Color(0xFF8e2de2)
+                                                        color = KavachPurple
                                                 )
                                         }
 

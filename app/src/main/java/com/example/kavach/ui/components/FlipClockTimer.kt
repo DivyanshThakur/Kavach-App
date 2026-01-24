@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.kavach.ui.theme.KavachBlueDark
 import java.util.concurrent.TimeUnit
 
 @Composable
@@ -164,7 +165,7 @@ fun FlipCard(digit: Int) {
                         modifier =
                                 Modifier.fillMaxWidth()
                                         .height(1.dp)
-                                        .background(Color(0xFF1a1a2e))
+                                        .background(KavachBlueDark)
                                         .align(Alignment.Center)
                 )
         }

@@ -2,18 +2,23 @@ package com.example.kavach.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// ========================================
+// Kavach Consolidated Color Palette
+// ========================================
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+// Primary Brand Colors
+val KavachPurple = Color(0xFF8e2de2) // Primary accent color
+val KavachGreen = Color(0xFF4ade80) // Success / Secondary color
 
-// Custom App Colors
-val KavachBlueDark = Color(0xFF1a1a2e)
-val KavachBlueMedium = Color(0xFF16213e)
-val KavachBlueLight = Color(0xFF0f0f23) // Used in gradient
-val KavachPurple = Color(0xFF8e2de2)
-val KavachGreen = Color(0xFF4ade80)
+// Surface & Background Colors
+val KavachBlueDark = Color(0xFF1a1a2e) // Background color
+val KavachBlueMedium = Color(0xFF16213e) // Surface color
+val KavachBlueLight = Color(0xFF0f0f23) // Used in gradients
+val KavachSurfaceVariant = Color(0xFF2E3244) // Card surfaces, elevated components
+
+// Semantic Colors
+val KavachError = Color(0xFFef4444) // Error / Destructive actions
+val KavachWarning = Color(0xFFf59e0b) // Warnings / Caution
+
+// Text Colors
 val KavachTextWhite = Color.White

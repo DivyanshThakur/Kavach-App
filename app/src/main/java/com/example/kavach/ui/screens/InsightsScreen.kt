@@ -11,30 +11,32 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.example.kavach.ui.theme.KavachBlueDark
+import com.example.kavach.ui.theme.KavachBlueMedium
 
 @Composable
 fun InsightsScreen() {
-  Box(
-          modifier =
-                  Modifier.fillMaxSize()
-                          .background(
-                                  brush =
-                                          Brush.verticalGradient(
-                                                  colors =
-                                                          listOf(
-                                                                  Color(0xFF1a1a2e),
-                                                                  Color(0xFF16213e)
-                                                          )
-                                          )
-                          ),
-          contentAlignment = Alignment.Center
-  ) {
-    Text(
-            text = "Insights Coming Soon",
-            color = Color.White.copy(alpha = 0.7f),
-            fontWeight = FontWeight.Light,
-            fontSize = 20.sp,
-            letterSpacing = 2.sp
-    )
-  }
+        Box(
+                modifier =
+                        Modifier.fillMaxSize()
+                                .background(
+                                        brush =
+                                                Brush.verticalGradient(
+                                                        colors =
+                                                                listOf(
+                                                                        KavachBlueDark,
+                                                                        KavachBlueMedium
+                                                                )
+                                                )
+                                ),
+                contentAlignment = Alignment.Center
+        ) {
+                Text(
+                        text = "Insights Coming Soon",
+                        color = Color.White.copy(alpha = 0.7f),
+                        fontWeight = FontWeight.Light,
+                        fontSize = 20.sp,
+                        letterSpacing = 2.sp
+                )
+        }
 }

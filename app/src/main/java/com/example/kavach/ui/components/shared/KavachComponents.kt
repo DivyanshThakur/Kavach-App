@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.example.kavach.ui.theme.KavachBlueDark
+import com.example.kavach.ui.theme.KavachBlueMedium
 import com.example.kavach.ui.theme.KavachPurple
 
 @Composable
@@ -36,8 +38,8 @@ fun KavachDialog(onDismissRequest: () -> Unit, content: @Composable ColumnScope.
                                                 Brush.verticalGradient(
                                                         colors =
                                                                 listOf(
-                                                                        Color(0xFF1a1a2e),
-                                                                        Color(0xFF16213e)
+                                                                        KavachBlueDark,
+                                                                        KavachBlueMedium
                                                                 )
                                                 )
                                         )

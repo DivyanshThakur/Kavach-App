@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.kavach.ui.theme.KavachError
 import com.example.kavach.ui.theme.KavachPurple
 
 @Composable
@@ -78,8 +79,9 @@ fun KavachSettingsItem(
                                                         .clip(RoundedCornerShape(14.dp))
                                                         .background(
                                                                 if (isDestructive)
-                                                                        Color(0xFFef4444)
-                                                                                .copy(alpha = 0.15f)
+                                                                        KavachError.copy(
+                                                                                alpha = 0.15f
+                                                                        )
                                                                 else Color.White.copy(alpha = 0.08f)
                                                         ),
                                         contentAlignment = Alignment.Center
@@ -88,7 +90,7 @@ fun KavachSettingsItem(
                                                 imageVector = icon,
                                                 contentDescription = null,
                                                 tint =
-                                                        if (isDestructive) Color(0xFFef4444)
+                                                        if (isDestructive) KavachError
                                                         else Color.White,
                                                 modifier = Modifier.size(24.dp)
                                         )
@@ -103,9 +105,7 @@ fun KavachSettingsItem(
                                         text = title,
                                         fontSize = 17.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color =
-                                                if (isDestructive) Color(0xFFef4444)
-                                                else Color.White
+                                        color = if (isDestructive) KavachError else Color.White
                                 )
                                 if (subtitle != null) {
                                         Spacer(modifier = Modifier.height(4.dp))

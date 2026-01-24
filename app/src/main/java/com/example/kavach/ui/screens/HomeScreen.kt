@@ -65,8 +65,10 @@ import com.example.kavach.ui.components.shared.KavachPrimaryButton
 import com.example.kavach.ui.components.shared.KavachSecondaryButton
 import com.example.kavach.ui.theme.KavachBlueDark
 import com.example.kavach.ui.theme.KavachBlueMedium
+import com.example.kavach.ui.theme.KavachError
 import com.example.kavach.ui.theme.KavachGreen
 import com.example.kavach.ui.theme.KavachPurple
+import com.example.kavach.ui.theme.KavachWarning
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.KavachRepository
 import com.example.kavach.util.PermissionUtils
@@ -1087,8 +1089,8 @@ fun LockStatusOverlay(
                 ) {
                         KavachIconBox(
                                 icon = Icons.Default.Lock,
-                                tint = Color(0xFFef4444),
-                                containerColor = Color(0xFFef4444).copy(alpha = 0.1f),
+                                tint = KavachError,
+                                containerColor = KavachError.copy(alpha = 0.1f),
                                 boxSize = 64.dp,
                                 iconSize = 32.dp,
                                 shape = CircleShape
@@ -1205,10 +1207,10 @@ fun NoneUnlockConfirmDialog(onDismiss: () -> Unit, onConfirm: () -> Unit, onAddL
                                 },
                                 modifier = Modifier.fillMaxWidth().height(50.dp),
                                 shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, Color(0xFFef4444).copy(alpha = 0.5f)),
+                                border = BorderStroke(1.dp, KavachError.copy(alpha = 0.5f)),
                                 colors =
                                         ButtonDefaults.outlinedButtonColors(
-                                                contentColor = Color(0xFFef4444)
+                                                contentColor = KavachError
                                         )
                         ) { Text("Turn Off", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
 
@@ -1291,8 +1293,8 @@ fun PermissionRequirementDialog(onDismiss: () -> Unit) {
                         ) {
                                 KavachIconBox(
                                         icon = Icons.Default.Warning,
-                                        tint = Color(0xFFf59e0b),
-                                        containerColor = Color(0xFFf59e0b).copy(alpha = 0.1f),
+                                        tint = KavachWarning,
+                                        containerColor = KavachWarning.copy(alpha = 0.1f),
                                         boxSize = 64.dp,
                                         iconSize = 32.dp,
                                         shape = CircleShape
@@ -1494,7 +1496,7 @@ fun PermissionItem(text: String, subText: String, isMissing: Boolean) {
                 Icon(
                         if (isMissing) Icons.Default.Warning else Icons.Default.Lock,
                         contentDescription = null,
-                        tint = if (isMissing) Color(0xFFef4444) else KavachGreen,
+                        tint = if (isMissing) KavachError else KavachGreen,
                         modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))

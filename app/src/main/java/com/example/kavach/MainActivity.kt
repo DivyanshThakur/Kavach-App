@@ -27,6 +27,8 @@ import com.example.kavach.ui.screens.CalmScreen
 import com.example.kavach.ui.screens.HomeScreen
 import com.example.kavach.ui.screens.InsightsScreen
 import com.example.kavach.ui.screens.RulesScreen
+import com.example.kavach.ui.theme.KavachBlueMedium
+import com.example.kavach.ui.theme.KavachPurple
 import com.example.kavach.ui.theme.KavachTheme
 import kotlinx.coroutines.launch
 
@@ -59,7 +61,7 @@ fun MainScreen() {
         Scaffold(
                 bottomBar = {
                         NavigationBar(
-                                containerColor = Color(0xFF16213e),
+                                containerColor = KavachBlueMedium,
                                 contentColor = Color.White
                         ) {
                                 items.forEachIndexed { index, item ->
@@ -84,7 +86,7 @@ fun MainScreen() {
                                                                         Color.White.copy(
                                                                                 alpha = 0.4f
                                                                         ),
-                                                                indicatorColor = Color(0xFF8e2de2)
+                                                                indicatorColor = KavachPurple
                                                         ),
                                                 onClick = {
                                                         haptic.performHapticFeedback(

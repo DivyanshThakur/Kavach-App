@@ -33,6 +33,7 @@ import com.example.kavach.ui.components.shared.KavachDialog
 import com.example.kavach.ui.components.shared.KavachIconBox
 import com.example.kavach.ui.components.shared.KavachPrimaryButton
 import com.example.kavach.ui.components.shared.KavachSecondaryButton
+import com.example.kavach.ui.theme.KavachError
 import com.example.kavach.ui.theme.KavachGreen
 import com.example.kavach.ui.theme.KavachPurple
 import kotlin.random.Random
@@ -180,14 +181,14 @@ fun RandomTextLockConfigDialog(
 
                         // Warning
                         Surface(
-                                color = Color(0xFFef4444).copy(alpha = 0.1f),
+                                color = KavachError.copy(alpha = 0.1f),
                                 shape = RoundedCornerShape(12.dp)
                         ) {
                                 Text(
                                         text =
                                                 "⚠️ This requires patience and focus to unlock. Great for preventing impulsive unblocking!",
                                         fontSize = 13.sp,
-                                        color = Color(0xFFef4444).copy(alpha = 0.9f),
+                                        color = KavachError.copy(alpha = 0.9f),
                                         lineHeight = 20.sp,
                                         modifier = Modifier.padding(16.dp)
                                 )
@@ -305,9 +306,7 @@ fun RandomTextUnlockDialog(textLength: Int, onDismiss: () -> Unit, onUnlock: () 
                                                                                                 char ->
                                                                                                 KavachGreen
                                                                                         else ->
-                                                                                                Color(
-                                                                                                        0xFFef4444
-                                                                                                )
+                                                                                                KavachError
                                                                                 }
                                                                         withStyle(
                                                                                 SpanStyle(
@@ -370,9 +369,7 @@ fun RandomTextUnlockDialog(textLength: Int, onDismiss: () -> Unit, onUnlock: () 
                                                         contentDescription = null,
                                                         tint =
                                                                 if (isComplete) KavachGreen
-                                                                else
-                                                                        Color(0xFFef4444)
-                                                                                .copy(alpha = 0.5f)
+                                                                else KavachError.copy(alpha = 0.5f)
                                                 )
                                         }
                                 }

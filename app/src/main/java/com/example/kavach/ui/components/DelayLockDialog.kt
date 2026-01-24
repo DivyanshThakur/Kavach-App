@@ -25,6 +25,7 @@ import com.example.kavach.ui.components.shared.KavachIconBox
 import com.example.kavach.ui.components.shared.KavachPrimaryButton
 import com.example.kavach.ui.components.shared.KavachSecondaryButton
 import com.example.kavach.ui.theme.KavachPurple
+import com.example.kavach.ui.theme.KavachWarning
 import java.util.concurrent.TimeUnit
 
 data class DelayOption(val label: String, val durationMs: Long)
@@ -132,7 +133,7 @@ fun DelayLockDialog(
 
                         // Explanation
                         Surface(
-                                color = Color(0xFFf59e0b).copy(alpha = 0.1f),
+                                color = KavachWarning.copy(alpha = 0.1f),
                                 shape = RoundedCornerShape(12.dp)
                         ) {
                                 Text(
@@ -140,7 +141,7 @@ fun DelayLockDialog(
                                                 "⚡ This adds friction when you're tempted to disable blockers. " +
                                                         "You'll have to wait ${delayOptions[selectedIndex].label} before you can turn off protection.",
                                         fontSize = 13.sp,
-                                        color = Color(0xFFf59e0b).copy(alpha = 0.9f),
+                                        color = KavachWarning.copy(alpha = 0.9f),
                                         lineHeight = 20.sp,
                                         modifier = Modifier.padding(16.dp)
                                 )
