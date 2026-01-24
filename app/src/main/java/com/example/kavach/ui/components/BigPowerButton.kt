@@ -267,8 +267,9 @@ fun BigPowerButton(
                                         radius = size.minDimension / 2
                                 )
 
-                                // Draw full circle background track for progress
-                                if (isLocked) {
+                                // Draw full circle background track for progress (only on streak
+                                // side)
+                                if (isLocked && showBackSide) {
                                         drawCircle(
                                                 color = primaryColor.copy(alpha = 0.2f),
                                                 radius = size.minDimension / 2,
@@ -276,8 +277,8 @@ fun BigPowerButton(
                                         )
                                 }
 
-                                // Decorative arc (Inactive) or Progress Arc (Active)
-                                if (isLocked) {
+                                // Progress Arc - only visible when showing streak info (back side)
+                                if (isLocked && showBackSide) {
                                         // Active State: Solid Color, Animated Progress
                                         drawArc(
                                                 color = primaryColor,
@@ -293,7 +294,7 @@ fun BigPowerButton(
                                                                 cap = StrokeCap.Round
                                                         )
                                         )
-                                } else {
+                                } else if (!isLocked) {
                                         // Inactive State: Gradient Fade Spinner (Visual 'Ready'
                                         // state)
                                         drawArc(
