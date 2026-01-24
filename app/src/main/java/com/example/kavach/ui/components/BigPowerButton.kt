@@ -36,9 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.kavach.ui.theme.KavachBlueDark
 import com.example.kavach.ui.theme.KavachGreen
-import com.example.kavach.ui.theme.KavachPurple
 import com.example.kavach.util.StreakState
 import kotlin.math.abs
 
@@ -113,7 +111,7 @@ fun BigPowerButton(
 
         // Colors based on state
         val primaryColor = if (isLocked) KavachGreen else Color(0xFF4FC3F7) // Light Blue for OFF
-        val secondaryColor = if (isLocked) KavachPurple else KavachBlueDark
+
         val glowColor =
                 if (isLocked) KavachGreen.copy(alpha = 0.5f)
                 else Color(0xFF4FC3F7).copy(alpha = 0.3f)
@@ -129,33 +127,57 @@ fun BigPowerButton(
                                 .then(
                                         if (isLocked) {
                                                 Modifier.pointerInput(Unit) {
+                                                        var dragAccumulator = Offset.Zero
+                                                        var gestureConsumed = false
+
                                                         detectDragGestures(
+                                                                onDragStart = {
+                                                                        dragAccumulator =
+                                                                                Offset.Zero
+                                                                        gestureConsumed = false
+                                                                        // Optional: Reset flip axis
+                                                                        // default if needed
+                                                                        // flipAxisY = true
+                                                                },
                                                                 onDragEnd = {},
                                                                 onDragCancel = {},
                                                                 onDrag = { change, dragAmount ->
                                                                         change.consume()
-                                                                        val absX = abs(dragAmount.x)
-                                                                        val absY = abs(dragAmount.y)
-                                                                        val totalDrag = absX + absY
-
-                                                                        if (totalDrag >
-                                                                                        flipThreshold
-                                                                        ) {
-                                                                                // Determine flip
-                                                                                // axis based on
-                                                                                // drag direction
-                                                                                flipAxisY =
-                                                                                        absX >= absY
-                                                                                isFlipped =
-                                                                                        !isFlipped
-                                                                                onFlipStateChanged
-                                                                                        ?.invoke(
-                                                                                                isFlipped
+                                                                        if (!gestureConsumed) {
+                                                                                dragAccumulator +=
+                                                                                        dragAmount
+                                                                                val absX =
+                                                                                        abs(
+                                                                                                dragAccumulator
+                                                                                                        .x
                                                                                         )
-                                                                                haptic.performHapticFeedback(
-                                                                                        HapticFeedbackType
-                                                                                                .LongPress
-                                                                                )
+                                                                                val absY =
+                                                                                        abs(
+                                                                                                dragAccumulator
+                                                                                                        .y
+                                                                                        )
+
+                                                                                if (absX >
+                                                                                                flipThreshold ||
+                                                                                                absY >
+                                                                                                        flipThreshold
+                                                                                ) {
+                                                                                        flipAxisY =
+                                                                                                absX >=
+                                                                                                        absY
+                                                                                        isFlipped =
+                                                                                                !isFlipped
+                                                                                        onFlipStateChanged
+                                                                                                ?.invoke(
+                                                                                                        isFlipped
+                                                                                                )
+                                                                                        haptic.performHapticFeedback(
+                                                                                                HapticFeedbackType
+                                                                                                        .LongPress
+                                                                                        )
+                                                                                        gestureConsumed =
+                                                                                                true
+                                                                                }
                                                                         }
                                                                 }
                                                         )
@@ -356,7 +378,6 @@ fun BigPowerButton(
                         ) {
                                 if (isLocked) {
                                         // Determine which side to show based on rotation
-                                        val showBackSide = flipRotation > 90f
 
                                         AnimatedContent(
                                                 targetState = showBackSide,
