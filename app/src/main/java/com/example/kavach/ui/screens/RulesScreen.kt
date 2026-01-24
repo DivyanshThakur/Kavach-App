@@ -16,7 +16,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -30,8 +29,7 @@ import com.example.kavach.ui.components.KavachGlassCard
 import com.example.kavach.ui.components.KavachSettingsItem
 import com.example.kavach.ui.components.KavachSlider
 import com.example.kavach.ui.components.KavachSwitch
-import com.example.kavach.ui.theme.KavachBlueDark
-import com.example.kavach.ui.theme.KavachBlueMedium
+import com.example.kavach.ui.theme.KavachBackgroundGradient
 import com.example.kavach.ui.theme.KavachPurple
 import com.example.kavach.util.KavachPreferences
 import com.example.kavach.util.PermissionUtils
@@ -91,16 +89,7 @@ fun RulesScreen() {
         Column(
                 modifier =
                         Modifier.fillMaxSize()
-                                .background(
-                                        brush =
-                                                Brush.verticalGradient(
-                                                        colors =
-                                                                listOf(
-                                                                        KavachBlueDark,
-                                                                        KavachBlueMedium
-                                                                )
-                                                )
-                                )
+                                .background(brush = KavachBackgroundGradient)
                                 .verticalScroll(rememberScrollState())
                                 .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(24.dp)

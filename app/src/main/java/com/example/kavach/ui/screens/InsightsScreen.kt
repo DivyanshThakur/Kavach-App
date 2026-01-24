@@ -7,28 +7,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.example.kavach.ui.theme.KavachBlueDark
-import com.example.kavach.ui.theme.KavachBlueMedium
+import com.example.kavach.ui.theme.KavachBackgroundGradient
 
 @Composable
 fun InsightsScreen() {
         Box(
-                modifier =
-                        Modifier.fillMaxSize()
-                                .background(
-                                        brush =
-                                                Brush.verticalGradient(
-                                                        colors =
-                                                                listOf(
-                                                                        KavachBlueDark,
-                                                                        KavachBlueMedium
-                                                                )
-                                                )
-                                ),
+                modifier = Modifier.fillMaxSize().background(brush = KavachBackgroundGradient),
                 contentAlignment = Alignment.Center
         ) {
                 Text(

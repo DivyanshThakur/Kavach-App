@@ -29,112 +29,67 @@ object KavachRepository {
 
   private val _userPreferencesFlow = MutableStateFlow<UserPreferences?>(null)
 
+  /**
+   * Generic helper function to create StateFlow from UserPreferences fields. Reduces duplication
+   * across all preference-backed StateFlows.
+   */
+  private fun <T> preferenceFlow(selector: (UserPreferences) -> T, defaultValue: T): StateFlow<T> =
+          _userPreferencesFlow
+                  .filterNotNull()
+                  .map(selector)
+                  .stateIn(repositoryScope, SharingStarted.Eagerly, defaultValue)
+
   val isBlockingActive: StateFlow<Boolean> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.isBlockingEnabled }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, true)
+    preferenceFlow({ it.isBlockingEnabled }, true)
   }
 
-  val blockDelay: StateFlow<Long> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.blockDelay }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, 3000L)
-  }
+  val blockDelay: StateFlow<Long> by lazy { preferenceFlow({ it.blockDelay }, 3000L) }
 
   val isShortsBlockEnabled: StateFlow<Boolean> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.isShortsBlockEnabled }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, false)
+    preferenceFlow({ it.isShortsBlockEnabled }, false)
   }
 
   val isReelsBlockEnabled: StateFlow<Boolean> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.isReelsBlockEnabled }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, false)
+    preferenceFlow({ it.isReelsBlockEnabled }, false)
   }
 
   val isInstaSearchBlockEnabled: StateFlow<Boolean> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.isInstaSearchBlockEnabled }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, false)
+    preferenceFlow({ it.isInstaSearchBlockEnabled }, false)
   }
 
   val isDeveloperOptionsBlockEnabled: StateFlow<Boolean> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.isDeveloperOptionsBlockEnabled }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, false)
+    preferenceFlow({ it.isDeveloperOptionsBlockEnabled }, false)
   }
 
   val isFamilyFilterEnabled: StateFlow<Boolean> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.isFamilyFilterEnabled }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, false)
+    preferenceFlow({ it.isFamilyFilterEnabled }, false)
   }
 
   val isBatteryOptimizationEnabled: StateFlow<Boolean> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.isBatteryOptimizationEnabled }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, false)
+    preferenceFlow({ it.isBatteryOptimizationEnabled }, false)
   }
 
   // Lock State
-  val lockEndTime: StateFlow<Long> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.lockEndTime }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, 0L)
-  }
+  val lockEndTime: StateFlow<Long> by lazy { preferenceFlow({ it.lockEndTime }, 0L) }
 
-  val lockType: StateFlow<String> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.lockType }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, "NONE")
-  }
+  val lockType: StateFlow<String> by lazy { preferenceFlow({ it.lockType }, "NONE") }
 
-  val streakStartTime: StateFlow<Long> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.streakStartTime }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, 0L)
-  }
+  val streakStartTime: StateFlow<Long> by lazy { preferenceFlow({ it.streakStartTime }, 0L) }
 
   val lastCelebratedMilestoneIndex: StateFlow<Int> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.lastCelebratedMilestoneIndex }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, -1)
+    preferenceFlow({ it.lastCelebratedMilestoneIndex }, -1)
   }
 
   // Delay Lock Configuration
   val delayDuration: StateFlow<Long> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.delayDuration }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, 30 * 60 * 1000L)
+    preferenceFlow({ it.delayDuration }, 30 * 60 * 1000L)
   }
 
   val delayUnlockRequestTime: StateFlow<Long> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.delayUnlockRequestTime }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, 0L)
+    preferenceFlow({ it.delayUnlockRequestTime }, 0L)
   }
 
-  val randomTextLength: StateFlow<Int> by lazy {
-    _userPreferencesFlow
-            .filterNotNull()
-            .map { it.randomTextLength }
-            .stateIn(repositoryScope, SharingStarted.Eagerly, 100)
-  }
+  val randomTextLength: StateFlow<Int> by lazy { preferenceFlow({ it.randomTextLength }, 100) }
 
   // Custom Blocked Apps (Source of Truth: Room DB)
   val customBlockedApps: StateFlow<Set<String>> by lazy {
@@ -175,11 +130,6 @@ object KavachRepository {
     }
 
     isInitialized = true
-  }
-
-  // Deprecated but kept for compatibility if needed, though mostly unused now
-  fun refreshState(context: Context) {
-    // No-op, managed by Flow
   }
 
   // --- Helper Logic ---
@@ -332,11 +282,5 @@ object KavachRepository {
             ?.getTotalSessionsCount()
             ?.stateIn(repositoryScope, SharingStarted.Eagerly, 0)
             ?: MutableStateFlow(0)
-  }
-
-  // Compatibility helpers for transition
-  fun isLocked(): Boolean {
-    // Just for compatibility with old KavachPreferences usage pattern if needed
-    return System.currentTimeMillis() < lockEndTime.value
   }
 }

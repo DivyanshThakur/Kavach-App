@@ -40,8 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kavach.data.entities.MeditationSession
-import com.example.kavach.ui.theme.KavachBlueDark
-import com.example.kavach.ui.theme.KavachBlueMedium
+import com.example.kavach.ui.theme.KavachBackgroundGradient
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -181,20 +180,7 @@ fun CalmScreen(
                 }
         }
 
-        Box(
-                modifier =
-                        Modifier.fillMaxSize()
-                                .background(
-                                        brush =
-                                                Brush.verticalGradient(
-                                                        colors =
-                                                                listOf(
-                                                                        KavachBlueDark,
-                                                                        KavachBlueMedium
-                                                                )
-                                                )
-                                )
-        ) {
+        Box(modifier = Modifier.fillMaxSize().background(brush = KavachBackgroundGradient)) {
                 if (isLandscape) {
                         // Landscape Layout (Keeping mostly same structure but updated content)
                         Row(

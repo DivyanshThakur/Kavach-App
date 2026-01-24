@@ -1,5 +1,6 @@
 package com.example.kavach.ui.theme
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 // ========================================
@@ -22,3 +23,20 @@ val KavachWarning = Color(0xFFf59e0b) // Warnings / Caution
 
 // Text Colors
 val KavachTextWhite = Color.White
+
+// ========================================
+// Common Gradients
+// ========================================
+
+/**
+ * Standard background gradient used across screens (HomeScreen, CalmScreen, RulesScreen,
+ * InsightsScreen, etc.)
+ */
+val KavachBackgroundGradient =
+        Brush.verticalGradient(colors = listOf(KavachBlueDark, KavachBlueMedium))
+
+/** Glass card gradient for glassmorphism effects Used in KavachGlassCard component */
+val KavachGlassGradient =
+        Brush.verticalGradient(
+                colors = listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.03f))
+        )
