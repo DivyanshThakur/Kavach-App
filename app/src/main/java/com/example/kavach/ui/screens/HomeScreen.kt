@@ -583,13 +583,41 @@ fun HomeScreen() {
                                                         if (!flipped) {
                                                                 // Show FlipClock when button shows
                                                                 // "Secured" (not flipped)
-                                                                FlipClockTimer(
-                                                                        durationMillis =
-                                                                                if (isLocked)
-                                                                                        currentTime -
-                                                                                                streakStartTime
-                                                                                else 0L
-                                                                )
+                                                                Column(
+                                                                        horizontalAlignment =
+                                                                                Alignment
+                                                                                        .CenterHorizontally
+                                                                ) {
+                                                                        Text(
+                                                                                text =
+                                                                                        "TIME PROTECTED",
+                                                                                color =
+                                                                                        Color.White
+                                                                                                .copy(
+                                                                                                        alpha =
+                                                                                                                0.5f
+                                                                                                ),
+                                                                                fontSize = 12.sp,
+                                                                                fontWeight =
+                                                                                        FontWeight
+                                                                                                .SemiBold,
+                                                                                letterSpacing = 2.sp
+                                                                        )
+                                                                        Spacer(
+                                                                                modifier =
+                                                                                        Modifier.height(
+                                                                                                8.dp
+                                                                                        )
+                                                                        )
+                                                                        FlipClockTimer(
+                                                                                durationMillis =
+                                                                                        if (isLocked
+                                                                                        )
+                                                                                                currentTime -
+                                                                                                        streakStartTime
+                                                                                        else 0L
+                                                                        )
+                                                                }
                                                         } else {
                                                                 // Show Stats when button shows
                                                                 // streak info (flipped)
