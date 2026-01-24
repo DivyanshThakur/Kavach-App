@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -12,7 +13,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -151,6 +155,9 @@ fun HomeScreen() {
         var showDelayUnlockDialog by remember { mutableStateOf(false) }
         var showRandomTextUnlockDialog by remember { mutableStateOf(false) }
         var showNoneUnlockConfirmDialog by remember { mutableStateOf(false) }
+
+        // Flip state for BigPowerButton
+        var isButtonFlipped by remember { mutableStateOf(false) }
 
         // Check for Timer Expiry and handle Auto-Disable logic
         LaunchedEffect(currentTime) {
@@ -352,7 +359,10 @@ fun HomeScreen() {
                                                 BigPowerButton(
                                                         isLocked = isLocked,
                                                         onClick = onButtonClick,
-                                                        streakState = streakState
+                                                        streakState = streakState,
+                                                        onFlipStateChanged = { flipped ->
+                                                                isButtonFlipped = flipped
+                                                        }
                                                 )
                                         }
                                 }
@@ -525,153 +535,245 @@ fun HomeScreen() {
                                                                         )
                                                         )
                                 ) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                                FlipClockTimer(
-                                                        durationMillis =
-                                                                if (isLocked)
-                                                                        currentTime -
-                                                                                streakStartTime
-                                                                else 0L
-                                                )
-                                                Spacer(modifier = Modifier.height(32.dp))
+                                        // Container with fixed height to prevent layout shift
+                                        Box(
+                                                modifier = Modifier.height(100.dp),
+                                                contentAlignment = Alignment.Center
+                                        ) {
+                                                AnimatedContent(
+                                                        targetState = isButtonFlipped,
+                                                        transitionSpec = {
+                                                                (fadeIn(
+                                                                                animationSpec =
+                                                                                        spring(
+                                                                                                stiffness =
+                                                                                                        Spring.StiffnessLow
+                                                                                        )
+                                                                        ) +
+                                                                                scaleIn(
+                                                                                        initialScale =
+                                                                                                0.9f,
+                                                                                        animationSpec =
+                                                                                                spring(
+                                                                                                        stiffness =
+                                                                                                                Spring.StiffnessLow
+                                                                                                )
+                                                                                ))
+                                                                        .togetherWith(
+                                                                                fadeOut(
+                                                                                        animationSpec =
+                                                                                                spring(
+                                                                                                        stiffness =
+                                                                                                                Spring.StiffnessLow
+                                                                                                )
+                                                                                ) +
+                                                                                        scaleOut(
+                                                                                                targetScale =
+                                                                                                        0.9f,
+                                                                                                animationSpec =
+                                                                                                        spring(
+                                                                                                                stiffness =
+                                                                                                                        Spring.StiffnessLow
+                                                                                                        )
+                                                                                        )
+                                                                        )
+                                                        },
+                                                        label = "flipClockStatsSwap"
+                                                ) { flipped ->
+                                                        if (!flipped) {
+                                                                // Show FlipClock when button shows
+                                                                // "Secured" (not flipped)
+                                                                FlipClockTimer(
+                                                                        durationMillis =
+                                                                                if (isLocked)
+                                                                                        currentTime -
+                                                                                                streakStartTime
+                                                                                else 0L
+                                                                )
+                                                        } else {
+                                                                // Show Stats when button shows
+                                                                // streak info (flipped)
+                                                                Row(
+                                                                        modifier =
+                                                                                Modifier.fillMaxWidth(),
+                                                                        horizontalArrangement =
+                                                                                Arrangement
+                                                                                        .SpaceEvenly
+                                                                ) {
+                                                                        Column(
+                                                                                horizontalAlignment =
+                                                                                        Alignment
+                                                                                                .CenterHorizontally
+                                                                        ) {
+                                                                                Text(
+                                                                                        text =
+                                                                                                buildAnnotatedString {
+                                                                                                        val formatted =
+                                                                                                                StreakUtils
+                                                                                                                        .formatDurationFull(
+                                                                                                                                bestStreak
+                                                                                                                        )
+                                                                                                                        .uppercase()
+                                                                                                        val parts =
+                                                                                                                formatted
+                                                                                                                        .split(
+                                                                                                                                " "
+                                                                                                                        )
+                                                                                                        if (parts.isNotEmpty()
+                                                                                                        ) {
+                                                                                                                append(
+                                                                                                                        parts[
+                                                                                                                                0]
+                                                                                                                )
+                                                                                                                if (parts.size >
+                                                                                                                                1
+                                                                                                                ) {
+                                                                                                                        append(
+                                                                                                                                " "
+                                                                                                                        )
+                                                                                                                        withStyle(
+                                                                                                                                SpanStyle(
+                                                                                                                                        fontSize =
+                                                                                                                                                14.sp
+                                                                                                                                )
+                                                                                                                        ) {
+                                                                                                                                append(
+                                                                                                                                        parts.drop(
+                                                                                                                                                        1
+                                                                                                                                                )
+                                                                                                                                                .joinToString(
+                                                                                                                                                        " "
+                                                                                                                                                )
+                                                                                                                                )
+                                                                                                                        }
+                                                                                                                }
+                                                                                                        } else {
+                                                                                                                append(
+                                                                                                                        formatted
+                                                                                                                )
+                                                                                                        }
+                                                                                                },
+                                                                                        style =
+                                                                                                MaterialTheme
+                                                                                                        .typography
+                                                                                                        .titleLarge
+                                                                                                        .copy(
+                                                                                                                fontWeight =
+                                                                                                                        FontWeight
+                                                                                                                                .Bold,
+                                                                                                                color =
+                                                                                                                        Color.White
+                                                                                                        )
+                                                                                )
+                                                                                Text(
+                                                                                        text =
+                                                                                                "BEST STREAK",
+                                                                                        style =
+                                                                                                MaterialTheme
+                                                                                                        .typography
+                                                                                                        .labelSmall
+                                                                                                        .copy(
+                                                                                                                color =
+                                                                                                                        Color.White
+                                                                                                                                .copy(
+                                                                                                                                        alpha =
+                                                                                                                                                0.5f
+                                                                                                                                ),
+                                                                                                                fontWeight =
+                                                                                                                        FontWeight
+                                                                                                                                .SemiBold,
+                                                                                                                letterSpacing =
+                                                                                                                        1.sp
+                                                                                                        )
+                                                                                )
+                                                                        }
+
+                                                                        Column(
+                                                                                horizontalAlignment =
+                                                                                        Alignment
+                                                                                                .CenterHorizontally
+                                                                        ) {
+                                                                                Text(
+                                                                                        text =
+                                                                                                buildAnnotatedString {
+                                                                                                        val formatted =
+                                                                                                                StreakUtils
+                                                                                                                        .formatOrdinal(
+                                                                                                                                totalSessions
+                                                                                                                        )
+                                                                                                        val number =
+                                                                                                                formatted
+                                                                                                                        .takeWhile {
+                                                                                                                                it.isDigit()
+                                                                                                                        }
+                                                                                                        val suffix =
+                                                                                                                formatted
+                                                                                                                        .dropWhile {
+                                                                                                                                it.isDigit()
+                                                                                                                        }
+                                                                                                        append(
+                                                                                                                number
+                                                                                                        )
+                                                                                                        withStyle(
+                                                                                                                SpanStyle(
+                                                                                                                        fontSize =
+                                                                                                                                14.sp
+                                                                                                                )
+                                                                                                        ) {
+                                                                                                                append(
+                                                                                                                        suffix
+                                                                                                                )
+                                                                                                        }
+                                                                                                },
+                                                                                        style =
+                                                                                                MaterialTheme
+                                                                                                        .typography
+                                                                                                        .titleLarge
+                                                                                                        .copy(
+                                                                                                                fontWeight =
+                                                                                                                        FontWeight
+                                                                                                                                .Bold,
+                                                                                                                color =
+                                                                                                                        Color.White
+                                                                                                        )
+                                                                                )
+                                                                                Text(
+                                                                                        text =
+                                                                                                "ATTEMPTS",
+                                                                                        style =
+                                                                                                MaterialTheme
+                                                                                                        .typography
+                                                                                                        .labelSmall
+                                                                                                        .copy(
+                                                                                                                color =
+                                                                                                                        Color.White
+                                                                                                                                .copy(
+                                                                                                                                        alpha =
+                                                                                                                                                0.5f
+                                                                                                                                ),
+                                                                                                                fontWeight =
+                                                                                                                        FontWeight
+                                                                                                                                .SemiBold,
+                                                                                                                letterSpacing =
+                                                                                                                        1.sp
+                                                                                                        )
+                                                                                )
+                                                                        }
+                                                                }
+                                                        }
+                                                }
                                         }
+                                        Spacer(modifier = Modifier.height(32.dp))
                                 }
 
                                 BigPowerButton(
                                         isLocked = isLocked,
                                         onClick = onButtonClick,
-                                        streakState = streakState
+                                        streakState = streakState,
+                                        onFlipStateChanged = { flipped ->
+                                                isButtonFlipped = flipped
+                                        }
                                 )
-
-                                Spacer(modifier = Modifier.height(24.dp))
-
-                                // Stats Row
-                                Row(
-                                        modifier =
-                                                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                                        horizontalArrangement = Arrangement.SpaceEvenly
-                                ) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Text(
-                                                        text =
-                                                                buildAnnotatedString {
-                                                                        val formatted =
-                                                                                StreakUtils
-                                                                                        .formatDurationFull(
-                                                                                                bestStreak
-                                                                                        )
-                                                                                        .uppercase()
-                                                                        val parts =
-                                                                                formatted.split(" ")
-                                                                        if (parts.isNotEmpty()) {
-                                                                                append(parts[0])
-                                                                                if (parts.size > 1
-                                                                                ) {
-                                                                                        append(" ")
-                                                                                        withStyle(
-                                                                                                SpanStyle(
-                                                                                                        fontSize =
-                                                                                                                14.sp
-                                                                                                )
-                                                                                        ) {
-                                                                                                append(
-                                                                                                        parts.drop(
-                                                                                                                        1
-                                                                                                                )
-                                                                                                                .joinToString(
-                                                                                                                        " "
-                                                                                                                )
-                                                                                                )
-                                                                                        }
-                                                                                }
-                                                                        } else {
-                                                                                append(formatted)
-                                                                        }
-                                                                },
-                                                        style =
-                                                                MaterialTheme.typography.titleLarge
-                                                                        .copy(
-                                                                                fontWeight =
-                                                                                        FontWeight
-                                                                                                .Bold,
-                                                                                color = Color.White
-                                                                        )
-                                                )
-                                                Text(
-                                                        text = "BEST STREAK",
-                                                        style =
-                                                                MaterialTheme.typography.labelSmall
-                                                                        .copy(
-                                                                                color =
-                                                                                        Color.White
-                                                                                                .copy(
-                                                                                                        alpha =
-                                                                                                                0.5f
-                                                                                                ),
-                                                                                fontWeight =
-                                                                                        FontWeight
-                                                                                                .SemiBold,
-                                                                                letterSpacing = 1.sp
-                                                                        )
-                                                )
-                                        }
-
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Text(
-                                                        text =
-                                                                buildAnnotatedString {
-                                                                        val formatted =
-                                                                                StreakUtils
-                                                                                        .formatOrdinal(
-                                                                                                totalSessions
-                                                                                        )
-                                                                        val number =
-                                                                                formatted
-                                                                                        .takeWhile {
-                                                                                                it.isDigit()
-                                                                                        }
-                                                                        val suffix =
-                                                                                formatted
-                                                                                        .dropWhile {
-                                                                                                it.isDigit()
-                                                                                        }
-                                                                        append(number)
-                                                                        withStyle(
-                                                                                SpanStyle(
-                                                                                        fontSize =
-                                                                                                14.sp
-                                                                                )
-                                                                        ) { append(suffix) }
-                                                                },
-                                                        style =
-                                                                MaterialTheme.typography.titleLarge
-                                                                        .copy(
-                                                                                fontWeight =
-                                                                                        FontWeight
-                                                                                                .Bold,
-                                                                                color = Color.White
-                                                                        )
-                                                )
-                                                Text(
-                                                        text = "ATTEMPTS",
-                                                        style =
-                                                                MaterialTheme.typography.labelSmall
-                                                                        .copy(
-                                                                                color =
-                                                                                        Color.White
-                                                                                                .copy(
-                                                                                                        alpha =
-                                                                                                                0.5f
-                                                                                                ),
-                                                                                fontWeight =
-                                                                                        FontWeight
-                                                                                                .SemiBold,
-                                                                                letterSpacing = 1.sp
-                                                                        )
-                                                )
-                                        }
-                                }
 
                                 Spacer(modifier = Modifier.weight(1f))
 

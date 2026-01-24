@@ -6,11 +6,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +28,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -34,15 +40,18 @@ import com.example.kavach.ui.theme.KavachBlueDark
 import com.example.kavach.ui.theme.KavachGreen
 import com.example.kavach.ui.theme.KavachPurple
 import com.example.kavach.util.StreakState
-import kotlinx.coroutines.delay
+import kotlin.math.abs
 
 @Composable
 fun BigPowerButton(
         isLocked: Boolean,
         onClick: () -> Unit,
         modifier: Modifier = Modifier,
-        streakState: StreakState? = null
+        streakState: StreakState? = null,
+        onFlipStateChanged: ((isFlipped: Boolean) -> Unit)? = null
 ) {
+        val haptic = LocalHapticFeedback.current
+
         // Animation constants
         val infiniteTransition = rememberInfiniteTransition(label = "pulse")
 
@@ -76,20 +85,31 @@ fun BigPowerButton(
                         label = "progressAnimation"
                 )
 
-        // Show next target for first 5 seconds, then only time remaining
-        // Also show when milestone changes
-        var showNextTarget by remember { mutableStateOf(true) }
+        // Flip state - only applicable when locked
+        var isFlipped by remember { mutableStateOf(false) }
 
-        // Update trigger to include nextMilestoneLabel changes
-        LaunchedEffect(isLocked, streakState?.nextMilestoneLabel) {
-                if (isLocked) {
-                        showNextTarget = true
-                        delay(5000)
-                        showNextTarget = false
-                } else {
-                        showNextTarget = true
+        // Reset flip state when blocker is deactivated
+        LaunchedEffect(isLocked) {
+                if (!isLocked) {
+                        isFlipped = false
+                        onFlipStateChanged?.invoke(false)
                 }
         }
+
+        // Flip animation with spring
+        val flipRotation by
+                animateFloatAsState(
+                        targetValue = if (isFlipped) 180f else 0f,
+                        animationSpec =
+                                spring(
+                                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                                        stiffness = Spring.StiffnessLow
+                                ),
+                        label = "flipRotation"
+                )
+
+        // Determine which flip axis to use (horizontal by default)
+        var flipAxisY by remember { mutableStateOf(true) } // true = Y axis (horizontal flip)
 
         // Colors based on state
         val primaryColor = if (isLocked) KavachGreen else Color(0xFF4FC3F7) // Light Blue for OFF
@@ -98,9 +118,50 @@ fun BigPowerButton(
                 if (isLocked) KavachGreen.copy(alpha = 0.5f)
                 else Color(0xFF4FC3F7).copy(alpha = 0.3f)
 
+        // Gesture threshold for flip
+        val flipThreshold = 50f
+
         Box(
                 contentAlignment = Alignment.Center,
-                modifier = modifier.scale(scale).size(260.dp) // Slightly larger container for glow
+                modifier =
+                        modifier.scale(scale)
+                                .size(260.dp) // Slightly larger container for glow
+                                .then(
+                                        if (isLocked) {
+                                                Modifier.pointerInput(Unit) {
+                                                        detectDragGestures(
+                                                                onDragEnd = {},
+                                                                onDragCancel = {},
+                                                                onDrag = { change, dragAmount ->
+                                                                        change.consume()
+                                                                        val absX = abs(dragAmount.x)
+                                                                        val absY = abs(dragAmount.y)
+                                                                        val totalDrag = absX + absY
+
+                                                                        if (totalDrag >
+                                                                                        flipThreshold
+                                                                        ) {
+                                                                                // Determine flip
+                                                                                // axis based on
+                                                                                // drag direction
+                                                                                flipAxisY =
+                                                                                        absX >= absY
+                                                                                isFlipped =
+                                                                                        !isFlipped
+                                                                                onFlipStateChanged
+                                                                                        ?.invoke(
+                                                                                                isFlipped
+                                                                                        )
+                                                                                haptic.performHapticFeedback(
+                                                                                        HapticFeedbackType
+                                                                                                .LongPress
+                                                                                )
+                                                                        }
+                                                                }
+                                                        )
+                                                }
+                                        } else Modifier
+                                )
         ) {
                 // 1. Outer Glow / Pulse Ring
                 Box(
@@ -127,10 +188,19 @@ fun BigPowerButton(
                                         )
                 )
 
-                // 2. Main Button Bezel
+                // 2. Main Button with 3D Flip
                 Box(
                         modifier =
                                 Modifier.size(220.dp)
+                                        .graphicsLayer {
+                                                // Apply 3D rotation for flip effect
+                                                if (flipAxisY) {
+                                                        rotationY = flipRotation
+                                                } else {
+                                                        rotationX = flipRotation
+                                                }
+                                                cameraDistance = 12f * density
+                                        }
                                         .shadow(
                                                 elevation = 20.dp,
                                                 shape = CircleShape,
@@ -177,7 +247,21 @@ fun BigPowerButton(
                         contentAlignment = Alignment.Center
                 ) {
                         // 3. Inner Progress Indicator / Ring
-                        Canvas(modifier = Modifier.size(200.dp)) {
+                        // Apply counter-scale to keep arc direction consistent when flipped
+                        val showBackSide = flipRotation > 90f
+                        Canvas(
+                                modifier =
+                                        Modifier.size(200.dp).graphicsLayer {
+                                                // Counter the mirror effect when flipped
+                                                if (showBackSide) {
+                                                        if (flipAxisY) {
+                                                                scaleX = -1f
+                                                        } else {
+                                                                scaleY = -1f
+                                                        }
+                                                }
+                                        }
+                        ) {
                                 drawCircle(
                                         color = Color.Black.copy(alpha = 0.5f),
                                         radius = size.minDimension / 2
@@ -238,278 +322,310 @@ fun BigPowerButton(
                                 }
                         }
 
-                        // 4. Content
-                        Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
-                                modifier = Modifier.padding(horizontal = 20.dp)
+                        // 4. Content - conditionally show front or back based on flip state
+                        // Content needs to be counter-rotated when flipped to appear correctly
+                        Box(
+                                modifier =
+                                        Modifier.graphicsLayer {
+                                                        // Counter-rotate content when flipped
+                                                        if (flipAxisY) {
+                                                                rotationY =
+                                                                        if (flipRotation > 90f) 180f
+                                                                        else 0f
+                                                        } else {
+                                                                rotationX =
+                                                                        if (flipRotation > 90f) 180f
+                                                                        else 0f
+                                                        }
+                                                }
+                                                .padding(horizontal = 20.dp),
+                                contentAlignment = Alignment.Center
                         ) {
                                 if (isLocked) {
-                                        Text(
-                                                text = "STREAK",
-                                                style =
-                                                        MaterialTheme.typography.titleMedium.copy(
-                                                                fontWeight = FontWeight.Bold,
-                                                                letterSpacing = 2.sp,
-                                                                color =
-                                                                        Color.White.copy(
-                                                                                alpha = 0.7f
-                                                                        )
-                                                        )
-                                        )
-                                        Spacer(modifier = Modifier.height(8.dp))
+                                        // Determine which side to show based on rotation
+                                        val showBackSide = flipRotation > 90f
 
                                         AnimatedContent(
-                                                targetState =
-                                                        showNextTarget &&
-                                                                streakState?.nextMilestoneLabel !=
-                                                                        null,
+                                                targetState = showBackSide,
                                                 transitionSpec = {
-                                                        (scaleIn() + fadeIn()).togetherWith(
-                                                                scaleOut() + fadeOut()
-                                                        )
+                                                        fadeIn(
+                                                                animationSpec = tween(150)
+                                                        ) togetherWith
+                                                                fadeOut(animationSpec = tween(150))
                                                 },
-                                                label = "textTransition"
-                                        ) { show ->
-                                                if (show) {
-                                                        Column(
-                                                                horizontalAlignment =
-                                                                        Alignment.CenterHorizontally
-                                                        ) {
-                                                                // Show next target for first 5
-                                                                // seconds
-                                                                Text(
-                                                                        text = "Next Target",
-                                                                        style =
-                                                                                MaterialTheme
-                                                                                        .typography
-                                                                                        .labelSmall
-                                                                                        .copy(
-                                                                                                color =
-                                                                                                        Color.White
-                                                                                                                .copy(
-                                                                                                                        alpha =
-                                                                                                                                0.5f
-                                                                                                                )
-                                                                                        ),
-                                                                        textAlign = TextAlign.Center
-                                                                )
-                                                                Spacer(
-                                                                        modifier =
-                                                                                Modifier.height(
-                                                                                        4.dp
-                                                                                )
-                                                                )
-                                                                Text(
-                                                                        text =
-                                                                                streakState
-                                                                                        ?.nextMilestoneLabelFull
-                                                                                        ?: streakState
-                                                                                                ?.nextMilestoneLabel
-                                                                                                ?: "",
-                                                                        style =
-                                                                                MaterialTheme
-                                                                                        .typography
-                                                                                        .headlineMedium
-                                                                                        .copy(
-                                                                                                fontWeight =
-                                                                                                        FontWeight
-                                                                                                                .Bold,
-                                                                                                color =
-                                                                                                        KavachGreen
-                                                                                        ),
-                                                                        textAlign = TextAlign.Center
-                                                                )
-                                                        }
+                                                label = "flipContent"
+                                        ) { showBack ->
+                                                if (showBack) {
+                                                        // BACK SIDE: Streak info with time
+                                                        // remaining
+                                                        StreakInfoContent(streakState = streakState)
                                                 } else {
-                                                        Column(
-                                                                horizontalAlignment =
-                                                                        Alignment.CenterHorizontally
-                                                        ) {
-                                                                // Show time remaining (with seconds
-                                                                // and full units)
-                                                                val timeRemaining =
-                                                                        streakState?.let {
-                                                                                val parts =
-                                                                                        mutableListOf<
-                                                                                                String>()
-                                                                                val nextMilestoneSeconds =
-                                                                                        it.nextMilestoneLabel
-                                                                                                ?.let {
-                                                                                                        label
-                                                                                                        ->
-                                                                                                        when {
-                                                                                                                label.endsWith(
-                                                                                                                        "m"
-                                                                                                                ) ->
-                                                                                                                        label.dropLast(
-                                                                                                                                        1
-                                                                                                                                )
-                                                                                                                                .toLongOrNull()
-                                                                                                                                ?.times(
-                                                                                                                                        60
-                                                                                                                                )
-                                                                                                                label.endsWith(
-                                                                                                                        "h"
-                                                                                                                ) ->
-                                                                                                                        label.dropLast(
-                                                                                                                                        1
-                                                                                                                                )
-                                                                                                                                .toLongOrNull()
-                                                                                                                                ?.times(
-                                                                                                                                        3600
-                                                                                                                                )
-                                                                                                                label.endsWith(
-                                                                                                                        "d"
-                                                                                                                ) ->
-                                                                                                                        label.dropLast(
-                                                                                                                                        1
-                                                                                                                                )
-                                                                                                                                .toLongOrNull()
-                                                                                                                                ?.times(
-                                                                                                                                        86400
-                                                                                                                                )
-                                                                                                                else ->
-                                                                                                                        null
-                                                                                                        }
-                                                                                                }
-
-                                                                                if (nextMilestoneSeconds !=
-                                                                                                null
-                                                                                ) {
-                                                                                        val remainingSeconds =
-                                                                                                nextMilestoneSeconds -
-                                                                                                        it.elapsedSeconds
-                                                                                        if (remainingSeconds >
-                                                                                                        0
-                                                                                        ) {
-                                                                                                val days =
-                                                                                                        remainingSeconds /
-                                                                                                                86400
-                                                                                                val hours =
-                                                                                                        (remainingSeconds %
-                                                                                                                86400) /
-                                                                                                                3600
-                                                                                                val minutes =
-                                                                                                        (remainingSeconds %
-                                                                                                                3600) /
-                                                                                                                60
-                                                                                                val seconds =
-                                                                                                        remainingSeconds %
-                                                                                                                60
-
-                                                                                                if (days >
-                                                                                                                0
-                                                                                                )
-                                                                                                        parts.add(
-                                                                                                                "$days ${if (days == 1L) "Day" else "Days"}"
-                                                                                                        )
-                                                                                                if (hours >
-                                                                                                                0
-                                                                                                )
-                                                                                                        parts.add(
-                                                                                                                "$hours ${if (hours == 1L) "Hr" else "Hrs"}"
-                                                                                                        )
-                                                                                                if (minutes >
-                                                                                                                0
-                                                                                                )
-                                                                                                        parts.add(
-                                                                                                                "$minutes ${if (minutes == 1L) "Min" else "Mins"}"
-                                                                                                        )
-                                                                                                if (seconds >
-                                                                                                                0 ||
-                                                                                                                parts.isEmpty()
-                                                                                                )
-                                                                                                        parts.add(
-                                                                                                                "$seconds ${if (seconds == 1L) "Sec" else "Secs"}"
-                                                                                                        )
-                                                                                        }
-                                                                                }
-                                                                                if (parts.isNotEmpty()
-                                                                                )
-                                                                                        parts.take(
-                                                                                                        2
-                                                                                                )
-                                                                                                .joinToString(
-                                                                                                        " "
-                                                                                                )
-                                                                                else null
-                                                                        }
-                                                                // Removed "Only" text usage
-                                                                Spacer(
-                                                                        modifier =
-                                                                                Modifier.height(
-                                                                                        8.dp
-                                                                                )
-                                                                )
-                                                                Text(
-                                                                        text = timeRemaining
-                                                                                        ?: "0m",
-                                                                        style =
-                                                                                MaterialTheme
-                                                                                        .typography
-                                                                                        .titleLarge
-                                                                                        .copy(
-                                                                                                fontWeight =
-                                                                                                        FontWeight
-                                                                                                                .Bold,
-                                                                                                color =
-                                                                                                        KavachGreen
-                                                                                        ),
-                                                                        textAlign = TextAlign.Center
-                                                                )
-
-                                                                // Added "remaining" text below
-                                                                // timer
-                                                                Text(
-                                                                        text = "remaining",
-                                                                        style =
-                                                                                MaterialTheme
-                                                                                        .typography
-                                                                                        .labelSmall
-                                                                                        .copy(
-                                                                                                color =
-                                                                                                        Color.White
-                                                                                                                .copy(
-                                                                                                                        alpha =
-                                                                                                                                0.5f
-                                                                                                                )
-                                                                                        ),
-                                                                        textAlign = TextAlign.Center
-                                                                )
-                                                        }
+                                                        // FRONT SIDE: Secured with lock icon
+                                                        SecuredContent()
                                                 }
                                         }
                                 } else {
-                                        Icon(
-                                                imageVector = Icons.Filled.Security,
-                                                contentDescription = "Start",
-                                                tint = primaryColor,
-                                                modifier = Modifier.size(56.dp).scale(pulseAlpha)
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                        Text(
-                                                text = "ACTIVATE",
-                                                style =
-                                                        MaterialTheme.typography.titleMedium.copy(
-                                                                fontWeight = FontWeight.Bold,
-                                                                letterSpacing = 2.sp,
-                                                                color =
-                                                                        Color.White.copy(
-                                                                                alpha = 0.9f
+                                        // Inactive state - Activate button
+                                        Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.Center
+                                        ) {
+                                                Icon(
+                                                        imageVector = Icons.Filled.Security,
+                                                        contentDescription = "Start",
+                                                        tint = primaryColor,
+                                                        modifier =
+                                                                Modifier.size(56.dp)
+                                                                        .scale(pulseAlpha)
+                                                )
+                                                Spacer(modifier = Modifier.height(12.dp))
+                                                Text(
+                                                        text = "ACTIVATE",
+                                                        style =
+                                                                MaterialTheme.typography.titleMedium
+                                                                        .copy(
+                                                                                fontWeight =
+                                                                                        FontWeight
+                                                                                                .Bold,
+                                                                                letterSpacing =
+                                                                                        2.sp,
+                                                                                color =
+                                                                                        Color.White
+                                                                                                .copy(
+                                                                                                        alpha =
+                                                                                                                0.9f
+                                                                                                )
                                                                         )
-                                                        )
-                                        )
-                                        Spacer(modifier = Modifier.height(4.dp))
+                                                )
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                                Text(
+                                                        text = "Tap to Secure",
+                                                        style =
+                                                                MaterialTheme.typography.labelSmall
+                                                                        .copy(
+                                                                                color =
+                                                                                        Color.White
+                                                                                                .copy(
+                                                                                                        alpha =
+                                                                                                                0.5f
+                                                                                                )
+                                                                        )
+                                                )
+                                        }
+                                }
+                        }
+                }
+        }
+}
+
+@Composable
+private fun SecuredContent() {
+        Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+        ) {
+                Icon(
+                        imageVector = Icons.Filled.Lock,
+                        contentDescription = "Secured",
+                        tint = KavachGreen,
+                        modifier = Modifier.size(48.dp)
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                        text = "SECURED",
+                        style =
+                                MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 2.sp,
+                                        color = KavachGreen
+                                )
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                        text = "Swipe to view streak",
+                        style =
+                                MaterialTheme.typography.labelSmall.copy(
+                                        color = Color.White.copy(alpha = 0.5f)
+                                ),
+                        textAlign = TextAlign.Center
+                )
+        }
+}
+
+@Composable
+private fun StreakInfoContent(streakState: StreakState?) {
+        // Show next target for first 5 seconds, then only time remaining
+        // Also show when milestone changes
+        var showNextTarget by remember { mutableStateOf(true) }
+
+        // Update trigger to include nextMilestoneLabel changes
+        LaunchedEffect(streakState?.nextMilestoneLabel) {
+                showNextTarget = true
+                kotlinx.coroutines.delay(5000)
+                showNextTarget = false
+        }
+
+        Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+        ) {
+                Text(
+                        text = "STREAK",
+                        style =
+                                MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 2.sp,
+                                        color = Color.White.copy(alpha = 0.7f)
+                                )
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+
+                AnimatedContent(
+                        targetState = showNextTarget && streakState?.nextMilestoneLabel != null,
+                        transitionSpec = {
+                                (scaleIn() + fadeIn()).togetherWith(scaleOut() + fadeOut())
+                        },
+                        label = "textTransition"
+                ) { show ->
+                        if (show) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        // Show next target for first 5 seconds
                                         Text(
-                                                text = "Tap to Secure",
+                                                text = "Next Target",
                                                 style =
                                                         MaterialTheme.typography.labelSmall.copy(
                                                                 color =
                                                                         Color.White.copy(
                                                                                 alpha = 0.5f
                                                                         )
-                                                        )
+                                                        ),
+                                                textAlign = TextAlign.Center
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                                text = streakState?.nextMilestoneLabelFull
+                                                                ?: streakState?.nextMilestoneLabel
+                                                                        ?: "",
+                                                style =
+                                                        MaterialTheme.typography.headlineMedium
+                                                                .copy(
+                                                                        fontWeight =
+                                                                                FontWeight.Bold,
+                                                                        color = KavachGreen
+                                                                ),
+                                                textAlign = TextAlign.Center
+                                        )
+                                }
+                        } else {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        // Show time remaining (with seconds and full units)
+                                        val timeRemaining =
+                                                streakState?.let {
+                                                        val parts = mutableListOf<String>()
+                                                        val nextMilestoneSeconds =
+                                                                it.nextMilestoneLabel?.let { label
+                                                                        ->
+                                                                        when {
+                                                                                label.endsWith(
+                                                                                        "m"
+                                                                                ) ->
+                                                                                        label.dropLast(
+                                                                                                        1
+                                                                                                )
+                                                                                                .toLongOrNull()
+                                                                                                ?.times(
+                                                                                                        60
+                                                                                                )
+                                                                                label.endsWith(
+                                                                                        "h"
+                                                                                ) ->
+                                                                                        label.dropLast(
+                                                                                                        1
+                                                                                                )
+                                                                                                .toLongOrNull()
+                                                                                                ?.times(
+                                                                                                        3600
+                                                                                                )
+                                                                                label.endsWith(
+                                                                                        "d"
+                                                                                ) ->
+                                                                                        label.dropLast(
+                                                                                                        1
+                                                                                                )
+                                                                                                .toLongOrNull()
+                                                                                                ?.times(
+                                                                                                        86400
+                                                                                                )
+                                                                                else -> null
+                                                                        }
+                                                                }
+
+                                                        if (nextMilestoneSeconds != null) {
+                                                                val remainingSeconds =
+                                                                        nextMilestoneSeconds -
+                                                                                it.elapsedSeconds
+                                                                if (remainingSeconds > 0) {
+                                                                        val days =
+                                                                                remainingSeconds /
+                                                                                        86400
+                                                                        val hours =
+                                                                                (remainingSeconds %
+                                                                                        86400) /
+                                                                                        3600
+                                                                        val minutes =
+                                                                                (remainingSeconds %
+                                                                                        3600) / 60
+                                                                        val seconds =
+                                                                                remainingSeconds %
+                                                                                        60
+
+                                                                        if (days > 0)
+                                                                                parts.add(
+                                                                                        "$days ${if (days == 1L) "Day" else "Days"}"
+                                                                                )
+                                                                        if (hours > 0)
+                                                                                parts.add(
+                                                                                        "$hours ${if (hours == 1L) "Hr" else "Hrs"}"
+                                                                                )
+                                                                        if (minutes > 0)
+                                                                                parts.add(
+                                                                                        "$minutes ${if (minutes == 1L) "Min" else "Mins"}"
+                                                                                )
+                                                                        if (seconds > 0 ||
+                                                                                        parts.isEmpty()
+                                                                        )
+                                                                                parts.add(
+                                                                                        "$seconds ${if (seconds == 1L) "Sec" else "Secs"}"
+                                                                                )
+                                                                }
+                                                        }
+                                                        if (parts.isNotEmpty())
+                                                                parts.take(2).joinToString(" ")
+                                                        else null
+                                                }
+
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                                text = timeRemaining ?: "0m",
+                                                style =
+                                                        MaterialTheme.typography.titleLarge.copy(
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = KavachGreen
+                                                        ),
+                                                textAlign = TextAlign.Center
+                                        )
+
+                                        // Added "remaining" text below timer
+                                        Text(
+                                                text = "remaining",
+                                                style =
+                                                        MaterialTheme.typography.labelSmall.copy(
+                                                                color =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.5f
+                                                                        )
+                                                        ),
+                                                textAlign = TextAlign.Center
                                         )
                                 }
                         }
