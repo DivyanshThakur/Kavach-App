@@ -1145,84 +1145,138 @@ fun LockStatusOverlay(
 @Composable
 fun NoneUnlockConfirmDialog(onDismiss: () -> Unit, onConfirm: () -> Unit, onAddLock: () -> Unit) {
         val haptic = LocalHapticFeedback.current
+        var showConfirmation by remember { mutableStateOf(false) }
 
         KavachDialog(onDismissRequest = onDismiss) {
-                // Icon
-                Box(
-                        modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-                        contentAlignment = Alignment.Center
-                ) {
-                        KavachIconBox(
-                                icon = Icons.Default.Lock,
-                                tint = KavachPurple,
-                                containerColor = KavachPurple.copy(alpha = 0.2f),
-                                boxSize = 64.dp,
-                                iconSize = 32.dp,
-                                shape = CircleShape
-                        )
-                }
+                if (!showConfirmation) {
+                        // State 1: Main Dialog
+                        Box(
+                                modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+                                contentAlignment = Alignment.Center
+                        ) {
+                                KavachIconBox(
+                                        icon = Icons.Default.Lock,
+                                        tint = KavachPurple,
+                                        containerColor = KavachPurple.copy(alpha = 0.2f),
+                                        boxSize = 64.dp,
+                                        iconSize = 32.dp,
+                                        shape = CircleShape
+                                )
+                        }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                Text(
-                        "Blocker Active",
-                        color = Color.White,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                        text =
-                                "You currently have no lock set. You can add a lock for better protection or turn off the blocker.",
-                        color = Color.White.copy(alpha = 0.7f),
-                        textAlign = TextAlign.Center,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Actions
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        KavachPrimaryButton(
-                                text = "Add Lock",
-                                onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onAddLock()
-                                }
+                        Text(
+                                "Blocker Active",
+                                color = Color.White,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
                         )
 
-                        // Using OutlinedButton explicitly for 'Turn Off' to keep destructive style
-                        // if needed,
-                        // or I could use KavachSecondaryButton.
-                        // Given the original design had a red outlined button, I'll stick to a
-                        // custom outlined button
-                        // but simplified, or just use KavachSecondaryButton with a NOTE.
-                        // Actually, I'll use KavachSecondaryButton but maybe standard color.
-                        // Wait, the original was RED. KavachSecondaryButton is likely white/gray.
-                        // I will preserve the Red Outlined button logic but inside KavachDialog
-                        // structure if possible.
-                        // Or just use KavachSecondaryButton for consistency and simplicity as per
-                        // "Refactor".
-                        // If I use KavachSecondaryButton, I lose the red warning color.
-                        // I'll keep the custom red button code but inside the nice structure.
-                        OutlinedButton(
-                                onClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        onConfirm()
-                                },
-                                modifier = Modifier.fillMaxWidth().height(50.dp),
-                                shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, KavachError.copy(alpha = 0.5f)),
-                                colors =
-                                        ButtonDefaults.outlinedButtonColors(
-                                                contentColor = KavachError
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                                text =
+                                        "This session has no lock.\nWithout a lock, it can be turned off instantly.",
+                                color = Color.White.copy(alpha = 0.7f),
+                                textAlign = TextAlign.Center,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                KavachPrimaryButton(
+                                        text = "Add Lock",
+                                        onClick = {
+                                                haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress
+                                                )
+                                                onAddLock()
+                                        }
+                                )
+
+                                KavachSecondaryButton(
+                                        text = "End Session",
+                                        onClick = {
+                                                haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress
+                                                )
+                                                showConfirmation = true
+                                        }
+                                )
+                        }
+                } else {
+                        // State 2: Confirmation
+                        Box(
+                                modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+                                contentAlignment = Alignment.Center
+                        ) {
+                                KavachIconBox(
+                                        icon = Icons.Default.Warning,
+                                        tint = KavachWarning,
+                                        containerColor = KavachWarning.copy(alpha = 0.2f),
+                                        boxSize = 64.dp,
+                                        iconSize = 32.dp,
+                                        shape = CircleShape
+                                )
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Text(
+                                "End Session?",
+                                color = Color.White,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                                text = "End this blocker session without any protection?",
+                                color = Color.White.copy(alpha = 0.7f),
+                                textAlign = TextAlign.Center,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                KavachPrimaryButton(
+                                        text = "Add Lock Instead",
+                                        onClick = {
+                                                haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress
+                                                )
+                                                onAddLock()
+                                        }
+                                )
+
+                                OutlinedButton(
+                                        onClick = {
+                                                haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress
+                                                )
+                                                onConfirm()
+                                        },
+                                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                                        shape = RoundedCornerShape(16.dp),
+                                        border = BorderStroke(1.dp, KavachError.copy(alpha = 0.5f)),
+                                        colors =
+                                                ButtonDefaults.outlinedButtonColors(
+                                                        contentColor = KavachError
+                                                )
+                                ) {
+                                        Text(
+                                                "Yes, End Session",
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.SemiBold
                                         )
-                        ) { Text("Turn Off", fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
-
-                        KavachSecondaryButton(text = "Cancel", onClick = onDismiss)
+                                }
+                        }
                 }
         }
 }

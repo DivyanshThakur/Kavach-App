@@ -1,12 +1,16 @@
 package com.example.kavach.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +22,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.kavach.ui.theme.KavachError
@@ -110,6 +115,116 @@ fun KavachSettingsItem(
 
                 if (action != null) {
                         Box(modifier = Modifier.padding(start = 16.dp)) { action() }
+                }
+        }
+}
+
+/**
+ * A compact rule item for the Rules screen.
+ * - Single row: Title (left, single line) + Action (right)
+ * - Long-press to show info dialog
+ * - Minimal vertical padding
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun KavachCompactRuleItem(
+        title: String,
+        checked: Boolean,
+        enabled: Boolean = true,
+        onCheckedChange: (Boolean) -> Unit,
+        onLongPress: () -> Unit,
+        onDisabledClick: () -> Unit = {}
+) {
+        val haptic = LocalHapticFeedback.current
+
+        Row(
+                modifier =
+                        Modifier.fillMaxWidth()
+                                .combinedClickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication =
+                                                if (!enabled) LocalIndication.current else null,
+                                        onClick = {
+                                                if (!enabled) {
+                                                        onDisabledClick()
+                                                }
+                                        },
+                                        onLongClick = {
+                                                haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress
+                                                )
+                                                onLongPress()
+                                        }
+                                )
+                                .padding(vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+                Text(
+                        text = title,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).padding(end = 16.dp)
+                )
+
+                KavachSwitch(
+                        checked = checked,
+                        enabled = enabled,
+                        onCheckedChange = onCheckedChange
+                )
+        }
+}
+
+/**
+ * A compact configurable item (no toggle, just an action button).
+ * - Single row: Title (left) + Action button (right)
+ * - Long-press to show info dialog
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun KavachCompactConfigItem(title: String, onActionClick: () -> Unit, onLongPress: () -> Unit) {
+        val haptic = LocalHapticFeedback.current
+
+        Row(
+                modifier =
+                        Modifier.fillMaxWidth()
+                                .combinedClickable(
+                                        onClick = onActionClick,
+                                        onLongClick = {
+                                                haptic.performHapticFeedback(
+                                                        HapticFeedbackType.LongPress
+                                                )
+                                                onLongPress()
+                                        }
+                                )
+                                .padding(vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+                Text(
+                        text = title,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White,
+                        modifier = Modifier.weight(1f).padding(end = 16.dp)
+                )
+
+                Box(
+                        modifier =
+                                Modifier.size(32.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(KavachPurple.copy(alpha = 0.2f)),
+                        contentAlignment = Alignment.Center
+                ) {
+                        Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "Configure",
+                                tint = KavachPurple,
+                                modifier = Modifier.size(18.dp)
+                        )
                 }
         }
 }

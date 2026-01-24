@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -17,7 +16,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -28,6 +26,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.kavach.ui.components.AppSelectionDialog
 import com.example.kavach.ui.components.BatteryProtectionDialog
+import com.example.kavach.ui.components.KavachCompactConfigItem
 import com.example.kavach.ui.components.KavachSettingsItem
 import com.example.kavach.ui.components.KavachSlider
 import com.example.kavach.ui.components.KavachSwitch
@@ -101,6 +100,14 @@ fun RulesScreen() {
                 verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
                 Spacer(modifier = Modifier.height(32.dp))
+
+                // Hint text for long-press feature
+                Text(
+                        text = "Long-press any rule for more info",
+                        fontSize = 12.sp,
+                        color = Color.White.copy(alpha = 0.4f),
+                        modifier = Modifier.padding(start = 8.dp)
+                )
 
                 val isBatteryOptimized =
                         remember(refreshTrigger) {
@@ -405,25 +412,16 @@ fun RulesScreen() {
                         KavachGlassCard {
                                 val showAppSelectionDialog = remember { mutableStateOf(false) }
 
-                                KavachSettingsItem(
+                                KavachCompactConfigItem(
                                         title = "Block Specific Apps",
-                                        subtitle = "Select apps to completely block",
-                                        onInfoClick = {
+                                        onActionClick = { showAppSelectionDialog.value = true },
+                                        onLongPress = {
                                                 infoDialogData =
                                                         RuleInfo(
                                                                 title = "Block Specific Apps",
                                                                 description =
                                                                         "Choose which applications to restrict. When the blocker is active, these selected apps will be completely inaccessible."
                                                         )
-                                        },
-                                        onClick = { showAppSelectionDialog.value = true },
-                                        action = {
-                                                Icon(
-                                                        Icons.AutoMirrored.Filled.ArrowForward,
-                                                        contentDescription = null,
-                                                        tint = Color.White.copy(alpha = 0.5f),
-                                                        modifier = Modifier.size(20.dp)
-                                                )
                                         }
                                 )
 
@@ -713,142 +711,36 @@ fun RulesScreen() {
                                 }
                                 val showBatteryDialog = remember { mutableStateOf(false) }
 
-                                KavachSettingsItem(
+                                KavachCompactConfigItem(
                                         title = "Smart Battery Protection",
-                                        subtitle =
-                                                if (isBatteryProtectionEnabled)
-                                                        "Tap to configure rules"
-                                                else "Disabled",
-                                        onInfoClick = {
+                                        onActionClick = { showBatteryDialog.value = true },
+                                        onLongPress = {
                                                 infoDialogData =
                                                         RuleInfo(
                                                                 title = "Smart Battery Protection",
                                                                 description =
-                                                                        "Prevents usage when battery is low to ensure you don't get stranded.\n\nTap to configure custom thresholds and actions (Notify, Warn, Strict Lock).",
-                                                                enabledText =
-                                                                        "Battery rules are active.",
-                                                                disabledText =
-                                                                        "Battery rules are ignored."
+                                                                        "Configure rules for low battery scenarios. Tap the settings icon to set thresholds and actions."
                                                         )
-                                        },
-                                        action = {
-                                                Row(
-                                                        verticalAlignment =
-                                                                Alignment.CenterVertically,
-                                                        horizontalArrangement =
-                                                                Arrangement.spacedBy(12.dp)
-                                                ) {
-                                                        // Configure button - opens dialog
-                                                        Box(
-                                                                modifier =
-                                                                        Modifier.clip(
-                                                                                        RoundedCornerShape(
-                                                                                                8.dp
-                                                                                        )
-                                                                                )
-                                                                                .background(
-                                                                                        KavachPurple
-                                                                                                .copy(
-                                                                                                        alpha =
-                                                                                                                0.2f
-                                                                                                )
-                                                                                )
-                                                                                .clickable {
-                                                                                        showBatteryDialog
-                                                                                                .value =
-                                                                                                true
-                                                                                }
-                                                                                .padding(
-                                                                                        horizontal =
-                                                                                                12.dp,
-                                                                                        vertical =
-                                                                                                6.dp
-                                                                                )
-                                                        ) {
-                                                                Row(
-                                                                        verticalAlignment =
-                                                                                Alignment
-                                                                                        .CenterVertically,
-                                                                        horizontalArrangement =
-                                                                                Arrangement
-                                                                                        .spacedBy(
-                                                                                                4.dp
-                                                                                        )
-                                                                ) {
-                                                                        Text(
-                                                                                text = "Configure",
-                                                                                fontSize = 12.sp,
-                                                                                fontWeight =
-                                                                                        FontWeight
-                                                                                                .Medium,
-                                                                                color = KavachPurple
-                                                                        )
-                                                                        Icon(
-                                                                                Icons.Default
-                                                                                        .Settings,
-                                                                                contentDescription =
-                                                                                        null,
-                                                                                tint = KavachPurple,
-                                                                                modifier =
-                                                                                        Modifier.size(
-                                                                                                14.dp
-                                                                                        )
-                                                                        )
-                                                                }
-                                                        }
-
-                                                        // Toggle switch
-                                                        Box(
-                                                                modifier =
-                                                                        Modifier.clickable(
-                                                                                enabled =
-                                                                                        isLocked &&
-                                                                                                isBatteryProtectionEnabled,
-                                                                                indication = null,
-                                                                                interactionSource =
-                                                                                        remember {
-                                                                                                MutableInteractionSource()
-                                                                                        }
-                                                                        ) {
-                                                                                Toast.makeText(
-                                                                                                context,
-                                                                                                "Cannot disable while blocker is active",
-                                                                                                Toast.LENGTH_SHORT
-                                                                                        )
-                                                                                        .show()
-                                                                        }
-                                                        ) {
-                                                                KavachSwitch(
-                                                                        checked =
-                                                                                isBatteryProtectionEnabled,
-                                                                        enabled =
-                                                                                !isLocked ||
-                                                                                        !isBatteryProtectionEnabled,
-                                                                        onCheckedChange = {
-                                                                                isBatteryProtectionEnabled =
-                                                                                        it
-                                                                                KavachPreferences
-                                                                                        .setBatteryProtectionEnabled(
-                                                                                                context,
-                                                                                                it
-                                                                                        )
-                                                                        }
-                                                                )
-                                                        }
-                                                }
                                         }
                                 )
 
                                 if (showBatteryDialog.value) {
                                         BatteryProtectionDialog(
                                                 initialConfigRaw = batteryProtectionConfig,
+                                                initialEnabled = isBatteryProtectionEnabled,
                                                 isLocked = isLocked,
-                                                onSave = { newConfig ->
+                                                onSave = { newConfig, enabled ->
                                                         batteryProtectionConfig = newConfig
+                                                        isBatteryProtectionEnabled = enabled
                                                         KavachPreferences
                                                                 .setBatteryProtectionConfig(
                                                                         context,
                                                                         newConfig
+                                                                )
+                                                        KavachPreferences
+                                                                .setBatteryProtectionEnabled(
+                                                                        context,
+                                                                        enabled
                                                                 )
                                                 },
                                                 onDismiss = { showBatteryDialog.value = false }

@@ -53,29 +53,35 @@ object BatteryConfigParser {
     }
   }
 
-  fun getDefaultConfig(): List<BatteryProtectionRule> {
+  // Default is Gentle (most lenient)
+  fun getDefaultConfig(): List<BatteryProtectionRule> = getGentleConfig()
+
+  // Gentle: No force block, warn on low, notify on medium, ignore at 20%
+  fun getGentleConfig(): List<BatteryProtectionRule> {
     return listOf(
-            BatteryProtectionRule(20, BatteryProtectionAction.WARN),
-            BatteryProtectionRule(15, BatteryProtectionAction.WARN),
+            BatteryProtectionRule(20, BatteryProtectionAction.NONE),
+            BatteryProtectionRule(15, BatteryProtectionAction.NOTIFY),
+            BatteryProtectionRule(10, BatteryProtectionAction.WARN),
+            BatteryProtectionRule(5, BatteryProtectionAction.WARN)
+    )
+  }
+
+  // Balanced: Strict at 5%, notify at 10/15/20%
+  fun getBalancedConfig(): List<BatteryProtectionRule> {
+    return listOf(
+            BatteryProtectionRule(20, BatteryProtectionAction.NOTIFY),
+            BatteryProtectionRule(15, BatteryProtectionAction.NOTIFY),
             BatteryProtectionRule(10, BatteryProtectionAction.NOTIFY),
             BatteryProtectionRule(5, BatteryProtectionAction.STRICT)
     )
   }
 
+  // Strict: Strict at 5/10%, warn at 15/20%
   fun getStrictConfig(): List<BatteryProtectionRule> {
     return listOf(
             BatteryProtectionRule(20, BatteryProtectionAction.WARN),
-            BatteryProtectionRule(15, BatteryProtectionAction.STRICT),
+            BatteryProtectionRule(15, BatteryProtectionAction.WARN),
             BatteryProtectionRule(10, BatteryProtectionAction.STRICT),
-            BatteryProtectionRule(5, BatteryProtectionAction.STRICT)
-    )
-  }
-
-  fun getBalancedConfig(): List<BatteryProtectionRule> {
-    return listOf(
-            BatteryProtectionRule(20, BatteryProtectionAction.NOTIFY),
-            BatteryProtectionRule(15, BatteryProtectionAction.NOTIFY),
-            BatteryProtectionRule(10, BatteryProtectionAction.WARN),
             BatteryProtectionRule(5, BatteryProtectionAction.STRICT)
     )
   }

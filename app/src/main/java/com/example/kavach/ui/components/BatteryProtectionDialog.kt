@@ -26,6 +26,8 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,14 +54,16 @@ import com.example.kavach.ui.theme.KavachPurple
 @Composable
 fun BatteryProtectionDialog(
         initialConfigRaw: String,
+        initialEnabled: Boolean = false,
         isLocked: Boolean = false,
-        onSave: (String) -> Unit,
+        onSave: (String, Boolean) -> Unit,
         onDismiss: () -> Unit
 ) {
         var rules by remember { mutableStateOf(BatteryConfigParser.deserialize(initialConfigRaw)) }
         if (rules.isEmpty()) {
                 rules = BatteryConfigParser.getDefaultConfig()
         }
+        var isEnabled by remember { mutableStateOf(initialEnabled) }
 
         Dialog(
                 onDismissRequest = onDismiss,
@@ -138,13 +142,61 @@ fun BatteryProtectionDialog(
                                         )
                                 }
 
+                                Spacer(modifier = Modifier.height(20.dp))
+
+                                // Enable Toggle
+                                Row(
+                                        modifier =
+                                                Modifier.fillMaxWidth()
+                                                        .background(
+                                                                Color.White.copy(alpha = 0.05f),
+                                                                RoundedCornerShape(12.dp)
+                                                        )
+                                                        .padding(
+                                                                horizontal = 16.dp,
+                                                                vertical = 12.dp
+                                                        ),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                        Text(
+                                                text = "Enable Protection",
+                                                style =
+                                                        MaterialTheme.typography.bodyLarge.copy(
+                                                                fontWeight = FontWeight.Medium
+                                                        ),
+                                                color = Color.White
+                                        )
+                                        Switch(
+                                                checked = isEnabled,
+                                                onCheckedChange = { if (!isLocked) isEnabled = it },
+                                                enabled = !isLocked,
+                                                colors =
+                                                        SwitchDefaults.colors(
+                                                                checkedThumbColor = Color.White,
+                                                                checkedTrackColor = KavachPurple,
+                                                                uncheckedThumbColor =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.6f
+                                                                        ),
+                                                                uncheckedTrackColor =
+                                                                        Color.Black.copy(
+                                                                                alpha = 0.3f
+                                                                        )
+                                                        )
+                                        )
+                                }
+
                                 Spacer(modifier = Modifier.height(24.dp))
 
                                 // Presets
                                 Text(
                                         text = "PRESETS",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = KavachPurple,
+                                        color =
+                                                KavachPurple.copy(
+                                                        alpha = if (isEnabled) 1f else 0.5f
+                                                ),
                                         modifier = Modifier.align(Alignment.Start)
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -153,10 +205,13 @@ fun BatteryProtectionDialog(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                        PresetButton("Balanced", enabled = !isLocked) {
+                                        PresetButton("Gentle", enabled = isEnabled && !isLocked) {
+                                                rules = BatteryConfigParser.getGentleConfig()
+                                        }
+                                        PresetButton("Balanced", enabled = isEnabled && !isLocked) {
                                                 rules = BatteryConfigParser.getBalancedConfig()
                                         }
-                                        PresetButton("Strict", enabled = !isLocked) {
+                                        PresetButton("Strict", enabled = isEnabled && !isLocked) {
                                                 rules = BatteryConfigParser.getStrictConfig()
                                         }
                                 }
@@ -167,7 +222,10 @@ fun BatteryProtectionDialog(
                                 Text(
                                         text = "CONFIGURATION",
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = KavachPurple,
+                                        color =
+                                                KavachPurple.copy(
+                                                        alpha = if (isEnabled) 1f else 0.5f
+                                                ),
                                         modifier = Modifier.align(Alignment.Start)
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
@@ -176,9 +234,9 @@ fun BatteryProtectionDialog(
                                         rules.forEach { rule ->
                                                 BatteryRuleRow(
                                                         rule = rule,
-                                                        isLocked = isLocked,
+                                                        isLocked = isLocked || !isEnabled,
                                                         onActionSelected = { newAction ->
-                                                                if (!isLocked) {
+                                                                if (!isLocked && isEnabled) {
                                                                         rules =
                                                                                 rules.map {
                                                                                         if (it.level ==
@@ -217,7 +275,8 @@ fun BatteryProtectionDialog(
                                                         if (!isLocked) {
                                                                 onSave(
                                                                         BatteryConfigParser
-                                                                                .serialize(rules)
+                                                                                .serialize(rules),
+                                                                        isEnabled
                                                                 )
                                                         }
                                                         onDismiss()
