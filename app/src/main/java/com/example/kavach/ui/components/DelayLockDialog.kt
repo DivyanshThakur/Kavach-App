@@ -32,6 +32,8 @@ data class DelayOption(val label: String, val durationMs: Long)
 
 private val delayOptions =
         listOf(
+                DelayOption("1 Minute", TimeUnit.MINUTES.toMillis(1)),
+                DelayOption("15 Minutes", TimeUnit.MINUTES.toMillis(15)),
                 DelayOption("30 Minutes", TimeUnit.MINUTES.toMillis(30)),
                 DelayOption("1 Hour", TimeUnit.HOURS.toMillis(1)),
                 DelayOption("3 Hours", TimeUnit.HOURS.toMillis(3)),
@@ -225,43 +227,79 @@ fun DelayUnlockWaitingDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (isWaiting) {
-                        Text(
-                                text = "Waiting to Unlock",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        // Show countdown
-                        FlipClockTimer(
-                                durationMillis = remainingTimeMs,
-                                modifier = Modifier.padding(vertical = 8.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text(
-                                text = "Don't give up!\nYou can still cancel to stay focused.",
-                                fontSize = 14.sp,
-                                color = Color.White.copy(alpha = 0.6f),
-                                textAlign = TextAlign.Center
-                        )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
                         if (remainingTimeMs <= 0) {
-                                KavachPrimaryButton(text = "Unlock Now", onClick = onUnlock)
+                                // Timer Ended State
+                                Text(
+                                        text = "You can now disable the blocker.",
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth()
+                                )
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                Text(
+                                        text =
+                                                "If you keep it on, you’ll need to wait again next time.",
+                                        fontSize = 14.sp,
+                                        color = Color.White.copy(alpha = 0.6f),
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.fillMaxWidth()
+                                )
+
+                                Spacer(modifier = Modifier.height(24.dp))
+
+                                // Keep Blocker On (Primary)
+                                KavachPrimaryButton(
+                                        text = "Keep Blocker On",
+                                        onClick = onCancelUnlock
+                                )
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                // Disable Blocker (Secondary)
+                                KavachSecondaryButton(text = "Disable Blocker", onClick = onUnlock)
+                        } else {
+                                // Counting Down State
+                                Text(
+                                        text = "Waiting to Unlock",
+                                        fontSize = 20.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White
+                                )
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                // Show countdown
+                                FlipClockTimer(
+                                        durationMillis = remainingTimeMs,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                )
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                Text(
+                                        text =
+                                                "Don't give up!\nYou can still cancel to stay focused.",
+                                        fontSize = 14.sp,
+                                        color = Color.White.copy(alpha = 0.6f),
+                                        textAlign = TextAlign.Center
+                                )
+
+                                Spacer(modifier = Modifier.height(24.dp))
+
+                                // Cancel Unlock Button
+                                KavachPrimaryButton(
+                                        text = "Cancel Unlock",
+                                        onClick = onCancelUnlock,
+                                )
+
+                                Spacer(modifier = Modifier.height(12.dp))
+
+                                KavachSecondaryButton(text = "Close", onClick = onDismiss)
                         }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        // Cancel Unlock Button
-                        KavachPrimaryButton(
-                                text = "Cancel Unlock",
-                                onClick = onCancelUnlock,
-                        )
                 } else {
                         Text(
                                 text = "Start Unlock Delay?",
@@ -284,11 +322,11 @@ fun DelayUnlockWaitingDialog(
                         Spacer(modifier = Modifier.height(24.dp))
 
                         KavachPrimaryButton(text = "Start Countdown", onClick = onStartWaiting)
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        KavachSecondaryButton(text = "Close", onClick = onDismiss)
                 }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                KavachSecondaryButton(text = "Close", onClick = onDismiss)
         }
 }
 
