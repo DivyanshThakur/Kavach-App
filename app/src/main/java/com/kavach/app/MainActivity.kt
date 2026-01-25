@@ -33,6 +33,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.kavach.app.ui.navigation.BottomNavItem
 import com.kavach.app.ui.screens.HomeScreen
 import com.kavach.app.ui.screens.RulesScreen
+import com.kavach.app.ui.screens.SettingsScreen
 import com.kavach.app.ui.theme.KavachBlueMedium
 import com.kavach.app.ui.theme.KavachPurple
 import com.kavach.app.ui.theme.KavachTheme
@@ -55,11 +56,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MainScreen() {
-        val pagerState = rememberPagerState(pageCount = { 2 })
+        val pagerState = rememberPagerState(pageCount = { 3 })
         val scope = rememberCoroutineScope()
         val haptic = LocalHapticFeedback.current
 
-        val items = listOf(BottomNavItem.Home, BottomNavItem.Rules)
+        val items = listOf(BottomNavItem.Home, BottomNavItem.Rules, BottomNavItem.Settings)
 
         // Handle back press -> If not on Home, go to Home
         BackHandler(enabled = pagerState.currentPage != 0) {
@@ -131,6 +132,7 @@ fun MainScreen() {
                         when (page) {
                                 0 -> HomeScreen()
                                 1 -> RulesScreen()
+                                2 -> SettingsScreen()
                         }
                 }
         }
