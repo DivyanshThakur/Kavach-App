@@ -42,6 +42,12 @@ fun RulesScreen() {
         val context = LocalContext.current
         var refreshTrigger by remember { mutableIntStateOf(0) }
         var infoDialogData by remember { mutableStateOf<RuleInfo?>(null) }
+        val showUninstallProtectionDialog = remember { mutableStateOf(false) }
+
+        // Auto-Enable States
+        val pendingUninstallProtectionEnable = remember { mutableStateOf(false) }
+        val pendingRebootBlockEnable = remember { mutableStateOf(false) }
+        val showRebootAccessibilityDialog = remember { mutableStateOf(false) }
 
         // State
         // State - Reactive from Repository
@@ -50,8 +56,7 @@ fun RulesScreen() {
         val isBlockingEnabled by
                 com.kavach.app.util.KavachRepository.isBlockingActive.collectAsState()
         val isDevOptionsBlockEnabled by
-                com.kavach.app.util.KavachRepository.isDeveloperOptionsBlockEnabled
-                        .collectAsState()
+                com.kavach.app.util.KavachRepository.isDeveloperOptionsBlockEnabled.collectAsState()
         val isShortsBlockEnabled by
                 com.kavach.app.util.KavachRepository.isShortsBlockEnabled.collectAsState()
         val isReelsBlockEnabled by
@@ -59,8 +64,7 @@ fun RulesScreen() {
         val isInstaSearchBlockEnabled by
                 com.kavach.app.util.KavachRepository.isInstaSearchBlockEnabled.collectAsState()
         val isUninstallProtectionEnabled by
-                com.kavach.app.util.KavachRepository.isUninstallProtectionEnabled
-                        .collectAsState()
+                com.kavach.app.util.KavachRepository.isUninstallProtectionEnabled.collectAsState()
         val isBatteryProtectionEnabled by
                 com.kavach.app.util.KavachRepository.isBatteryProtectionEnabled.collectAsState()
         val batteryProtectionConfig by
@@ -89,6 +93,37 @@ fun RulesScreen() {
                         while (true) {
                                 delay(1000)
                                 refreshTrigger++
+                        }
+                }
+        }
+
+        // Auto-Enable Logic for Permissions
+        LaunchedEffect(refreshTrigger) {
+                // 1. Uninstall Protection
+                if (pendingUninstallProtectionEnable.value) {
+                        if (PermissionUtils.isDeviceAdminActive(context)) {
+                                KavachPreferences.setUninstallProtectionEnabled(context, true)
+                                pendingUninstallProtectionEnable.value = false
+                                Toast.makeText(
+                                                context,
+                                                "Uninstall Protection Enabled",
+                                                Toast.LENGTH_SHORT
+                                        )
+                                        .show()
+                        }
+                }
+
+                // 2. Reboot Block
+                if (pendingRebootBlockEnable.value) {
+                        if (PermissionUtils.isAccessibilityServiceEnabled(context)) {
+                                KavachPreferences.setBlockingEnabled(context, true)
+                                pendingRebootBlockEnable.value = false
+                                Toast.makeText(
+                                                context,
+                                                "Reboot Blocking Enabled",
+                                                Toast.LENGTH_SHORT
+                                        )
+                                        .show()
                         }
                 }
         }
@@ -177,8 +212,16 @@ fun RulesScreen() {
                                                         onActionClick = {
                                                                 val intent =
                                                                         Intent(
-                                                                                Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS
-                                                                        )
+                                                                                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+                                                                                )
+                                                                                .apply {
+                                                                                        data =
+                                                                                                android.net
+                                                                                                        .Uri
+                                                                                                        .parse(
+                                                                                                                "package:${context.packageName}"
+                                                                                                        )
+                                                                                }
                                                                 context.startActivity(intent)
                                                         },
                                                         onLongPress = {
@@ -388,11 +431,30 @@ fun RulesScreen() {
                                         title = "Uninstall Protection",
                                         checked = isUninstallProtectionEnabled,
                                         enabled = !isLocked || !isUninstallProtectionEnabled,
-                                        onCheckedChange = {
-                                                KavachPreferences.setUninstallProtectionEnabled(
-                                                        context,
-                                                        it
-                                                )
+                                        onCheckedChange = { matched ->
+                                                if (matched) {
+                                                        // Check for device admin
+                                                        if (!PermissionUtils.isDeviceAdminActive(
+                                                                        context
+                                                                )
+                                                        ) {
+                                                                // Show explanation dialog first
+                                                                showUninstallProtectionDialog
+                                                                        .value = true
+                                                        } else {
+                                                                KavachPreferences
+                                                                        .setUninstallProtectionEnabled(
+                                                                                context,
+                                                                                true
+                                                                        )
+                                                        }
+                                                } else {
+                                                        KavachPreferences
+                                                                .setUninstallProtectionEnabled(
+                                                                        context,
+                                                                        false
+                                                                )
+                                                }
                                         },
                                         onLongPress = {
                                                 infoDialogData =
@@ -422,13 +484,7 @@ fun RulesScreen() {
                                         enabled = !isLocked || !isBlockingEnabled,
                                         onCheckedChange = { enabled ->
                                                 if (enabled && !isAccessibilityEnabled) {
-                                                        Toast.makeText(
-                                                                        context,
-                                                                        "Enable Accessibility first",
-                                                                        Toast.LENGTH_SHORT
-                                                                )
-                                                                .show()
-                                                        openAccessibilitySettings()
+                                                        showRebootAccessibilityDialog.value = true
                                                         return@KavachCompactRuleItem
                                                 }
                                                 KavachPreferences.setBlockingEnabled(
@@ -490,8 +546,6 @@ fun RulesScreen() {
 
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
-                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
-
                                 val showBatteryDialog = remember { mutableStateOf(false) }
 
                                 KavachCompactConfigItem(
@@ -526,6 +580,68 @@ fun RulesScreen() {
                                                 },
                                                 onDismiss = { showBatteryDialog.value = false }
                                         )
+                                }
+
+                                if (showUninstallProtectionDialog.value) {
+                                        com.kavach.app.ui.components.UninstallProtectionDialog(
+                                                onDismiss = {
+                                                        showUninstallProtectionDialog.value = false
+                                                },
+                                                onConfirmConfig = {
+                                                        showUninstallProtectionDialog.value = false
+                                                        // Set pending state
+                                                        pendingUninstallProtectionEnable.value =
+                                                                true
+
+                                                        // Proceed to system dialog
+                                                        val componentName =
+                                                                android.content.ComponentName(
+                                                                        context,
+                                                                        com.kavach.app.admin
+                                                                                        .KavachDeviceAdminReceiver::class
+                                                                                .java
+                                                                )
+                                                        val intent =
+                                                                Intent(
+                                                                                android.app.admin
+                                                                                        .DevicePolicyManager
+                                                                                        .ACTION_ADD_DEVICE_ADMIN
+                                                                        )
+                                                                        .apply {
+                                                                                putExtra(
+                                                                                        android.app
+                                                                                                .admin
+                                                                                                .DevicePolicyManager
+                                                                                                .EXTRA_DEVICE_ADMIN,
+                                                                                        componentName
+                                                                                )
+                                                                                putExtra(
+                                                                                        android.app
+                                                                                                .admin
+                                                                                                .DevicePolicyManager
+                                                                                                .EXTRA_ADD_EXPLANATION,
+                                                                                        "Recommended to prevent uninstalling Kavach while a block is active."
+                                                                                )
+                                                                        }
+                                                        context.startActivity(intent)
+                                                }
+                                        )
+                                }
+
+                                if (showRebootAccessibilityDialog.value) {
+                                        com.kavach.app.ui.components
+                                                .AccessibilityAuthorizationDialog(
+                                                        onDismissRequest = {
+                                                                showRebootAccessibilityDialog
+                                                                        .value = false
+                                                        },
+                                                        onEnableClick = {
+                                                                pendingRebootBlockEnable.value =
+                                                                        true
+                                                                showRebootAccessibilityDialog
+                                                                        .value = false
+                                                        }
+                                                )
                                 }
                         }
                 }

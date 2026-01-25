@@ -1,10 +1,6 @@
 package com.kavach.app.ui.screens
 
-import android.Manifest
 import android.content.res.Configuration
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -21,10 +17,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Warning
@@ -132,7 +126,10 @@ fun HomeScreen() {
         // Dialogs
         var showLockDialog by remember { mutableStateOf(false) }
         var showStatusOverlay by remember { mutableStateOf(false) }
-        var showPermissionDialog by remember { mutableStateOf(false) }
+
+        // Permission States
+        var showBatteryDialog by remember { mutableStateOf(false) }
+        var showAccessibilityDialog by remember { mutableStateOf(false) }
         var showCelebrationDialog by remember { mutableStateOf(false) }
 
         // Milestone Celebration Logic
@@ -183,15 +180,45 @@ fun HomeScreen() {
                 }
         }
 
-        // Check permissions and show lock type selection
+        // Initial Permission Check on Launch
+        LaunchedEffect(Unit) {
+                // 1. Check Battery Optimization
+                val isBatteryOptimized = PermissionUtils.isBatteryOptimizationIgnored(context)
+                val hasSeenBatteryDialog = KavachPreferences.getHasSeenBatteryDialog(context)
+
+                if (!isBatteryOptimized && !hasSeenBatteryDialog) {
+                        showBatteryDialog = true
+                } else {
+                        // 2. If Battery is handled/skipped, check Accessibility
+                        val hasAccessibility =
+                                PermissionUtils.isAccessibilityServiceEnabled(context)
+                        val hasSeenAccessibilityDialog =
+                                KavachPreferences.getHasSeenAccessibilityDialog(context)
+
+                        if (!hasAccessibility && !hasSeenAccessibilityDialog) {
+                                showAccessibilityDialog = true
+                        }
+                }
+        }
+
+        // Auto-dismiss Accessibility Dialog if permission is granted while it's open
+        val hasAccessibilityState =
+                remember(currentTime) { PermissionUtils.isAccessibilityServiceEnabled(context) }
+        LaunchedEffect(hasAccessibilityState) {
+                if (hasAccessibilityState && showAccessibilityDialog) {
+                        showAccessibilityDialog = false
+                        KavachPreferences.setHasSeenAccessibilityDialog(context, true)
+                }
+        }
+
+        // Check permissions and show lock type selection (On Button Click)
         fun checkPermissionsAndShowLockTypeDialog() {
                 val hasAccessibility = PermissionUtils.isAccessibilityServiceEnabled(context)
-
                 // Only Accessibility is strictly required to enter the lock configuration
                 if (hasAccessibility) {
                         showLockTypeSelection = true
                 } else {
-                        showPermissionDialog = true
+                        showAccessibilityDialog = true
                 }
         }
 
@@ -946,8 +973,47 @@ fun HomeScreen() {
                 }
 
                 // Overlays
-                if (showPermissionDialog) {
-                        PermissionRequirementDialog(onDismiss = { showPermissionDialog = false })
+
+                // 1. Battery Optimization Dialog
+                if (showBatteryDialog) {
+                        com.kavach.app.ui.components.BatteryAuthorizationDialog(
+                                onDismissResult = { actionTaken ->
+                                        showBatteryDialog = false
+                                        // Mark as seen so we don't nag again on startup
+                                        KavachPreferences.setHasSeenBatteryDialog(context, true)
+
+                                        // Check Accessibility next
+                                        val hasAccessibility =
+                                                PermissionUtils.isAccessibilityServiceEnabled(
+                                                        context
+                                                )
+                                        if (!hasAccessibility) {
+                                                showAccessibilityDialog = true
+                                        }
+                                }
+                        )
+                }
+
+                // 2. Accessibility Dialog
+                if (showAccessibilityDialog) {
+                        val hasAccessibility =
+                                PermissionUtils.isAccessibilityServiceEnabled(context)
+                        // Auto-dismiss if permission gained (e.g. returning from settings)
+                        if (hasAccessibility) {
+                                showAccessibilityDialog = false
+                        }
+
+                        if (!hasAccessibility) {
+                                com.kavach.app.ui.components.AccessibilityAuthorizationDialog(
+                                        onDismissRequest = {
+                                                KavachPreferences.setHasSeenAccessibilityDialog(
+                                                        context,
+                                                        true
+                                                )
+                                                showAccessibilityDialog = false
+                                        }
+                                )
+                        }
                 }
 
                 // Lock Type Selection Dialog
@@ -1368,269 +1434,6 @@ fun NoneUnlockConfirmDialog(onDismiss: () -> Unit, onConfirm: () -> Unit, onAddL
                                                 fontWeight = FontWeight.SemiBold
                                         )
                                 }
-                        }
-                }
-        }
-}
-
-@Composable
-fun PermissionRequirementDialog(onDismiss: () -> Unit) {
-        val context = LocalContext.current
-
-        // Auto-refresh permission status to detect when user grants them
-        var refreshTrigger by remember { mutableIntStateOf(0) }
-
-        val lifecycleOwner = LocalLifecycleOwner.current
-        LaunchedEffect(Unit) {
-                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                        refreshTrigger++ // Immediate check on resume
-                        while (true) {
-                                delay(500) // Check every 500ms
-                                refreshTrigger++
-                        }
-                }
-        }
-
-        // Determine which permissions are missing
-        val isAccessibilityEnabled =
-                remember(refreshTrigger) { PermissionUtils.isAccessibilityServiceEnabled(context) }
-        val isDeviceAdminEnabled =
-                remember(refreshTrigger) { PermissionUtils.isDeviceAdminActive(context) }
-        val isBatteryOptimizationDisabled =
-                remember(refreshTrigger) { PermissionUtils.isBatteryOptimizationIgnored(context) }
-        val isNotificationPermissionGranted =
-                remember(refreshTrigger) {
-                        PermissionUtils.isNotificationPermissionGranted(context)
-                }
-
-        // Auto-dismiss when the strict requirement (Accessibility) is met.
-        // Other permissions are optional/recommended.
-        LaunchedEffect(isAccessibilityEnabled) {
-                if (isAccessibilityEnabled) {
-                        onDismiss()
-                }
-        }
-
-        // Notification permission launcher (Android 13+)
-        val notificationPermissionLauncher =
-                rememberLauncherForActivityResult(
-                        contract = ActivityResultContracts.RequestPermission()
-                ) { isGranted ->
-                        if (isGranted) {
-                                // Permission granted, dialog will auto-refresh and detect it
-                        }
-                }
-
-        KavachDialog(onDismissRequest = onDismiss) {
-                Column(
-                        modifier = Modifier.verticalScroll(rememberScrollState()),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                        // Icon
-                        Box(
-                                modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-                                contentAlignment = Alignment.Center
-                        ) {
-                                KavachIconBox(
-                                        icon = Icons.Default.Warning,
-                                        tint = KavachWarning,
-                                        containerColor = KavachWarning.copy(alpha = 0.1f),
-                                        boxSize = 64.dp,
-                                        iconSize = 32.dp,
-                                        shape = CircleShape
-                                )
-                        }
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                                text = "Setup Required",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                textAlign = TextAlign.Center
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Text(
-                                text = "Accessibility Service is required to block apps.",
-                                color = Color.White.copy(alpha = 0.7f),
-                                textAlign = TextAlign.Center,
-                                fontSize = 15.sp,
-                                lineHeight = 22.sp
-                        )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        Column(
-                                modifier =
-                                        Modifier.fillMaxWidth()
-                                                .background(
-                                                        Color.White.copy(alpha = 0.05f),
-                                                        RoundedCornerShape(12.dp)
-                                                )
-                                                .padding(16.dp)
-                        ) {
-                                // Strict Requirement: Accessibility Service
-                                if (!isAccessibilityEnabled) {
-                                        PermissionItem(
-                                                text = "Accessibility Service",
-                                                subText = "Required to lock apps",
-                                                isMissing = true
-                                        )
-                                }
-
-                                // Optional / Recommended: Device Admin
-                                if (!isDeviceAdminEnabled) {
-                                        if (!isAccessibilityEnabled)
-                                                Spacer(modifier = Modifier.height(12.dp))
-                                        PermissionItem(
-                                                text = "Device Admin (Recommended)",
-                                                subText = "Prevents uninstall during blocks",
-                                                isMissing = true,
-                                                isOptional = true
-                                        )
-                                }
-
-                                // Optional / Recommended: Battery Optimization
-                                if (!isBatteryOptimizationDisabled) {
-                                        if (!isAccessibilityEnabled || !isDeviceAdminEnabled)
-                                                Spacer(modifier = Modifier.height(12.dp))
-                                        PermissionItem(
-                                                text = "Ignore Battery Opt (Recommended)",
-                                                subText = "Prevents app from being killed",
-                                                isMissing = true,
-                                                isOptional = true
-                                        )
-                                }
-
-                                // Optional: Notification Permission
-                                if (!isNotificationPermissionGranted &&
-                                                Build.VERSION.SDK_INT >=
-                                                        Build.VERSION_CODES.TIRAMISU
-                                ) {
-                                        if (!isAccessibilityEnabled ||
-                                                        !isDeviceAdminEnabled ||
-                                                        !isBatteryOptimizationDisabled
-                                        ) {
-                                                Spacer(modifier = Modifier.height(12.dp))
-                                        }
-                                        PermissionItem(
-                                                text = "Notifications (Optional)",
-                                                subText = "For timer alerts",
-                                                isMissing = true,
-                                                isOptional = true
-                                        )
-                                }
-                        }
-
-                        Spacer(modifier = Modifier.height(32.dp))
-
-                        // Actions
-                        Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                                // Primary Action: Accessibility
-                                if (!isAccessibilityEnabled) {
-                                        KavachPrimaryButton(
-                                                text = "Enable Accessibility",
-                                                onClick = {
-                                                        val intent =
-                                                                android.content.Intent(
-                                                                        android.provider.Settings
-                                                                                .ACTION_ACCESSIBILITY_SETTINGS
-                                                                )
-                                                        context.startActivity(intent)
-                                                        // Don't dismiss - dialog will auto-dismiss
-                                                        // when permission is granted
-                                                }
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                }
-
-                                // Secondary Actions (Optional)
-                                if (!isDeviceAdminEnabled) {
-                                        KavachSecondaryButton(
-                                                text = "Enable Device Admin",
-                                                onClick = {
-                                                        val componentName =
-                                                                android.content.ComponentName(
-                                                                        context,
-                                                                        com.kavach.app.admin
-                                                                                        .KavachDeviceAdminReceiver::class
-                                                                                .java
-                                                                )
-                                                        val intent =
-                                                                android.content.Intent(
-                                                                                android.app.admin
-                                                                                        .DevicePolicyManager
-                                                                                        .ACTION_ADD_DEVICE_ADMIN
-                                                                        )
-                                                                        .apply {
-                                                                                putExtra(
-                                                                                        android.app
-                                                                                                .admin
-                                                                                                .DevicePolicyManager
-                                                                                                .EXTRA_DEVICE_ADMIN,
-                                                                                        componentName
-                                                                                )
-                                                                                putExtra(
-                                                                                        android.app
-                                                                                                .admin
-                                                                                                .DevicePolicyManager
-                                                                                                .EXTRA_ADD_EXPLANATION,
-                                                                                        "Recommended to prevent uninstalling Kavach while a block is active."
-                                                                                )
-                                                                        }
-                                                        context.startActivity(intent)
-                                                }
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                }
-
-                                if (!isBatteryOptimizationDisabled) {
-                                        KavachSecondaryButton(
-                                                text = "Ignore Battery Optimization",
-                                                onClick = {
-                                                        val intent =
-                                                                android.content.Intent(
-                                                                                android.provider
-                                                                                        .Settings
-                                                                                        .ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
-                                                                        )
-                                                                        .apply {
-                                                                                data =
-                                                                                        android.net
-                                                                                                .Uri
-                                                                                                .parse(
-                                                                                                        "package:${context.packageName}"
-                                                                                                )
-                                                                        }
-                                                        context.startActivity(intent)
-                                                }
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                }
-
-                                if (!isNotificationPermissionGranted &&
-                                                Build.VERSION.SDK_INT >=
-                                                        Build.VERSION_CODES.TIRAMISU
-                                ) {
-                                        KavachSecondaryButton(
-                                                text = "Allow Notifications",
-                                                onClick = {
-                                                        notificationPermissionLauncher.launch(
-                                                                Manifest.permission
-                                                                        .POST_NOTIFICATIONS
-                                                        )
-                                                }
-                                        )
-                                        Spacer(modifier = Modifier.height(12.dp))
-                                }
-
-                                KavachSecondaryButton(text = "Close", onClick = onDismiss)
                         }
                 }
         }

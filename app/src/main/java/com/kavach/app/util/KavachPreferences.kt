@@ -211,4 +211,28 @@ object KavachPreferences {
     val current = prefs.getInt(KEY_TIMER_HELPER_SHOWN_COUNT, 0)
     prefs.edit().putInt(KEY_TIMER_HELPER_SHOWN_COUNT, current + 1).apply()
   }
+
+  private const val KEY_HAS_SEEN_BATTERY_DIALOG = "has_seen_battery_dialog"
+
+  fun getHasSeenBatteryDialog(context: Context): Boolean {
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    return prefs.getBoolean(KEY_HAS_SEEN_BATTERY_DIALOG, false)
+  }
+
+  fun setHasSeenBatteryDialog(context: Context, hasSeen: Boolean) {
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    prefs.edit().putBoolean(KEY_HAS_SEEN_BATTERY_DIALOG, hasSeen).apply()
+  }
+
+  private const val KEY_HAS_SEEN_ACCESSIBILITY_DIALOG = "has_seen_accessibility_dialog"
+
+  fun getHasSeenAccessibilityDialog(context: Context): Boolean {
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    return prefs.getBoolean(KEY_HAS_SEEN_ACCESSIBILITY_DIALOG, false)
+  }
+
+  fun setHasSeenAccessibilityDialog(context: Context, hasSeen: Boolean) {
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    prefs.edit().putBoolean(KEY_HAS_SEEN_ACCESSIBILITY_DIALOG, hasSeen).apply()
+  }
 }
