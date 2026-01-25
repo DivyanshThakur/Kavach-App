@@ -89,15 +89,6 @@ object KavachPreferences {
     KavachRepository.updateInstaSearchBlockState(enabled)
   }
 
-  // --- Family Filter ---
-  fun isFamilyFilterEnabled(context: Context): Boolean {
-    return KavachRepository.isFamilyFilterEnabled.value
-  }
-
-  fun setFamilyFilterEnabled(context: Context, enabled: Boolean) {
-    KavachRepository.updateFamilyFilterState(enabled)
-  }
-
   // --- Battery Protection ---
   fun isBatteryProtectionEnabled(context: Context): Boolean {
     return KavachRepository.isBatteryProtectionEnabled.value

@@ -461,45 +461,6 @@ fun RulesScreen() {
 
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
-                                var isFamilyFilterEnabled by remember {
-                                        mutableStateOf(
-                                                KavachPreferences.isFamilyFilterEnabled(context)
-                                        )
-                                }
-                                KavachCompactRuleItem(
-                                        title = "Block Unsupported Browser & Incognito",
-                                        checked = isFamilyFilterEnabled,
-                                        enabled = !isLocked || !isFamilyFilterEnabled,
-                                        onCheckedChange = {
-                                                isFamilyFilterEnabled = it
-                                                KavachPreferences.setFamilyFilterEnabled(
-                                                        context,
-                                                        it
-                                                )
-                                        },
-                                        onLongPress = {
-                                                infoDialogData =
-                                                        RuleInfo(
-                                                                title =
-                                                                        "Block Unsupported Browser & Incognito",
-                                                                enabledText =
-                                                                        "Restricts web browsing to supported browsers (like Chrome) and blocks Incognito mode.",
-                                                                disabledText =
-                                                                        "All browsers and modes are allowed."
-                                                        )
-                                        },
-                                        onDisabledClick = {
-                                                Toast.makeText(
-                                                                context,
-                                                                "Cannot change this while blocker is active",
-                                                                Toast.LENGTH_SHORT
-                                                        )
-                                                        .show()
-                                        }
-                                )
-
-                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
-
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
                                 var isBatteryProtectionEnabled by remember {

@@ -47,9 +47,6 @@ interface UserPreferencesDao {
   @Query("UPDATE user_preferences SET isInstaSearchBlockEnabled = :enabled WHERE id = 1")
   suspend fun updateInstaSearchBlockEnabled(enabled: Boolean)
 
-  @Query("UPDATE user_preferences SET isFamilyFilterEnabled = :enabled WHERE id = 1")
-  suspend fun updateFamilyFilterEnabled(enabled: Boolean)
-
   @Query("UPDATE user_preferences SET batteryProtectionEnabled = :enabled WHERE id = 1")
   suspend fun updateBatteryProtectionEnabled(enabled: Boolean)
 

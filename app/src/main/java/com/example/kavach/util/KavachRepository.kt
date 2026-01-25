@@ -61,10 +61,6 @@ object KavachRepository {
     preferenceFlow({ it.isDeveloperOptionsBlockEnabled }, false)
   }
 
-  val isFamilyFilterEnabled: StateFlow<Boolean> by lazy {
-    preferenceFlow({ it.isFamilyFilterEnabled }, false)
-  }
-
   val isBatteryProtectionEnabled: StateFlow<Boolean> by lazy {
     preferenceFlow({ it.batteryProtectionEnabled }, false)
   }
@@ -199,10 +195,6 @@ object KavachRepository {
     repositoryScope.launch {
       database?.userPreferencesDao()?.updateInstaSearchBlockEnabled(enabled)
     }
-  }
-
-  fun updateFamilyFilterState(enabled: Boolean) {
-    repositoryScope.launch { database?.userPreferencesDao()?.updateFamilyFilterEnabled(enabled) }
   }
 
   fun updateBatteryProtectionEnabled(enabled: Boolean) {

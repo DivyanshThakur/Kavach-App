@@ -88,29 +88,6 @@ class PowerMenuAccessibilityService : AccessibilityService() {
             )
     private const val ID_PLAYER_SEEKBAR = "com.google.android.youtube:id/player_seekbar"
 
-    // Family Filter - Incognito Detection
-    // Browsers
-    private const val PKG_CHROME = "com.android.chrome"
-    private val SUPPORTED_BROWSERS = setOf(PKG_CHROME)
-
-    // Known Browsers to Block (if not in supported list)
-    private val KNOWN_BROWSERS_PREFIXES =
-            listOf(
-                    "com.sec.android.app.sbrowser", // Samsung
-                    "com.opera.browser", // Opera
-                    "org.mozilla.firefox", // Firefox
-                    "com.microsoft.emmx", // Edge
-                    "com.duckduckgo.mobile.android", // DuckDuckGo
-                    "com.brave.browser", // Brave
-                    "com.vivaldi.browser", // Vivaldi
-                    "com.mi.globalbrowser", // Mi Browser
-                    "ai.perplexity.comet", // Comet AI Browser (Blocked)
-            )
-
-    // Incognito Keywords
-    private val INCOGNITO_KEYWORDS =
-            listOf("Incognito", "You've gone Incognito", "Close all Incognito tabs")
-
     // Debounce mechanism
     private var lastTriggerTime = 0L
     private var lastInstagramBlockTime = 0L
@@ -235,11 +212,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // 0. EARLY EXIT: If no protection is needed, return immediately to save battery.
     // We check the Repository (memory) instead of SharedPreferences (disk) for speed.
     val isBlockingActive = KavachRepository.isBlockingEffectivelyActive()
-    val isFamilyFilterActive = KavachRepository.isFamilyFilterEnabled.value
-
-    // If neither main blocker nor family filter is active, we don't need to do anything.
-    // Note: Power Dialog protection is also linked to blocking state.
-    if (!isBlockingActive && !isFamilyFilterActive) {
+    if (!isBlockingActive) {
       return
     }
 
@@ -270,11 +243,6 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // 4. Instagram Protection
     if (isBlockingActive && packageName == PKG_INSTAGRAM) {
       handleInstagramProtection(event)
-    }
-
-    // 5. Family Filter Protection
-    if (isFamilyFilterActive) {
-      handleFamilyFilterProtection(event)
     }
 
     // 6. Custom Apps Protection
@@ -861,55 +829,6 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     }
 
     return false
-  }
-
-  private fun handleFamilyFilterProtection(event: AccessibilityEvent) {
-    // MASTER CHECK: Only proceed if timer session is active (locked)
-    if (!KavachPreferences.isBlockerEffectivelyActive(this)) return
-
-    val packageName = event.packageName?.toString() ?: return
-
-    // 1. Browser Whitelisting Strategy
-
-    // Is it a supported browser?
-    if (SUPPORTED_BROWSERS.contains(packageName)) {
-      // Proceed to check content
-      checkBrowserContent(event)
-      return
-    }
-
-    // Is it an unsupported known browser?
-    val isUnsupportedBrowser = KNOWN_BROWSERS_PREFIXES.any { packageName.startsWith(it) }
-    if (isUnsupportedBrowser) {
-      Log.d(TAG, "ALLOWED: Unsupported Browser detected: $packageName")
-      // Don't block, just warn that protection is limited
-      // We limit this to debug or a single toast to avoid spamming, but for now a simple check is
-      // fine
-      // or we can just rely on the user knowing.
-      // Let's show a toast occasionally? Or just allow it.
-      // For now, silently allow to prevent user frustration, as per "Global Support" goal.
-      return
-    }
-  }
-
-  private fun checkBrowserContent(event: AccessibilityEvent) {
-    val text = getEventText(event)
-    val contentDesc = getEventContentDescription(event)
-
-    // Simple Keyword Detection for Incognito
-    val isIncognito = containsAnyKeyword(text, contentDesc, INCOGNITO_KEYWORDS)
-
-    if (isIncognito) {
-      Log.d(TAG, "BLOCKED: Chrome Incognito Mode detected")
-      // Instant Back
-      performGlobalAction(GLOBAL_ACTION_BACK)
-      android.widget.Toast.makeText(
-                      this,
-                      "Incognito Mode is Blocked",
-                      android.widget.Toast.LENGTH_SHORT
-              )
-              .show()
-    }
   }
 
   // ============================================================================

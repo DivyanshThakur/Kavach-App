@@ -21,9 +21,6 @@ data class UserPreferences(
         val isReelsBlockEnabled: Boolean = false,
         val isInstaSearchBlockEnabled: Boolean = false,
 
-        // Family Filter
-        val isFamilyFilterEnabled: Boolean = false,
-
         // Battery Optimization
         val batteryProtectionEnabled: Boolean = false,
         val batteryProtectionConfig: String = "20:WARN|15:WARN|10:NOTIFY|5:STRICT",
