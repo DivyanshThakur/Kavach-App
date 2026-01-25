@@ -59,6 +59,18 @@ class PowerMenuAccessibilityService : AccessibilityService() {
                     "PowerOffDialog"
             )
 
+    private val BROWSER_PACKAGES =
+            listOf(
+                    "com.android.chrome",
+                    "org.mozilla.firefox",
+                    "com.microsoft.emobile",
+                    "com.sec.android.app.sbrowser",
+                    "com.opera.browser",
+                    "com.brave.browser",
+                    "com.duckduckgo.mobile.android",
+                    "com.google.android.googlequicksearchbox"
+            )
+
     private val POWER_KEYWORDS =
             listOf("power off", "restart", "reboot", "shutdown", "emergency mode", "medical info")
 
@@ -92,6 +104,15 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     private var lastTriggerTime = 0L
     private var lastInstagramBlockTime = 0L
     private const val INSTAGRAM_BLOCK_COOLDOWN_MS = 400L // 400ms cooldown after blocking
+
+    private val URL_BAR_IDS =
+            listOf(
+                    "com.android.chrome:id/url_bar",
+                    "org.mozilla.firefox:id/mozac_browser_toolbar_url_view",
+                    "com.microsoft.emobile:id/url_bar",
+                    "com.brave.browser:id/url_bar",
+                    "com.opera.browser:id/url_field"
+            )
 
     var isServiceRunning = false
       private set
@@ -225,30 +246,33 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     }
 
     // 1. Check for Power Dialog (Only if blocking is active)
-    if (isBlockingActive && isPowerDialog(className, event, packageName)) {
+    if (isPowerDialog(className, event, packageName)) {
       handlePowerDialogDetected()
       return
     }
 
     // 2. Check for Settings Protection
-    if (isBlockingActive && packageName == PKG_SETTINGS) {
+    if (packageName == PKG_SETTINGS) {
       handleSettingsProtection(event)
     }
 
     // 3. YouTube Shorts Protection
-    if (isBlockingActive && packageName == PKG_YOUTUBE) {
+    if (packageName == PKG_YOUTUBE) {
       handleYouTubeProtection(event)
     }
 
     // 4. Instagram Protection
-    if (isBlockingActive && packageName == PKG_INSTAGRAM) {
+    if (packageName == PKG_INSTAGRAM) {
       handleInstagramProtection(event)
     }
 
-    // 6. Custom Apps Protection
-    if (isBlockingActive) {
-      handleDistractingAppsProtection(event)
+    // 5. Browser Protection
+    if (BROWSER_PACKAGES.contains(packageName)) {
+      handleBrowserProtection(event)
     }
+
+    // 6. Custom Apps Protection
+    handleDistractingAppsProtection(event)
   }
 
   private fun handleDistractingAppsProtection(event: AccessibilityEvent) {
@@ -273,6 +297,94 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   // App-Specific Protection Methods
   // ============================================================================
 
+  private fun handleBrowserProtection(event: AccessibilityEvent) {
+    // MASTER CHECK: Locked session only
+    if (!KavachRepository.isBlockingEffectivelyActive()) return
+
+    val packageName = event.packageName?.toString() ?: "browser"
+    val root = rootInActiveWindow ?: event.source ?: return
+
+    // DIRECT URL CHECK
+    // We strictly look for the URL patterns ONLY in the address bar.
+    // This prevents blocking when "Instagram" is just mentioned on a webpage or search result.
+
+    val url = detectUrlFromAddressBar(root)
+    if (url.isBlank()) return
+
+    // 1. YouTube Shorts
+    if (KavachRepository.isShortsBlockEnabled.value) {
+      if (url.contains("youtube.com/shorts", ignoreCase = true)) {
+        Log.d(TAG, "BLOCKED: Browser Shorts detected ($packageName)")
+        KavachRepository.logBlockEvent(BlockType.REEL, packageName)
+        blockAndNavigateHome("Kavach: Shorts Blocked")
+        return
+      }
+    }
+
+    // 2. Instagram Reels
+    if (KavachRepository.isReelsBlockEnabled.value) {
+      // "reel" matches both /reels (feed) and /reel/id (individual)
+      if (url.contains("instagram.com/reel", ignoreCase = true)) {
+        Log.d(TAG, "BLOCKED: Browser Reels detected ($packageName)")
+        KavachRepository.logBlockEvent(BlockType.REEL, packageName)
+        blockAndNavigateHome("Kavach: Reels Blocked")
+        return
+      }
+    }
+
+    // 3. Instagram Explore/Search
+    if (KavachRepository.isInstaSearchBlockEnabled.value) {
+      if (url.contains("instagram.com/explore", ignoreCase = true)) {
+        Log.d(TAG, "BLOCKED: Browser Explore detected ($packageName)")
+        KavachRepository.logBlockEvent(BlockType.INSTA_SEARCH, packageName)
+        blockAndNavigateHome("Kavach: Explore Blocked")
+        return
+      }
+    }
+  }
+
+  /** Scans the view hierarchy for known URL bar resource IDs and returns the text content. */
+  private fun detectUrlFromAddressBar(root: AccessibilityNodeInfo?): String {
+    if (root == null) return ""
+
+    for (id in URL_BAR_IDS) {
+      val nodes = root.findAccessibilityNodeInfosByViewId(id)
+      if (!nodes.isNullOrEmpty()) {
+        for (node in nodes) {
+          val text = node.text?.toString()
+          if (!text.isNullOrBlank()) {
+            return text
+          }
+        }
+      }
+    }
+    return ""
+  }
+
+  /**
+   * Simple recursive check for a specific string in any node's text or content description.
+   * Case-insensitive.
+   */
+  private fun containsStringRecursive(node: AccessibilityNodeInfo?, target: String): Boolean {
+    if (node == null) return false
+
+    // Check current node
+    val text = node.text?.toString() ?: ""
+    val desc = node.contentDescription?.toString() ?: ""
+
+    if (text.contains(target, ignoreCase = true) || desc.contains(target, ignoreCase = true)) {
+      return true
+    }
+
+    // Check children
+    val count = node.childCount
+    for (i in 0 until count) {
+      if (containsStringRecursive(node.getChild(i), target)) {
+        return true
+      }
+    }
+    return false
+  }
   @Suppress("UNUSED_PARAMETER")
   private fun handleYouTubeProtection(event: AccessibilityEvent) {
     // MASTER CHECK: Locked session only
