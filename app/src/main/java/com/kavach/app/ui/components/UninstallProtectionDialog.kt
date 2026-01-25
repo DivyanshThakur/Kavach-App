@@ -42,84 +42,123 @@ fun UninstallProtectionDialog(
         onDismiss: () -> Unit,
         onConfirmConfig: () -> Unit // Launched when user agrees to proceed to system dialog
 ) {
-  KavachDialog(onDismissRequest = onDismiss) {
-    Box(
-            modifier = Modifier.fillMaxWidth().wrapContentHeight(),
-            contentAlignment = Alignment.Center
-    ) {
-      KavachIconBox(
-              icon = Icons.Default.AdminPanelSettings,
-              tint = KavachPurple,
-              containerColor = KavachPurple.copy(alpha = 0.2f),
-              boxSize = 64.dp,
-              iconSize = 32.dp,
-              shape = CircleShape
-      )
-    }
+        KavachDialog(onDismissRequest = onDismiss) {
+                Box(
+                        modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+                        contentAlignment = Alignment.Center
+                ) {
+                        KavachIconBox(
+                                icon = Icons.Default.AdminPanelSettings,
+                                tint = KavachPurple,
+                                containerColor = KavachPurple.copy(alpha = 0.2f),
+                                boxSize = 64.dp,
+                                iconSize = 32.dp,
+                                shape = CircleShape
+                        )
+                }
 
-    Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(20.dp))
 
-    Text(
-            "Uninstall Protection",
-            color = Color.White,
-            fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-    )
+                Text(
+                        "Uninstall Protection",
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                )
 
-    Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-    Text(
-            text = "To prevent bypassing the blocker, Kavach needs Device Admin privileges.",
-            color = Color.White.copy(alpha = 0.9f),
-            textAlign = TextAlign.Center,
-            fontSize = 15.sp,
-            lineHeight = 22.sp
-    )
+                Text(
+                        text =
+                                "To prevent bypassing the blocker, Kavach needs Device Admin permission.",
+                        color = Color.White.copy(alpha = 0.9f),
+                        textAlign = TextAlign.Center,
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp
+                )
 
-    Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
-    // Info Cards (What you get / What you lose)
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      InfoRow(
-              icon = Icons.Default.Check,
-              iconTint = KavachGreen,
-              text = "Prevents you from uninstalling Kavach during active blocks."
-      )
-      InfoRow(
-              icon = Icons.Default.Close,
-              iconTint = KavachError,
-              text = "You cannot uninstall the app easily until you disable this setting."
-      )
-    }
+                // Info Cards (What you get / What you lose)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        InfoRow(
+                                icon = Icons.Default.Check,
+                                iconTint = KavachGreen,
+                                text = "Prevents uninstalling Kavach during active blocks"
+                        )
+                        InfoRow(
+                                icon = Icons.Default.Close,
+                                iconTint = KavachError,
+                                text =
+                                        "You’ll need to turn this off in settings before uninstalling"
+                        )
+                }
 
-    Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-      KavachPrimaryButton(text = "Enable Protection", onClick = onConfirmConfig)
+                Text(
+                        text = "You can disable this anytime from Kavach settings.",
+                        color = Color.White.copy(alpha = 0.6f),
+                        textAlign = TextAlign.Center,
+                        fontSize = 12.sp,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                )
 
-      KavachSecondaryButton(text = "Cancel", onClick = onDismiss)
-    }
-  }
+                Spacer(modifier = Modifier.height(32.dp))
+
+                Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                ) {
+                        Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                                KavachPrimaryButton(
+                                        text = "Enable Uninstall Protection",
+                                        onClick = onConfirmConfig
+                                )
+
+                                Text(
+                                        text = "Required for strict blocking",
+                                        color = Color.White.copy(alpha = 0.5f),
+                                        fontSize = 11.sp,
+                                        textAlign = TextAlign.Center
+                                )
+                        }
+
+                        KavachSecondaryButton(text = "Cancel", onClick = onDismiss)
+                }
+        }
 }
 
 @Composable
 private fun InfoRow(icon: ImageVector, iconTint: Color, text: String) {
-  Row(
-          modifier =
-                  Modifier.fillMaxWidth()
-                          .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-                          .padding(12.dp),
-          verticalAlignment = Alignment.CenterVertically
-  ) {
-    Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = iconTint,
-            modifier = Modifier.size(20.dp)
-    )
-    Spacer(modifier = Modifier.width(12.dp))
-    Text(text = text, color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp, lineHeight = 18.sp)
-  }
+        Row(
+                modifier =
+                        Modifier.fillMaxWidth()
+                                .background(
+                                        Color.White.copy(alpha = 0.05f),
+                                        RoundedCornerShape(12.dp)
+                                )
+                                .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+        ) {
+                Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                        text = text,
+                        color = Color.White.copy(alpha = 0.8f),
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp
+                )
+        }
 }
