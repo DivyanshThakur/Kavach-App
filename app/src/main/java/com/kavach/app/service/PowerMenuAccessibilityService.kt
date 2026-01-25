@@ -1139,19 +1139,40 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     lastBatteryLevel = batteryPct
   }
 
+  // State to track the last level we successfully processed/warned about
+  private var lastProcessedLevel = -1
+
   private fun checkBatteryThresholds(batteryPct: Int) {
+    // Optimization: If the battery level hasn't changed since we last processed it, do nothing.
+    // This prevents spamming on repeated broadcasts for the same level.
+    if (batteryPct == lastProcessedLevel) return
+
     val configStr = KavachPreferences.getBatteryProtectionConfig(this)
     val rules = BatteryConfigParser.deserialize(configStr)
 
     // Find the rule with the lowest level that is currently applicable (battery <= level)
-    // This ensures that if we have rules for 20% and 10%, at 8% the 10% rule takes precedence
-    // (assuming it's stricter or more relevant)
     val activeRule = rules.filter { batteryPct <= it.level }.minByOrNull { it.level }
 
-    if (activeRule == null) return
+    if (activeRule == null) {
+      lastProcessedLevel = batteryPct
+      return
+    }
+
+    // Logic:
+    // WARN/NOTIFY should only trigger if we crossed into a new threshold or if it's a fresh drop.
+    // However, if we are in STRICT mode, we might want to be persistent (but user asked for reduced
+    // frequency for warning).
+    // The previous issue was "warning userr by showing block screen, its too frequent".
+    // So for WARN, we only show it ONCE when he hits that level.
+
+    // Check if we already handled this constraint for this specific level drop
+    // We update lastProcessedLevel AT THE END of successful handling.
 
     when (activeRule.action) {
       BatteryProtectionAction.STRICT -> {
+        // Strict is continuous block, so we must show it every time if he tries to dismiss (but
+        // overlay handles non-dismissable)
+        // Re-showing it ensures if he managed to kill it, it comes back.
         showOverlay(
                 message = "Battery Depleted ($batteryPct%)",
                 subMessage = "Strict Lock active below ${activeRule.level}%",
@@ -1159,16 +1180,21 @@ class PowerMenuAccessibilityService : AccessibilityService() {
         )
       }
       BatteryProtectionAction.WARN -> {
-        // Warn is a dismissible overlay
-        showOverlay(
-                message = "Battery Warning ($batteryPct%)",
-                subMessage = "Please charge your phone",
-                dismissible = true
-        )
+        // Warning is dismissible. Show only if we haven't shown it for this level yet.
+        // Or if we dropped further.
+        if (batteryPct < lastProcessedLevel || lastProcessedLevel == -1) {
+          showOverlay(
+                  message = "Battery Warning ($batteryPct%)",
+                  subMessage = "Please charge your phone",
+                  dismissible = true
+          )
+        }
       }
       BatteryProtectionAction.NOTIFY -> {
         // Only notify if we just crossed the threshold to avoid spamming
-        if (lastBatteryLevel > activeRule.level) {
+        // e.g. if rule is 10%, and we go 11->10.
+        // We compare against the rule level directly.
+        if (lastProcessedLevel > activeRule.level && batteryPct <= activeRule.level) {
           android.widget.Toast.makeText(
                           this,
                           "Battery Low: $batteryPct% (Trigger: ${activeRule.level}%)",
@@ -1181,6 +1207,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
         // Do nothing
       }
     }
+
+    lastProcessedLevel = batteryPct
   }
 
   // ============================================================================

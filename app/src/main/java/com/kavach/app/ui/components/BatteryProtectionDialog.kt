@@ -20,11 +20,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.BatteryAlert
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -47,6 +49,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.kavach.app.data.models.BatteryConfigParser
 import com.kavach.app.data.models.BatteryProtectionAction
 import com.kavach.app.data.models.BatteryProtectionRule
+import com.kavach.app.ui.components.shared.KavachDialog
 import com.kavach.app.ui.theme.KavachBlueDark
 import com.kavach.app.ui.theme.KavachGlassGradient
 import com.kavach.app.ui.theme.KavachPurple
@@ -60,10 +63,75 @@ fun BatteryProtectionDialog(
         onDismiss: () -> Unit
 ) {
         var rules by remember { mutableStateOf(BatteryConfigParser.deserialize(initialConfigRaw)) }
+        // Ensure default rules are populated if empty
         if (rules.isEmpty()) {
                 rules = BatteryConfigParser.getDefaultConfig()
         }
         var isEnabled by remember { mutableStateOf(initialEnabled) }
+        var showConfirmation by remember { mutableStateOf(false) }
+        var showInfoDialog by remember { mutableStateOf(false) }
+
+        if (showInfoDialog) {
+                BatteryInfoDialog(onDismiss = { showInfoDialog = false })
+        }
+
+        if (showConfirmation) {
+                KavachDialog(onDismissRequest = { showConfirmation = false }) {
+                        Text(
+                                text = "Confirm Battery Lock",
+                                style =
+                                        MaterialTheme.typography.titleLarge.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White
+                                        )
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                                text =
+                                        if (isLocked)
+                                                "You are about to enable Smart Battery Lock while a strict blocking session is active.\n\nOnce saved, you CANNOT disable this or change settings until your blocking session ends."
+                                        else
+                                                "You are enabling Smart Battery Lock.\n\nYour device features will be limited based on the battery level configuration.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.8f),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                        ) {
+                                Button(
+                                        onClick = { showConfirmation = false },
+                                        colors =
+                                                ButtonDefaults.buttonColors(
+                                                        containerColor = Color.Transparent
+                                                )
+                                ) { Text("Cancel", color = Color.White.copy(alpha = 0.7f)) }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Button(
+                                        onClick = {
+                                                onSave(
+                                                        BatteryConfigParser.serialize(rules),
+                                                        isEnabled
+                                                )
+                                                showConfirmation = false
+                                                onDismiss()
+                                        },
+                                        colors =
+                                                ButtonDefaults.buttonColors(
+                                                        containerColor = KavachPurple
+                                                )
+                                ) {
+                                        Text(
+                                                "Enable",
+                                                color = Color.White,
+                                                fontWeight = FontWeight.Bold
+                                        )
+                                }
+                        }
+                }
+        }
 
         Dialog(
                 onDismissRequest = onDismiss,
@@ -140,6 +208,14 @@ fun BatteryProtectionDialog(
                                                                 color = Color.White
                                                         )
                                         )
+                                        Spacer(modifier = Modifier.weight(1f))
+                                        IconButton(onClick = { showInfoDialog = true }) {
+                                                Icon(
+                                                        imageVector = Icons.Default.Info,
+                                                        contentDescription = "Info",
+                                                        tint = Color.White.copy(alpha = 0.7f)
+                                                )
+                                        }
                                 }
 
                                 Spacer(modifier = Modifier.height(20.dp))
@@ -159,18 +235,45 @@ fun BatteryProtectionDialog(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
-                                        Text(
-                                                text = "Enable Protection",
-                                                style =
-                                                        MaterialTheme.typography.bodyLarge.copy(
-                                                                fontWeight = FontWeight.Medium
-                                                        ),
-                                                color = Color.White
-                                        )
+                                        Column {
+                                                Text(
+                                                        text = "Enable Protection",
+                                                        style =
+                                                                MaterialTheme.typography.bodyLarge
+                                                                        .copy(
+                                                                                fontWeight =
+                                                                                        FontWeight
+                                                                                                .Medium
+                                                                        ),
+                                                        color = Color.White
+                                                )
+                                                if (isLocked && isEnabled) {
+                                                        Text(
+                                                                text = "Locked by session",
+                                                                style =
+                                                                        MaterialTheme.typography
+                                                                                .labelSmall,
+                                                                color = KavachPurple
+                                                        )
+                                                }
+                                        }
+
                                         Switch(
                                                 checked = isEnabled,
-                                                onCheckedChange = { if (!isLocked) isEnabled = it },
-                                                enabled = !isLocked,
+                                                onCheckedChange = {
+                                                        // Allow enabling even if global lock is on,
+                                                        // but DON'T allow disabling if global lock
+                                                        // is on AND it was already enabled
+                                                        if (!isLocked || !isEnabled) {
+                                                                isEnabled = it
+                                                        }
+                                                },
+                                                enabled =
+                                                        !(isLocked &&
+                                                                initialEnabled), // Disable toggle
+                                                // ONLY if locked
+                                                // AND initially
+                                                // enabled
                                                 colors =
                                                         SwitchDefaults.colors(
                                                                 checkedThumbColor = Color.White,
@@ -205,15 +308,18 @@ fun BatteryProtectionDialog(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                        PresetButton("Gentle", enabled = isEnabled && !isLocked) {
-                                                rules = BatteryConfigParser.getGentleConfig()
-                                        }
-                                        PresetButton("Balanced", enabled = isEnabled && !isLocked) {
-                                                rules = BatteryConfigParser.getBalancedConfig()
-                                        }
-                                        PresetButton("Strict", enabled = isEnabled && !isLocked) {
-                                                rules = BatteryConfigParser.getStrictConfig()
-                                        }
+                                        PresetButton(
+                                                "Gentle",
+                                                enabled = isEnabled && !(isLocked && initialEnabled)
+                                        ) { rules = BatteryConfigParser.getGentleConfig() }
+                                        PresetButton(
+                                                "Balanced",
+                                                enabled = isEnabled && !(isLocked && initialEnabled)
+                                        ) { rules = BatteryConfigParser.getBalancedConfig() }
+                                        PresetButton(
+                                                "Strict",
+                                                enabled = isEnabled && !(isLocked && initialEnabled)
+                                        ) { rules = BatteryConfigParser.getStrictConfig() }
                                 }
 
                                 Spacer(modifier = Modifier.height(24.dp))
@@ -234,9 +340,15 @@ fun BatteryProtectionDialog(
                                         rules.forEach { rule ->
                                                 BatteryRuleRow(
                                                         rule = rule,
-                                                        isLocked = isLocked || !isEnabled,
+                                                        isLocked =
+                                                                !isEnabled ||
+                                                                        (isLocked &&
+                                                                                initialEnabled),
                                                         onActionSelected = { newAction ->
-                                                                if (!isLocked && isEnabled) {
+                                                                if (isEnabled &&
+                                                                                !(isLocked &&
+                                                                                        initialEnabled)
+                                                                ) {
                                                                         rules =
                                                                                 rules.map {
                                                                                         if (it.level ==
@@ -272,35 +384,146 @@ fun BatteryProtectionDialog(
 
                                         Button(
                                                 onClick = {
-                                                        if (!isLocked) {
-                                                                onSave(
-                                                                        BatteryConfigParser
-                                                                                .serialize(rules),
-                                                                        isEnabled
-                                                                )
+                                                        if (isLocked && initialEnabled) {
+                                                                // Locked and already enabled: do
+                                                                // nothing but closing
+                                                                onDismiss()
+                                                        } else {
+                                                                // Either !isLocked, or (isLocked
+                                                                // and !initialEnabled)
+                                                                if (isEnabled) {
+                                                                        // Enabling/Updating -> Show
+                                                                        // Confirmation
+                                                                        showConfirmation = true
+                                                                } else {
+                                                                        // Disabling (only possible
+                                                                        // if !isLocked) -> Save
+                                                                        // immediately
+                                                                        onSave(
+                                                                                BatteryConfigParser
+                                                                                        .serialize(
+                                                                                                rules
+                                                                                        ),
+                                                                                isEnabled
+                                                                        )
+                                                                        onDismiss()
+                                                                }
                                                         }
-                                                        onDismiss()
                                                 },
                                                 colors =
                                                         ButtonDefaults.buttonColors(
                                                                 containerColor =
-                                                                        if (isLocked)
+                                                                        if (isLocked &&
+                                                                                        initialEnabled
+                                                                        )
                                                                                 KavachPurple.copy(
                                                                                         alpha = 0.5f
                                                                                 )
                                                                         else KavachPurple
                                                         ),
-                                                enabled = !isLocked,
+                                                enabled = true,
                                                 modifier = Modifier.weight(1f)
                                         ) {
                                                 Text(
-                                                        if (isLocked) "Locked" else "Save",
+                                                        if (isLocked && initialEnabled) "Locked"
+                                                        else "Save",
                                                         fontWeight = FontWeight.Bold,
                                                         color = Color.White
                                                 )
                                         }
                                 }
                         }
+                }
+        }
+}
+
+@Composable
+fun BatteryInfoDialog(onDismiss: () -> Unit) {
+        Dialog(onDismissRequest = onDismiss) {
+                Box(
+                        modifier =
+                                Modifier.fillMaxWidth()
+                                        .background(KavachBlueDark, RoundedCornerShape(24.dp))
+                                        .border(
+                                                1.dp,
+                                                KavachPurple.copy(alpha = 0.3f),
+                                                RoundedCornerShape(24.dp)
+                                        )
+                                        .padding(24.dp)
+                ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                        "Understanding Modes",
+                                        style =
+                                                MaterialTheme.typography.titleLarge.copy(
+                                                        color = Color.White,
+                                                        fontWeight = FontWeight.Bold
+                                                )
+                                )
+                                Spacer(modifier = Modifier.height(24.dp))
+
+                                InfoRow(
+                                        title = "Notify Only",
+                                        desc =
+                                                "Get a simple notification when battery reaches this level.",
+                                        color = Color.White
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                InfoRow(
+                                        title = "Warning",
+                                        desc =
+                                                "Shows a full-screen warning overlay that can be dismissed. Useful for casual reminders.",
+                                        color = Color(0xFFfbbf24)
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                InfoRow(
+                                        title = "Strict Block",
+                                        desc =
+                                                "COMPLETELY BLOCKS usage until you charge your phone. No dismissal allowed.",
+                                        color = Color(0xFFef4444)
+                                )
+
+                                Spacer(modifier = Modifier.height(32.dp))
+                                Button(
+                                        onClick = onDismiss,
+                                        colors =
+                                                ButtonDefaults.buttonColors(
+                                                        containerColor = KavachPurple
+                                                ),
+                                        modifier = Modifier.fillMaxWidth()
+                                ) { Text("Got it", color = Color.White) }
+                        }
+                }
+        }
+}
+
+@Composable
+fun InfoRow(title: String, desc: String, color: Color) {
+        Row(verticalAlignment = Alignment.Top) {
+                Box(
+                        modifier =
+                                Modifier.size(8.dp)
+                                        .padding(top = 6.dp)
+                                        .background(color, CircleShape)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                        Text(
+                                title,
+                                style =
+                                        MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                color = color
+                                        )
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                                desc,
+                                style =
+                                        MaterialTheme.typography.bodyMedium.copy(
+                                                color = Color.White.copy(alpha = 0.7f)
+                                        )
+                        )
                 }
         }
 }

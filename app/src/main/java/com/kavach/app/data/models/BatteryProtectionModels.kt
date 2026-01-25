@@ -10,7 +10,7 @@ enum class BatteryProtectionAction {
     return when (this) {
       NONE -> "Ignore"
       NOTIFY -> "Notify Only"
-      WARN -> "Warning (15s)"
+      WARN -> "Warning"
       STRICT -> "Strict Block"
     }
   }
@@ -56,32 +56,32 @@ object BatteryConfigParser {
   // Default is Gentle (most lenient)
   fun getDefaultConfig(): List<BatteryProtectionRule> = getGentleConfig()
 
-  // Gentle: No force block, warn on low, notify on medium, ignore at 20%
+  // Gentle: 10% Notify, 5% Warning
   fun getGentleConfig(): List<BatteryProtectionRule> {
     return listOf(
             BatteryProtectionRule(20, BatteryProtectionAction.NONE),
-            BatteryProtectionRule(15, BatteryProtectionAction.NOTIFY),
+            BatteryProtectionRule(15, BatteryProtectionAction.NONE),
+            BatteryProtectionRule(10, BatteryProtectionAction.NOTIFY),
+            BatteryProtectionRule(5, BatteryProtectionAction.WARN)
+    )
+  }
+
+  // Balanced: 10% Warning, 5% Warning
+  fun getBalancedConfig(): List<BatteryProtectionRule> {
+    return listOf(
+            BatteryProtectionRule(20, BatteryProtectionAction.NONE),
+            BatteryProtectionRule(15, BatteryProtectionAction.NONE),
             BatteryProtectionRule(10, BatteryProtectionAction.WARN),
             BatteryProtectionRule(5, BatteryProtectionAction.WARN)
     )
   }
 
-  // Balanced: Strict at 5%, notify at 10/15/20%
-  fun getBalancedConfig(): List<BatteryProtectionRule> {
-    return listOf(
-            BatteryProtectionRule(20, BatteryProtectionAction.NOTIFY),
-            BatteryProtectionRule(15, BatteryProtectionAction.NOTIFY),
-            BatteryProtectionRule(10, BatteryProtectionAction.NOTIFY),
-            BatteryProtectionRule(5, BatteryProtectionAction.STRICT)
-    )
-  }
-
-  // Strict: Strict at 5/10%, warn at 15/20%
+  // Strict: 5% Strict Block, 10-15% Warning, 20% Notify
   fun getStrictConfig(): List<BatteryProtectionRule> {
     return listOf(
-            BatteryProtectionRule(20, BatteryProtectionAction.WARN),
+            BatteryProtectionRule(20, BatteryProtectionAction.NOTIFY),
             BatteryProtectionRule(15, BatteryProtectionAction.WARN),
-            BatteryProtectionRule(10, BatteryProtectionAction.STRICT),
+            BatteryProtectionRule(10, BatteryProtectionAction.WARN),
             BatteryProtectionRule(5, BatteryProtectionAction.STRICT)
     )
   }
