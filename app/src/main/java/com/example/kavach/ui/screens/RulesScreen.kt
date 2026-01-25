@@ -25,6 +25,7 @@ import com.example.kavach.ui.components.BatteryProtectionDialog
 import com.example.kavach.ui.components.KavachCompactConfigItem
 import com.example.kavach.ui.components.KavachCompactRuleItem
 import com.example.kavach.ui.components.KavachSlider
+import com.example.kavach.ui.components.WebsiteBlockingDialog
 import com.example.kavach.ui.components.shared.KavachGlassCard
 import com.example.kavach.ui.components.shared.KavachGlassInfoDialog
 import com.example.kavach.ui.components.shared.RuleInfo
@@ -326,6 +327,42 @@ fun RulesScreen() {
                                                 onDismiss = {
                                                         showAppSelectionDialog.value = false
                                                 },
+                                                isBlockingEnabled = isLocked
+                                        )
+                                }
+                        }
+                }
+
+                // Content Blocking Section
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Text(
+                                text = "CONTENT BLOCKING",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = KavachPurple,
+                                letterSpacing = 1.sp,
+                                modifier = Modifier.padding(start = 8.dp)
+                        )
+
+                        KavachGlassCard {
+                                val showWebBlockingDialog = remember { mutableStateOf(false) }
+
+                                KavachCompactConfigItem(
+                                        title = "Block Websites & Keywords",
+                                        onActionClick = { showWebBlockingDialog.value = true },
+                                        onLongPress = {
+                                                infoDialogData =
+                                                        RuleInfo(
+                                                                title = "Block Websites & Keywords",
+                                                                description =
+                                                                        "Add specific websites or keywords to block globally. Tap the settings icon to manage your blocklist."
+                                                        )
+                                        }
+                                )
+
+                                if (showWebBlockingDialog.value) {
+                                        WebsiteBlockingDialog(
+                                                onDismiss = { showWebBlockingDialog.value = false },
                                                 isBlockingEnabled = isLocked
                                         )
                                 }

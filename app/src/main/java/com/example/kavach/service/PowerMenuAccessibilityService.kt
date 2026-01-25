@@ -104,6 +104,9 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     private var lastTriggerTime = 0L
     private var lastInstagramBlockTime = 0L
     private const val INSTAGRAM_BLOCK_COOLDOWN_MS = 400L // 400ms cooldown after blocking
+    private var lastKeywordScanTime = 0L
+    private const val KEYWORD_SCAN_COOLDOWN_MS =
+            2000L // 2 sec debounce to prevent double-blocking during nav
 
     private val URL_BAR_IDS =
             listOf(
@@ -273,6 +276,65 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     // 6. Custom Apps Protection
     handleDistractingAppsProtection(event)
+
+    // 7. Global Keyword Protection
+    handleKeywordProtection(event)
+  }
+
+  private fun handleKeywordProtection(event: AccessibilityEvent) {
+    // MASTER CHECK: Locked session only
+    if (!KavachRepository.isBlockingEffectivelyActive()) return
+
+    // CRITICAL: Never block ourselves (to prevent loop when viewing the list)
+    if (event.packageName?.toString() == this.packageName) return
+
+    val keywords = KavachRepository.blockedKeywords.value
+    if (keywords.isEmpty()) return
+
+    // Limit scan frequency to avoid performance hit
+    if (System.currentTimeMillis() - lastKeywordScanTime < KEYWORD_SCAN_COOLDOWN_MS) return
+
+    val root = rootInActiveWindow ?: event.source ?: return
+
+    // We only care about text content
+    if (findKeywordInHierarchy(root, keywords)) {
+      Log.d(TAG, "BLOCKED: Keyword detected")
+      KavachRepository.logBlockEvent(BlockType.KEYWORD_DETECTED, "keyword_detected")
+      lastKeywordScanTime = System.currentTimeMillis()
+      blockAndNavigateHome("Kavach: Keyword Detected")
+    }
+  }
+
+  private fun findKeywordInHierarchy(
+          node: AccessibilityNodeInfo?,
+          keywords: Set<String>,
+          depth: Int = 0
+  ): Boolean {
+    if (node == null || depth > 50) return false // Increased depth for complex UIs like YouTube
+
+    // Check current node text
+    val text = node.text?.toString()
+    val desc = node.contentDescription?.toString()
+
+    if (!text.isNullOrBlank()) {
+      for (keyword in keywords) {
+        if (text.contains(keyword, ignoreCase = true)) return true
+      }
+    }
+
+    if (!desc.isNullOrBlank()) {
+      for (keyword in keywords) {
+        if (desc.contains(keyword, ignoreCase = true)) return true
+      }
+    }
+
+    // Check children
+    val count = node.childCount
+    for (i in 0 until count) {
+      if (findKeywordInHierarchy(node.getChild(i), keywords, depth + 1)) return true
+    }
+
+    return false
   }
 
   private fun handleDistractingAppsProtection(event: AccessibilityEvent) {
@@ -332,13 +394,24 @@ class PowerMenuAccessibilityService : AccessibilityService() {
       }
     }
 
-    // 3. Instagram Explore/Search
-    if (KavachRepository.isInstaSearchBlockEnabled.value) {
-      if (url.contains("instagram.com/explore", ignoreCase = true)) {
-        Log.d(TAG, "BLOCKED: Browser Explore detected ($packageName)")
-        KavachRepository.logBlockEvent(BlockType.INSTA_SEARCH, packageName)
-        blockAndNavigateHome("Kavach: Explore Blocked")
-        return
+    // 4. Custom Website Blocking
+    val blockedWebsites = KavachRepository.blockedWebsites.value
+    if (blockedWebsites.isNotEmpty()) {
+      for (website in blockedWebsites) {
+        // Normalize the website string to match the URL bar content more reliably
+        // e.g. "https://www.facebook.com" -> "facebook.com"
+        val normalizedLimit =
+                website.replace("https://", "", ignoreCase = true)
+                        .replace("http://", "", ignoreCase = true)
+                        .replace("www.", "", ignoreCase = true)
+                        .trim()
+
+        if (url.contains(normalizedLimit, ignoreCase = true)) {
+          Log.d(TAG, "BLOCKED: Restricted Website detected: $website")
+          KavachRepository.logBlockEvent(BlockType.WEBSITE_BLOCK, website)
+          blockAndNavigateHome("Kavach: Site Blocked")
+          return
+        }
       }
     }
   }
@@ -1267,8 +1340,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     } else {
       Log.d(TAG, "Home not found, performing Global Back")
       performGlobalAction(GLOBAL_ACTION_BACK)
-      android.widget.Toast.makeText(this, "$toastMessage (Back)", android.widget.Toast.LENGTH_SHORT)
-              .show()
+      android.widget.Toast.makeText(this, toastMessage, android.widget.Toast.LENGTH_SHORT).show()
     }
   }
 

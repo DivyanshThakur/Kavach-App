@@ -7,6 +7,7 @@ import com.example.kavach.data.entities.BlockType
 import com.example.kavach.data.entities.BlockedApp
 import com.example.kavach.data.entities.FocusSession
 import com.example.kavach.data.entities.UserPreferences
+import com.example.kavach.data.entities.WebKeywordItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -100,6 +101,23 @@ object KavachRepository {
     database?.blockedAppDao()
             ?.getAllBlockedPackages()
             ?.map { it.toSet() }
+            ?.stateIn(repositoryScope, SharingStarted.Eagerly, emptySet())
+            ?: MutableStateFlow(emptySet())
+  }
+
+  // Web & Keyword Blocking (Source of Truth: Room DB)
+  val blockedWebsites: StateFlow<Set<String>> by lazy {
+    database?.webKeywordDao()
+            ?.getItemsByType("WEBSITE")
+            ?.map { items -> items.map { it.value }.toSet() }
+            ?.stateIn(repositoryScope, SharingStarted.Eagerly, emptySet())
+            ?: MutableStateFlow(emptySet())
+  }
+
+  val blockedKeywords: StateFlow<Set<String>> by lazy {
+    database?.webKeywordDao()
+            ?.getItemsByType("KEYWORD")
+            ?.map { items -> items.map { it.value }.toSet() }
             ?.stateIn(repositoryScope, SharingStarted.Eagerly, emptySet())
             ?: MutableStateFlow(emptySet())
   }
@@ -258,6 +276,16 @@ object KavachRepository {
 
   fun removeCustomBlockedAppFromState(packageName: String) {
     repositoryScope.launch { database?.blockedAppDao()?.deleteBlockedApp(packageName) }
+  }
+
+  fun addWebKeyword(type: String, value: String) {
+    repositoryScope.launch {
+      database?.webKeywordDao()?.insertItem(WebKeywordItem(type = type, value = value))
+    }
+  }
+
+  fun removeWebKeyword(type: String, value: String) {
+    repositoryScope.launch { database?.webKeywordDao()?.deleteItem(type = type, value = value) }
   }
 
   // Meditation History (Room DB)

@@ -9,11 +9,13 @@ import com.example.kavach.data.converters.Converters
 import com.example.kavach.data.dao.BlockedAppDao
 import com.example.kavach.data.dao.MeditationDao
 import com.example.kavach.data.dao.StatsDao
+import com.example.kavach.data.dao.WebKeywordDao
 import com.example.kavach.data.entities.BlockLog
 import com.example.kavach.data.entities.BlockedApp
 import com.example.kavach.data.entities.FocusSession
 import com.example.kavach.data.entities.MeditationSession
 import com.example.kavach.data.entities.UserPreferences
+import com.example.kavach.data.entities.WebKeywordItem
 
 @Database(
         entities =
@@ -22,8 +24,9 @@ import com.example.kavach.data.entities.UserPreferences
                         BlockedApp::class,
                         BlockLog::class,
                         FocusSession::class,
-                        MeditationSession::class],
-        version = 5, // Increment version
+                        MeditationSession::class,
+                        WebKeywordItem::class],
+        version = 6, // Increment version
         exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -32,6 +35,7 @@ abstract class AppDatabase : RoomDatabase() {
   abstract fun blockedAppDao(): BlockedAppDao
   abstract fun statsDao(): StatsDao
   abstract fun meditationDao(): MeditationDao
+  abstract fun webKeywordDao(): WebKeywordDao
 
   companion object {
     @Volatile private var INSTANCE: AppDatabase? = null

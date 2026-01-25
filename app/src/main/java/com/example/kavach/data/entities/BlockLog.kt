@@ -9,7 +9,9 @@ enum class BlockType {
   REBOOT_ATTEMPT,
   UNINSTALL_ATTEMPT,
   SETTINGS_ACCESS,
-  INSTA_SEARCH
+  INSTA_SEARCH,
+  WEBSITE_BLOCK,
+  KEYWORD_DETECTED
 }
 
 @Entity(tableName = "block_logs")
