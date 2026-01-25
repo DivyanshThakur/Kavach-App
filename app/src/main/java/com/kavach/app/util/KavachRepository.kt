@@ -288,31 +288,6 @@ object KavachRepository {
     repositoryScope.launch { database?.webKeywordDao()?.deleteItem(type = type, value = value) }
   }
 
-  // Meditation History (Room DB)
-  val meditationHistory:
-          StateFlow<List<com.kavach.app.data.entities.MeditationSession>> by lazy {
-    database?.meditationDao()
-            ?.getAllSessions()
-            ?.stateIn(repositoryScope, SharingStarted.Eagerly, emptyList())
-            ?: MutableStateFlow(emptyList())
-  }
-
-  fun addMeditationSession(durationMs: Long) {
-    repositoryScope.launch {
-      database?.meditationDao()
-              ?.insertSession(
-                      com.kavach.app.data.entities.MeditationSession(
-                              startTime = System.currentTimeMillis() - durationMs,
-                              durationSeconds = durationMs / 1000
-                      )
-              )
-    }
-  }
-
-  fun clearMeditationHistory() {
-    repositoryScope.launch { database?.meditationDao()?.clear() }
-  }
-
   // --- Stats Flows ---
   val bestFocusStreak: StateFlow<Long> by lazy {
     database?.statsDao()

@@ -23,8 +23,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -33,7 +31,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.kavach.app.ui.navigation.BottomNavItem
-import com.kavach.app.ui.screens.CalmScreen
 import com.kavach.app.ui.screens.HomeScreen
 import com.kavach.app.ui.screens.RulesScreen
 import com.kavach.app.ui.theme.KavachBlueMedium
@@ -58,12 +55,11 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MainScreen() {
-        val pagerState = rememberPagerState(pageCount = { 3 })
+        val pagerState = rememberPagerState(pageCount = { 2 })
         val scope = rememberCoroutineScope()
         val haptic = LocalHapticFeedback.current
-        var isMeditationActive by remember { mutableStateOf(false) }
 
-        val items = listOf(BottomNavItem.Home, BottomNavItem.Calm, BottomNavItem.Rules)
+        val items = listOf(BottomNavItem.Home, BottomNavItem.Rules)
 
         // Handle back press -> If not on Home, go to Home
         BackHandler(enabled = pagerState.currentPage != 0) {
@@ -73,7 +69,7 @@ fun MainScreen() {
         Scaffold(
                 bottomBar = {
                         AnimatedVisibility(
-                                visible = !isMeditationActive || pagerState.currentPage != 1,
+                                visible = true,
                                 enter = slideInVertically { it } + expandVertically(),
                                 exit = slideOutVertically { it } + shrinkVertically()
                         ) {
@@ -134,13 +130,7 @@ fun MainScreen() {
                 ) { page ->
                         when (page) {
                                 0 -> HomeScreen()
-                                1 ->
-                                        CalmScreen(
-                                                onMeditationStateChanged = { isActive ->
-                                                        isMeditationActive = isActive
-                                                }
-                                        )
-                                2 -> RulesScreen()
+                                1 -> RulesScreen()
                         }
                 }
         }

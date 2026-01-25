@@ -180,27 +180,6 @@ fun HomeScreen() {
                 }
         }
 
-        // Initial Permission Check on Launch
-        LaunchedEffect(Unit) {
-                // 1. Check Battery Optimization
-                val isBatteryOptimized = PermissionUtils.isBatteryOptimizationIgnored(context)
-                val hasSeenBatteryDialog = KavachPreferences.getHasSeenBatteryDialog(context)
-
-                if (!isBatteryOptimized && !hasSeenBatteryDialog) {
-                        showBatteryDialog = true
-                } else {
-                        // 2. If Battery is handled/skipped, check Accessibility
-                        val hasAccessibility =
-                                PermissionUtils.isAccessibilityServiceEnabled(context)
-                        val hasSeenAccessibilityDialog =
-                                KavachPreferences.getHasSeenAccessibilityDialog(context)
-
-                        if (!hasAccessibility && !hasSeenAccessibilityDialog) {
-                                showAccessibilityDialog = true
-                        }
-                }
-        }
-
         // Auto-dismiss Accessibility Dialog if permission is granted while it's open
         val hasAccessibilityState =
                 remember(currentTime) { PermissionUtils.isAccessibilityServiceEnabled(context) }
@@ -213,8 +192,15 @@ fun HomeScreen() {
 
         // Check permissions and show lock type selection (On Button Click)
         fun checkPermissionsAndShowLockTypeDialog() {
+                // 1. Check Battery Optimization
+                val isBatteryOptimized = PermissionUtils.isBatteryOptimizationIgnored(context)
+                if (!isBatteryOptimized) {
+                        showBatteryDialog = true
+                        return
+                }
+
+                // 2. Check Accessibility
                 val hasAccessibility = PermissionUtils.isAccessibilityServiceEnabled(context)
-                // Only Accessibility is strictly required to enter the lock configuration
                 if (hasAccessibility) {
                         showLockTypeSelection = true
                 } else {

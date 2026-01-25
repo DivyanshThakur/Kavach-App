@@ -68,20 +68,9 @@ fun UninstallProtectionDialog(
                         modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                        text =
-                                "To prevent bypassing the blocker, Kavach needs Device Admin permission.",
-                        color = Color.White.copy(alpha = 0.9f),
-                        textAlign = TextAlign.Center,
-                        fontSize = 15.sp,
-                        lineHeight = 22.sp
-                )
-
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Info Cards (What you get / What you lose)
+                // Info Cards
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         InfoRow(
                                 icon = Icons.Default.Check,
@@ -91,20 +80,9 @@ fun UninstallProtectionDialog(
                         InfoRow(
                                 icon = Icons.Default.Close,
                                 iconTint = KavachError,
-                                text =
-                                        "You’ll need to turn this off in settings before uninstalling"
+                                text = "Must be disabled in settings before uninstalling"
                         )
                 }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                        text = "You can disable this anytime from Kavach settings.",
-                        color = Color.White.copy(alpha = 0.6f),
-                        textAlign = TextAlign.Center,
-                        fontSize = 12.sp,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                )
 
                 Spacer(modifier = Modifier.height(32.dp))
 
@@ -112,23 +90,7 @@ fun UninstallProtectionDialog(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxWidth()
                 ) {
-                        Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                                KavachPrimaryButton(
-                                        text = "Enable Uninstall Protection",
-                                        onClick = onConfirmConfig
-                                )
-
-                                Text(
-                                        text = "Required for strict blocking",
-                                        color = Color.White.copy(alpha = 0.5f),
-                                        fontSize = 11.sp,
-                                        textAlign = TextAlign.Center
-                                )
-                        }
+                        KavachPrimaryButton(text = "Enable Prevention", onClick = onConfirmConfig)
 
                         KavachSecondaryButton(text = "Cancel", onClick = onDismiss)
                 }
