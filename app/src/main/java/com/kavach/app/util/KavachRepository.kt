@@ -166,7 +166,11 @@ object KavachRepository {
     val gracePeriodMs = 500L
     return when (type) {
       "NONE" -> endTime > 0
-      "TIMER", "DELAY", "RANDOM_TEXT" -> endTime + gracePeriodMs > System.currentTimeMillis()
+      "TIMER", "DELAY", "RANDOM_TEXT" -> {
+        // Handle indefinite locks (Delay/Random Text) which use Long.MAX_VALUE
+        if (endTime == Long.MAX_VALUE) true
+        else endTime + gracePeriodMs > System.currentTimeMillis()
+      }
       else -> false
     }
   }
