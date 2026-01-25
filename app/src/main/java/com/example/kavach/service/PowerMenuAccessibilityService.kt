@@ -291,10 +291,12 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     val keywords = KavachRepository.blockedKeywords.value
     if (keywords.isEmpty()) return
 
+    // DOUBLE CHECK: Even if event came from SystemUI (e.g. keyboard), check the root window package
+    val root = rootInActiveWindow ?: event.source ?: return
+    if (root.packageName?.toString() == this.packageName) return
+
     // Limit scan frequency to avoid performance hit
     if (System.currentTimeMillis() - lastKeywordScanTime < KEYWORD_SCAN_COOLDOWN_MS) return
-
-    val root = rootInActiveWindow ?: event.source ?: return
 
     // We only care about text content
     if (findKeywordInHierarchy(root, keywords)) {

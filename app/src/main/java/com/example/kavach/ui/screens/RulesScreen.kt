@@ -44,22 +44,28 @@ fun RulesScreen() {
         var infoDialogData by remember { mutableStateOf<RuleInfo?>(null) }
 
         // State
+        // State - Reactive from Repository
         val isLocked = remember(refreshTrigger) { KavachPreferences.isLocked(context) }
-        var isBlockingEnabled by remember {
-                mutableStateOf(KavachPreferences.isBlockingEnabled(context))
-        }
-        var isDevOptionsBlockEnabled by remember {
-                mutableStateOf(KavachPreferences.isDeveloperOptionsBlockEnabled(context))
-        }
-        var isShortsBlockEnabled by remember {
-                mutableStateOf(KavachPreferences.isShortsBlockEnabled(context))
-        }
-        var isReelsBlockEnabled by remember {
-                mutableStateOf(KavachPreferences.isReelsBlockEnabled(context))
-        }
-        var isInstaSearchBlockEnabled by remember {
-                mutableStateOf(KavachPreferences.isInstaSearchBlockEnabled(context))
-        }
+
+        val isBlockingEnabled by
+                com.example.kavach.util.KavachRepository.isBlockingActive.collectAsState()
+        val isDevOptionsBlockEnabled by
+                com.example.kavach.util.KavachRepository.isDeveloperOptionsBlockEnabled
+                        .collectAsState()
+        val isShortsBlockEnabled by
+                com.example.kavach.util.KavachRepository.isShortsBlockEnabled.collectAsState()
+        val isReelsBlockEnabled by
+                com.example.kavach.util.KavachRepository.isReelsBlockEnabled.collectAsState()
+        val isInstaSearchBlockEnabled by
+                com.example.kavach.util.KavachRepository.isInstaSearchBlockEnabled.collectAsState()
+        val isUninstallProtectionEnabled by
+                com.example.kavach.util.KavachRepository.isUninstallProtectionEnabled
+                        .collectAsState()
+        val isBatteryProtectionEnabled by
+                com.example.kavach.util.KavachRepository.isBatteryProtectionEnabled.collectAsState()
+        val batteryProtectionConfig by
+                com.example.kavach.util.KavachRepository.batteryProtectionConfig.collectAsState()
+        val savedBlockDelay by com.example.kavach.util.KavachRepository.blockDelay.collectAsState()
 
         // Permission Checkers
         val isAccessibilityEnabled =
@@ -207,7 +213,6 @@ fun RulesScreen() {
                                         checked = isShortsBlockEnabled,
                                         enabled = !isLocked || !isShortsBlockEnabled,
                                         onCheckedChange = {
-                                                isShortsBlockEnabled = it
                                                 KavachPreferences.setShortsBlockEnabled(context, it)
                                         },
                                         onLongPress = {
@@ -237,7 +242,6 @@ fun RulesScreen() {
                                         checked = isReelsBlockEnabled,
                                         enabled = !isLocked || !isReelsBlockEnabled,
                                         onCheckedChange = {
-                                                isReelsBlockEnabled = it
                                                 KavachPreferences.setReelsBlockEnabled(context, it)
                                         },
                                         onLongPress = {
@@ -267,7 +271,6 @@ fun RulesScreen() {
                                         checked = isInstaSearchBlockEnabled,
                                         enabled = !isLocked || !isInstaSearchBlockEnabled,
                                         onCheckedChange = {
-                                                isInstaSearchBlockEnabled = it
                                                 KavachPreferences.setInstaSearchBlockEnabled(
                                                         context,
                                                         it
@@ -381,20 +384,11 @@ fun RulesScreen() {
                         )
 
                         KavachGlassCard {
-                                var isUninstallProtectionEnabled by remember {
-                                        mutableStateOf(
-                                                KavachPreferences.isUninstallProtectionEnabled(
-                                                        context
-                                                )
-                                        )
-                                }
-
                                 KavachCompactRuleItem(
                                         title = "Uninstall Protection",
                                         checked = isUninstallProtectionEnabled,
                                         enabled = !isLocked || !isUninstallProtectionEnabled,
                                         onCheckedChange = {
-                                                isUninstallProtectionEnabled = it
                                                 KavachPreferences.setUninstallProtectionEnabled(
                                                         context,
                                                         it
@@ -437,7 +431,6 @@ fun RulesScreen() {
                                                         openAccessibilitySettings()
                                                         return@KavachCompactRuleItem
                                                 }
-                                                isBlockingEnabled = enabled
                                                 KavachPreferences.setBlockingEnabled(
                                                         context,
                                                         enabled
@@ -470,7 +463,6 @@ fun RulesScreen() {
                                         checked = isDevOptionsBlockEnabled,
                                         enabled = !isLocked || !isDevOptionsBlockEnabled,
                                         onCheckedChange = {
-                                                isDevOptionsBlockEnabled = it
                                                 KavachPreferences.setDeveloperOptionsBlockEnabled(
                                                         context,
                                                         it
@@ -500,20 +492,6 @@ fun RulesScreen() {
 
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
-                                var isBatteryProtectionEnabled by remember {
-                                        mutableStateOf(
-                                                KavachPreferences.isBatteryProtectionEnabled(
-                                                        context
-                                                )
-                                        )
-                                }
-                                var batteryProtectionConfig by remember {
-                                        mutableStateOf(
-                                                KavachPreferences.getBatteryProtectionConfig(
-                                                        context
-                                                )
-                                        )
-                                }
                                 val showBatteryDialog = remember { mutableStateOf(false) }
 
                                 KavachCompactConfigItem(
@@ -535,8 +513,6 @@ fun RulesScreen() {
                                                 initialEnabled = isBatteryProtectionEnabled,
                                                 isLocked = isLocked,
                                                 onSave = { newConfig, enabled ->
-                                                        batteryProtectionConfig = newConfig
-                                                        isBatteryProtectionEnabled = enabled
                                                         KavachPreferences
                                                                 .setBatteryProtectionConfig(
                                                                         context,
@@ -565,9 +541,8 @@ fun RulesScreen() {
                                 modifier = Modifier.padding(start = 8.dp)
                         )
 
-                        var selectedDelay by remember {
-                                mutableLongStateOf(KavachPreferences.getBlockDelay(context))
-                        }
+                        var selectedDelay by
+                                remember(savedBlockDelay) { mutableLongStateOf(savedBlockDelay) }
 
                         KavachGlassCard {
                                 Column(modifier = Modifier.padding(horizontal = 8.dp)) {
