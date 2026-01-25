@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.kavach"
+    namespace = "com.kavach.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.kavach"
+        applicationId = "com.kavach.app"
         minSdk = 31
         targetSdk = 36
         versionCode = 1
