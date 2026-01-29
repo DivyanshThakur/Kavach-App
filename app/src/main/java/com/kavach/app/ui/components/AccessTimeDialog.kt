@@ -94,6 +94,45 @@ fun AccessTimeDialog(
                                 onClose = onDismiss,
                                 canEdit = canEdit
                         )
+                } else if (mode == AccessTimeMode.VIEW && initialConfig == null && !canEdit) {
+                        // Blocker is ON, but no rule exists. Show "Cannot add" message.
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Icon(
+                                        imageVector = Icons.Default.Lock,
+                                        contentDescription = "Locked",
+                                        tint = KavachPurple,
+                                        modifier = Modifier.size(64.dp)
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(
+                                        text = "Blocker Active",
+                                        style =
+                                                MaterialTheme.typography.titleMedium.copy(
+                                                        fontWeight = FontWeight.Bold
+                                                ),
+                                        color = Color.White
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                        text =
+                                                "You cannot add new access time rules while the global blocker is active.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = Color.White.copy(alpha = 0.7f),
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                )
+                                Spacer(modifier = Modifier.height(24.dp))
+                                Button(
+                                        onClick = onDismiss,
+                                        colors =
+                                                ButtonDefaults.buttonColors(
+                                                        containerColor =
+                                                                Color.White.copy(alpha = 0.1f),
+                                                        contentColor = Color.White
+                                                ),
+                                        shape = RoundedCornerShape(16.dp),
+                                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                                ) { Text("Close") }
+                        }
                 } else {
                         EditAccessTimeContent(
                                 ruleName = ruleId,
