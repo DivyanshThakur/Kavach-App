@@ -1,100 +1,304 @@
 package com.kavach.app.ui.screens
 
+import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kavach.app.ui.components.shared.KavachDialog
 import com.kavach.app.ui.components.shared.KavachIconBox
 import com.kavach.app.ui.theme.KavachBlueDark
 import com.kavach.app.ui.theme.KavachBlueMedium
+import com.kavach.app.ui.theme.KavachPurple
 
 @Composable
 fun SettingsScreen() {
-  Box(
-          modifier =
-                  Modifier.fillMaxSize()
-                          .background(
-                                  brush =
-                                          Brush.verticalGradient(
-                                                  colors = listOf(KavachBlueDark, KavachBlueMedium)
-                                          )
-                          )
-  ) {
-    Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
-      Spacer(modifier = Modifier.height(32.dp))
+        var showAboutDialog by remember { mutableStateOf(false) }
 
-      // Header
-      Text(
-              text = "Settings",
-              style =
-                      MaterialTheme.typography.headlineMedium.copy(
-                              fontWeight = FontWeight.Bold,
-                              color = Color.White
-                      )
-      )
+        Box(
+                modifier =
+                        Modifier.fillMaxSize()
+                                .background(
+                                        brush =
+                                                Brush.verticalGradient(
+                                                        colors =
+                                                                listOf(
+                                                                        KavachBlueDark,
+                                                                        KavachBlueMedium
+                                                                )
+                                                )
+                                )
+        ) {
+                Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
+                        Spacer(modifier = Modifier.height(32.dp))
 
-      Spacer(modifier = Modifier.height(24.dp))
+                        // Premium Section
+                        PremiumBanner()
 
-      // Placeholder Items
-      SettingsItem(icon = Icons.Default.Info, title = "About", subtitle = "Version 1.0.0")
+                        Spacer(modifier = Modifier.height(24.dp))
 
-      Spacer(modifier = Modifier.height(16.dp))
+                        // Settings Items
+                        SettingsItem(
+                                icon = Icons.Default.Info,
+                                title = "About",
+                                subtitle = "App info & device details",
+                                onClick = { showAboutDialog = true }
+                        )
+                }
 
-      SettingsItem(
-              icon = Icons.Default.Settings,
-              title = "Preferences",
-              subtitle = "App configuration coming soon"
-      )
-    }
-  }
+                if (showAboutDialog) {
+                        AboutDialog(onDismiss = { showAboutDialog = false })
+                }
+        }
+}
+
+@Composable
+fun PremiumBanner() {
+        Box(
+                modifier =
+                        Modifier.fillMaxWidth()
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(
+                                        brush =
+                                                Brush.linearGradient(
+                                                        colors =
+                                                                listOf(
+                                                                        Color(
+                                                                                0xFFE0AA3E
+                                                                        ), // Gold Light
+                                                                        Color(
+                                                                                0xFFB8860B
+                                                                        ) // Dark Goldenrod
+                                                                )
+                                                )
+                                )
+                                .clickable { /* TODO: Open Premium Purchase Flow */}
+                                .padding(1.dp) // Border thickness simulation if needed
+        ) {
+                Row(
+                        modifier = Modifier.fillMaxWidth().padding(20.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                ) {
+                        Box(
+                                modifier =
+                                        Modifier.size(48.dp)
+                                                .background(
+                                                        Color.White.copy(alpha = 0.2f),
+                                                        CircleShape
+                                                ),
+                                contentAlignment = Alignment.Center
+                        ) {
+                                Icon(
+                                        imageVector = Icons.Default.Diamond,
+                                        contentDescription = "Premium",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(24.dp)
+                                )
+                        }
+
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        Column {
+                                Text(
+                                        text = "Go Premium",
+                                        style =
+                                                MaterialTheme.typography.titleMedium.copy(
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = Color.White
+                                                )
+                                )
+                                Text(
+                                        text = "Unlock advanced protection",
+                                        style =
+                                                MaterialTheme.typography.bodySmall.copy(
+                                                        color = Color.White.copy(alpha = 0.9f)
+                                                )
+                                )
+                        }
+                }
+        }
 }
 
 @Composable
 fun SettingsItem(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit = {}) {
-  Surface(
-          onClick = onClick,
-          shape = MaterialTheme.shapes.medium,
-          color = Color.White.copy(alpha = 0.05f),
-          modifier = Modifier.fillMaxWidth()
-  ) {
-    Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-      KavachIconBox(
-              icon = icon,
-              tint = Color.White,
-              containerColor = Color.White.copy(alpha = 0.1f),
-              boxSize = 40.dp,
-              iconSize = 20.dp
-      )
-
-      Spacer(modifier = Modifier.width(16.dp))
-
-      Column {
-        Text(
-                text = title,
-                style =
-                        MaterialTheme.typography.titleMedium.copy(
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold
+        Surface(
+                onClick = onClick,
+                shape = MaterialTheme.shapes.medium,
+                color = Color.White.copy(alpha = 0.05f),
+                modifier = Modifier.fillMaxWidth()
+        ) {
+                Row(
+                        modifier = Modifier.padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                ) {
+                        KavachIconBox(
+                                icon = icon,
+                                tint = Color.White,
+                                containerColor = Color.White.copy(alpha = 0.1f),
+                                boxSize = 40.dp,
+                                iconSize = 20.dp
                         )
-        )
-        Text(
-                text = subtitle,
-                style =
-                        MaterialTheme.typography.bodySmall.copy(
-                                color = Color.White.copy(alpha = 0.6f)
-                        )
-        )
-      }
-    }
-  }
+
+                        Spacer(modifier = Modifier.width(16.dp))
+
+                        Column {
+                                Text(
+                                        text = title,
+                                        style =
+                                                MaterialTheme.typography.titleMedium.copy(
+                                                        color = Color.White,
+                                                        fontWeight = FontWeight.SemiBold
+                                                )
+                                )
+                                Text(
+                                        text = subtitle,
+                                        style =
+                                                MaterialTheme.typography.bodySmall.copy(
+                                                        color = Color.White.copy(alpha = 0.6f)
+                                                )
+                                )
+                        }
+                }
+        }
 }
+
+@Composable
+fun AboutDialog(onDismiss: () -> Unit) {
+        val context = LocalContext.current
+        val versionName = remember {
+                try {
+                        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                                ?: "Unknown"
+                } catch (e: Exception) {
+                        "1.0"
+                }
+        }
+
+        val deviceName = remember {
+                val manufacturer = Build.MANUFACTURER
+                val model = Build.MODEL
+                if (model.startsWith(manufacturer, ignoreCase = true)) {
+                        model.replace("_", " ")
+                } else {
+                        "$manufacturer $model".replace("_", " ")
+                }
+        }
+
+        KavachDialog(onDismissRequest = onDismiss) {
+                Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
+                ) {
+                        // App Icon / Logo Placeholder
+                        Box(
+                                modifier =
+                                        Modifier.size(80.dp)
+                                                .background(
+                                                        KavachPurple.copy(alpha = 0.1f),
+                                                        CircleShape
+                                                )
+                                                .border(
+                                                        1.dp,
+                                                        KavachPurple.copy(alpha = 0.3f),
+                                                        CircleShape
+                                                ),
+                                contentAlignment = Alignment.Center
+                        ) {
+                                Icon(
+                                        imageVector = Icons.Outlined.Smartphone,
+                                        contentDescription = null,
+                                        tint = KavachPurple,
+                                        modifier = Modifier.size(40.dp)
+                                )
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Text(
+                                text = "Kavach",
+                                style =
+                                        MaterialTheme.typography.headlineSmall.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color.White
+                                        )
+                        )
+
+                        Text(
+                                text = "v$versionName",
+                                style =
+                                        MaterialTheme.typography.bodyMedium.copy(
+                                                color = Color.White.copy(alpha = 0.5f)
+                                        )
+                        )
+
+                        Spacer(modifier = Modifier.height(32.dp))
+
+                        // Device Info Card
+                        Column(
+                                modifier =
+                                        Modifier.fillMaxWidth()
+                                                .background(
+                                                        Color.White.copy(alpha = 0.05f),
+                                                        RoundedCornerShape(16.dp)
+                                                )
+                                                .padding(16.dp)
+                        ) {
+                                Text(
+                                        text = "Current Device",
+                                        style =
+                                                MaterialTheme.typography.labelMedium.copy(
+                                                        color = Color.White.copy(alpha = 0.5f)
+                                                )
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                        text = deviceName.capitalizeWords(),
+                                        style =
+                                                MaterialTheme.typography.bodyLarge.copy(
+                                                        color = Color.White,
+                                                        fontWeight = FontWeight.Medium
+                                                )
+                                )
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        Button(
+                                onClick = onDismiss,
+                                colors =
+                                        ButtonDefaults.buttonColors(
+                                                containerColor = KavachPurple,
+                                                contentColor = Color.White
+                                        ),
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
+                                shape = RoundedCornerShape(16.dp)
+                        ) { Text("Close", fontWeight = FontWeight.Bold) }
+                }
+        }
+}
+
+fun String.capitalizeWords(): String =
+        split(" ").joinToString(" ") {
+                it.lowercase().replaceFirstChar { char -> char.uppercase() }
+        }
