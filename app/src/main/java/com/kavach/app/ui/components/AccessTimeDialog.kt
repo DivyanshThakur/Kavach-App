@@ -174,14 +174,14 @@ fun ViewAccessTimeContent(
                                 )
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(
-                                                text = "${effectiveUsedMinutes}m",
+                                                text = formatDuration(effectiveUsedMinutes),
                                                 style =
                                                         MaterialTheme.typography.headlineMedium
                                                                 .copy(fontWeight = FontWeight.Bold),
                                                 color = Color.White
                                         )
                                         Text(
-                                                text = "of ${config.timeLimitMinutes}m used",
+                                                text = "of ${formatDuration(config.timeLimitMinutes)} used",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = Color.White.copy(alpha = 0.6f)
                                         )
@@ -587,3 +587,16 @@ fun WheelPicker(range: IntRange, initialValue: Int, onValueChange: (Int) -> Unit
                 }
         }
 }
+
+
+private fun formatDuration(totalMinutes: Int): String {
+    if (totalMinutes == 0) return "0m"
+    val h = totalMinutes / 60
+    val m = totalMinutes % 60
+    return when {
+        h > 0 && m > 0 -> "${h}h ${m}m"
+        h > 0 -> "${h}h"
+        else -> "${m}m"
+    }
+}
+
