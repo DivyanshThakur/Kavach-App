@@ -6,7 +6,7 @@ import androidx.room.PrimaryKey
 @Entity(tableName = "user_preferences")
 data class UserPreferences(
         @PrimaryKey val id: Int = 1, // Singleton row
-        val isBlockingEnabled: Boolean = true,
+        val isBlockingEnabled: Boolean = false,
         val isDeveloperOptionsBlockEnabled: Boolean = false,
         val blockDelay: Long = 3000L,
 
