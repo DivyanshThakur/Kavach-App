@@ -22,8 +22,9 @@ import com.kavach.app.data.entities.WebKeywordItem
                         BlockedApp::class,
                         BlockLog::class,
                         FocusSession::class,
-                        WebKeywordItem::class],
-        version = 7, // Increment version
+                        WebKeywordItem::class,
+                        com.kavach.app.data.entities.RuleConfig::class],
+        version = 8, // Increment version
         exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -31,8 +32,8 @@ abstract class AppDatabase : RoomDatabase() {
   abstract fun userPreferencesDao(): com.kavach.app.data.dao.UserPreferencesDao
   abstract fun blockedAppDao(): BlockedAppDao
   abstract fun statsDao(): StatsDao
-
   abstract fun webKeywordDao(): WebKeywordDao
+  abstract fun ruleConfigDao(): com.kavach.app.data.dao.RuleConfigDao
 
   companion object {
     @Volatile private var INSTANCE: AppDatabase? = null

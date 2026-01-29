@@ -130,8 +130,10 @@ fun KavachCompactRuleItem(
         title: String,
         checked: Boolean,
         enabled: Boolean = true,
+        switchEnabled: Boolean = enabled, // New parameter, defaults to enabled
         onCheckedChange: (Boolean) -> Unit,
         onLongPress: () -> Unit,
+        onClick: () -> Unit = {},
         onDisabledClick: () -> Unit = {}
 ) {
         val haptic = LocalHapticFeedback.current
@@ -144,7 +146,9 @@ fun KavachCompactRuleItem(
                                         indication =
                                                 if (!enabled) LocalIndication.current else null,
                                         onClick = {
-                                                if (!enabled) {
+                                                if (enabled) {
+                                                        onClick()
+                                                } else {
                                                         onDisabledClick()
                                                 }
                                         },
@@ -169,7 +173,7 @@ fun KavachCompactRuleItem(
 
                 KavachSwitch(
                         checked = checked,
-                        enabled = enabled,
+                        enabled = switchEnabled,
                         onCheckedChange = onCheckedChange
                 )
         }

@@ -67,7 +67,7 @@ fun SettingsScreen() {
                         SettingsItem(
                                 icon = Icons.Default.Info,
                                 title = "About",
-                                subtitle = "App info & device details",
+                                subtitle = "App info",
                                 onClick = { showAboutDialog = true }
                         )
 

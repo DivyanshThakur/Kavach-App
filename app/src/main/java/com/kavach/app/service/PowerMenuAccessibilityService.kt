@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.kavach.app.data.entities.BlockType
+import com.kavach.app.data.entities.RuleConfig
 import com.kavach.app.data.models.BatteryConfigParser
 import com.kavach.app.data.models.BatteryProtectionAction
 import com.kavach.app.ui.BlockingScreen
@@ -27,8 +28,15 @@ import com.kavach.app.util.KavachPreferences
 import com.kavach.app.util.KavachRepository
 import com.kavach.app.util.OverlayLifecycleOwner
 import java.util.ArrayList
+import java.util.Calendar
 import java.util.HashMap
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 class PowerMenuAccessibilityService : AccessibilityService() {
 
@@ -138,10 +146,20 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   // Shared handler for all delayed operations (prevents memory leaks from creating multiple
   // handlers)
   private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+  private val serviceScope = CoroutineScope(Dispatchers.Main + Job())
 
   // Track pending callbacks for proper cleanup
   private var pendingYouTubeCheck: Runnable? = null
   private var pendingInstagramCheck: Runnable? = null
+
+  // Rule Configs
+  private var shortsConfig: RuleConfig? = null
+  private var reelsConfig: RuleConfig? = null
+  private var instaSearchConfig: RuleConfig? = null
+
+  // Usage Tracking Throttling
+  private val lastUsageIncrementTime = ConcurrentHashMap<String, Long>()
+  private val USAGE_INCREMENT_INTERVAL_MS = 60000L // 1 minute
 
   // Instagram Detection Keywords
   private val INSTAGRAM_REEL_ACTIONS =
@@ -185,6 +203,19 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // Register Battery Receiver
     batteryReceiver = BatteryReceiver()
     registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+
+    // Observer Rule Configs
+    serviceScope.launch {
+      KavachRepository.getRuleConfig("shorts").collectLatest { config -> shortsConfig = config }
+    }
+    serviceScope.launch {
+      KavachRepository.getRuleConfig("reels").collectLatest { config -> reelsConfig = config }
+    }
+    serviceScope.launch {
+      KavachRepository.getRuleConfig("insta_search").collectLatest { config ->
+        instaSearchConfig = config
+      }
+    }
   }
 
   private fun setupOverlayLifecycle() {
@@ -377,7 +408,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     // 1. YouTube Shorts
     if (KavachRepository.isShortsBlockEnabled.value) {
-      if (url.contains("youtube.com/shorts", ignoreCase = true)) {
+      val allowed = checkAccessTime(shortsConfig, "shorts")
+      if (allowed) {
+        // Allowed by Access Time exception
+      } else if (url.contains("youtube.com/shorts", ignoreCase = true)) {
         Log.d(TAG, "BLOCKED: Browser Shorts detected ($packageName)")
         KavachRepository.logBlockEvent(BlockType.REEL, packageName)
         blockAndNavigateHome("Kavach: Shorts Blocked")
@@ -387,8 +421,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     // 2. Instagram Reels
     if (KavachRepository.isReelsBlockEnabled.value) {
-      // "reel" matches both /reels (feed) and /reel/id (individual)
-      if (url.contains("instagram.com/reel", ignoreCase = true)) {
+      val allowed = checkAccessTime(reelsConfig, "reels")
+      if (allowed) {
+        // Allowed
+      } else if (url.contains("instagram.com/reel", ignoreCase = true)) {
         Log.d(TAG, "BLOCKED: Browser Reels detected ($packageName)")
         KavachRepository.logBlockEvent(BlockType.REEL, packageName)
         blockAndNavigateHome("Kavach: Reels Blocked")
@@ -471,6 +507,9 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     // 1. Immediate Tab Check (Restored)
     // This catches users explicitly tapping the "Shorts" tab
     if (isTabSelected(TEXT_SHORTS)) {
+      if (checkAccessTime(shortsConfig, "shorts")) {
+        return // Allow
+      }
       Log.d(TAG, "BLOCKED: YouTube Shorts detected (Tab Selected)")
       KavachRepository.logBlockEvent(BlockType.REEL, PKG_YOUTUBE)
       blockAndNavigateHome("Kavach: Shorts Blocked")
@@ -485,6 +524,9 @@ class PowerMenuAccessibilityService : AccessibilityService() {
               try {
                 val root = rootInActiveWindow
                 if (root != null && isYouTubeShorts(root)) {
+                  if (checkAccessTime(shortsConfig, "shorts")) {
+                    return@postDelayed // Allow
+                  }
                   Log.d(TAG, "BLOCKED: YouTube Shorts detected (Strong Signal)")
                   KavachRepository.logBlockEvent(BlockType.REEL, PKG_YOUTUBE)
                   blockAndNavigateHome("Kavach: Shorts Blocked")
@@ -806,6 +848,9 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
                   val root = rootInActiveWindow
                   if (root != null && isInstagramReel(root)) {
+                    if (checkAccessTime(reelsConfig, "reels")) {
+                      return@postDelayed // Allow
+                    }
                     Log.d(TAG, "BLOCKED: Instagram Reels detected (Multi-Signal)")
                     KavachRepository.logBlockEvent(BlockType.REEL, PKG_INSTAGRAM)
                     lastInstagramBlockTime = callbackTime
@@ -830,6 +875,9 @@ class PowerMenuAccessibilityService : AccessibilityService() {
       // Alternatively, check if the text exists AND we are NOT in a Reel view (if we can tell).
 
       if (isSearchTabSelected) {
+        if (checkAccessTime(instaSearchConfig, "insta_search")) {
+          return // Allow
+        }
         Log.d(TAG, "BLOCKED: Instagram Search Tab detected")
         KavachRepository.logBlockEvent(BlockType.INSTA_SEARCH, PKG_INSTAGRAM)
         blockAndNavigateHome("Kavach: Search Blocked")
@@ -1417,5 +1465,62 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
   private fun getEventContentDescription(event: AccessibilityEvent): String {
     return event.contentDescription?.toString() ?: ""
+  }
+
+  // --- Access Time Enforcement ---
+
+  private fun checkAccessTime(config: RuleConfig?, ruleId: String): Boolean {
+    if (config == null) return false // No config, follow main block rule
+
+    val now = System.currentTimeMillis()
+    val lastUsedCalendar = Calendar.getInstance().apply { timeInMillis = config.lastUsedDate }
+    val currentCalendar = Calendar.getInstance().apply { timeInMillis = now }
+
+    val isSameDay =
+            lastUsedCalendar.get(Calendar.YEAR) == currentCalendar.get(Calendar.YEAR) &&
+                    lastUsedCalendar.get(Calendar.DAY_OF_YEAR) ==
+                            currentCalendar.get(Calendar.DAY_OF_YEAR)
+
+    // Effective values (reset if new day)
+    val effectiveBlockedForToday = if (isSameDay) config.isBlockedForToday else false
+    val effectiveUsedTime = if (isSameDay) config.usedTimeMinutes else 0
+
+    // 1. Check if Blocked For Today (Override)
+    if (effectiveBlockedForToday) return false
+
+    // 2. Check Day
+    val calendar = Calendar.getInstance()
+    val dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK) // Sun=1, Mon=2, ... Sat=7
+    // Map to 0-6 index where 0=Sun
+    val dayIndex = dayOfWeek - 1
+
+    // Check if char at dayIndex is '1'
+    if (dayIndex < 0 ||
+                    dayIndex >= config.selectedDays.length ||
+                    config.selectedDays[dayIndex] != '1'
+    ) {
+      return false // Day not allowed
+    }
+
+    // 3. Check Time Limit
+    if (effectiveUsedTime < config.timeLimitMinutes) {
+      // ALLOWED
+      throttleUsageIncrement(ruleId)
+      return true
+    }
+
+    return false // Time up
+  }
+
+  private fun throttleUsageIncrement(ruleId: String) {
+    val now = System.currentTimeMillis()
+    val lastTime = lastUsageIncrementTime[ruleId] ?: 0L
+
+    if (now - lastTime >= USAGE_INCREMENT_INTERVAL_MS) {
+      lastUsageIncrementTime[ruleId] = now
+      // Increment in DB
+      KavachRepository.incrementRuleUsage(ruleId, 1) // 1 minute
+      Log.d(TAG, "AccessTime: Incremented usage for $ruleId")
+    }
   }
 }
