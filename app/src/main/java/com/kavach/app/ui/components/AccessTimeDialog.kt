@@ -45,13 +45,6 @@ fun AccessTimeDialog(
                 )
         }
 
-        // Fix: If config loads asynchronously (initially null), switch to VIEW mode once available.
-        LaunchedEffect(initialConfig) {
-                if (initialConfig != null) {
-                        mode = AccessTimeMode.VIEW
-                }
-        }
-
         // Edit State
         var selectedDays by remember {
                 mutableStateOf(
@@ -70,6 +63,26 @@ fun AccessTimeDialog(
         val initialMinutes = initialConfig?.timeLimitMinutes ?: 0
         var hours by remember { mutableIntStateOf(initialMinutes / 60) }
         var minutes by remember { mutableIntStateOf(initialMinutes % 60) }
+
+        // Fix: If config loads asynchronously (initially null), switch to VIEW mode once available.
+        // Also ensure edit state variables are synced with the loaded config.
+        LaunchedEffect(initialConfig) {
+                if (initialConfig != null) {
+                        mode = AccessTimeMode.VIEW
+
+                        // Sync Edit State
+                        selectedDays =
+                                initialConfig
+                                        .selectedDays
+                                        .mapIndexed { index, c -> if (c == '1') index else -1 }
+                                        .filter { it != -1 }
+                                        .toSet()
+
+                        val totalMins = initialConfig.timeLimitMinutes
+                        hours = totalMins / 60
+                        minutes = totalMins % 60
+                }
+        }
 
         KavachDialog(onDismissRequest = onDismiss) {
                 if (mode == AccessTimeMode.VIEW && initialConfig != null) {
