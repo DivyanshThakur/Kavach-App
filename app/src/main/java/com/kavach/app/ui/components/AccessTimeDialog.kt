@@ -45,6 +45,13 @@ fun AccessTimeDialog(
                 )
         }
 
+        // Fix: If config loads asynchronously (initially null), switch to VIEW mode once available.
+        LaunchedEffect(initialConfig) {
+                if (initialConfig != null) {
+                        mode = AccessTimeMode.VIEW
+                }
+        }
+
         // Edit State
         var selectedDays by remember {
                 mutableStateOf(
@@ -108,9 +115,8 @@ fun AccessTimeDialog(
                                                         isBlockedForToday = false
                                                 )
                                         )
-                                        mode =
-                                                AccessTimeMode
-                                                        .VIEW // Switch to view mode after saving
+                                        // Mode switch handled by LaunchedEffect(initialConfig)
+
                                 }
                         )
                 }
@@ -181,7 +187,8 @@ fun ViewAccessTimeContent(
                                                 color = Color.White
                                         )
                                         Text(
-                                                text = "of ${formatDuration(config.timeLimitMinutes)} used",
+                                                text =
+                                                        "of ${formatDuration(config.timeLimitMinutes)} used",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = Color.White.copy(alpha = 0.6f)
                                         )
@@ -588,15 +595,13 @@ fun WheelPicker(range: IntRange, initialValue: Int, onValueChange: (Int) -> Unit
         }
 }
 
-
 private fun formatDuration(totalMinutes: Int): String {
-    if (totalMinutes == 0) return "0m"
-    val h = totalMinutes / 60
-    val m = totalMinutes % 60
-    return when {
-        h > 0 && m > 0 -> "${h}h ${m}m"
-        h > 0 -> "${h}h"
-        else -> "${m}m"
-    }
+        if (totalMinutes == 0) return "0m"
+        val h = totalMinutes / 60
+        val m = totalMinutes % 60
+        return when {
+                h > 0 && m > 0 -> "${h}h ${m}m"
+                h > 0 -> "${h}h"
+                else -> "${m}m"
+        }
 }
-
