@@ -75,8 +75,8 @@ fun SettingsScreen() {
                                 Spacer(modifier = Modifier.height(16.dp))
                                 SettingsItem(
                                         icon = Icons.Default.Science,
-                                        title = "Experimental Features",
-                                        subtitle = "Advanced & unstable settings",
+                                        title = "God Mode",
+                                        subtitle = "Extreme safety for power users",
                                         onClick = { showExperimentalSettings = true }
                                 )
                         }
@@ -87,7 +87,7 @@ fun SettingsScreen() {
                 }
 
                 if (showExperimentalSettings) {
-                        ExperimentalSettingsScreen(onBack = { showExperimentalSettings = false })
+                        GodModeScreen(onBack = { showExperimentalSettings = false })
                 }
         }
 }
@@ -285,7 +285,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                                                                         )
                                                                 android.widget.Toast.makeText(
                                                                                 context,
-                                                                                "Experimental Mode Enabled",
+                                                                                "God Mode Enabled",
                                                                                 android.widget.Toast
                                                                                         .LENGTH_SHORT
                                                                         )
