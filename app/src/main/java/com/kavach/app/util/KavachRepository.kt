@@ -70,6 +70,10 @@ object KavachRepository {
     preferenceFlow({ it.batteryProtectionConfig }, "20:WARN|15:WARN|10:NOTIFY|5:STRICT")
   }
 
+  val isExperimentalModeEnabled: StateFlow<Boolean> by lazy {
+    preferenceFlow({ it.isExperimentalModeEnabled }, false)
+  }
+
   val isUninstallProtectionEnabled: StateFlow<Boolean> by lazy {
     preferenceFlow({ it.isUninstallProtectionEnabled }, false)
   }
@@ -227,6 +231,12 @@ object KavachRepository {
 
   fun updateBatteryProtectionConfig(config: String) {
     repositoryScope.launch { database?.userPreferencesDao()?.updateBatteryProtectionConfig(config) }
+  }
+
+  fun updateExperimentalModeEnabled(enabled: Boolean) {
+    repositoryScope.launch {
+      database?.userPreferencesDao()?.updateExperimentalModeEnabled(enabled)
+    }
   }
 
   fun updateUninstallProtectionState(enabled: Boolean) {

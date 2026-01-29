@@ -10,8 +10,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material3.*
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +37,9 @@ import com.kavach.app.ui.theme.KavachPurple
 @Composable
 fun SettingsScreen() {
         var showAboutDialog by remember { mutableStateOf(false) }
+        var showExperimentalSettings by remember { mutableStateOf(false) }
+        val isExperimentalModeEnabled by
+                com.kavach.app.util.KavachRepository.isExperimentalModeEnabled.collectAsState()
 
         Box(
                 modifier =
@@ -65,10 +70,24 @@ fun SettingsScreen() {
                                 subtitle = "App info & device details",
                                 onClick = { showAboutDialog = true }
                         )
+
+                        if (isExperimentalModeEnabled) {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                SettingsItem(
+                                        icon = Icons.Default.Science,
+                                        title = "Experimental Features",
+                                        subtitle = "Advanced & unstable settings",
+                                        onClick = { showExperimentalSettings = true }
+                                )
+                        }
                 }
 
                 if (showAboutDialog) {
                         AboutDialog(onDismiss = { showAboutDialog = false })
+                }
+
+                if (showExperimentalSettings) {
+                        ExperimentalSettingsScreen(onBack = { showExperimentalSettings = false })
                 }
         }
 }
@@ -205,6 +224,11 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 }
         }
 
+        // Secret Tap Counter
+        var tapCount by remember { mutableStateOf(0) }
+        val isExperimentalEnabled by
+                com.kavach.app.util.KavachRepository.isExperimentalModeEnabled.collectAsState()
+
         KavachDialog(onDismissRequest = onDismiss) {
                 Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -249,40 +273,29 @@ fun AboutDialog(onDismiss: () -> Unit) {
                                 style =
                                         MaterialTheme.typography.bodyMedium.copy(
                                                 color = Color.White.copy(alpha = 0.5f)
-                                        )
+                                        ),
+                                modifier =
+                                        Modifier.clickable {
+                                                if (!isExperimentalEnabled) {
+                                                        tapCount++
+                                                        if (tapCount >= 7) {
+                                                                com.kavach.app.util.KavachRepository
+                                                                        .updateExperimentalModeEnabled(
+                                                                                true
+                                                                        )
+                                                                android.widget.Toast.makeText(
+                                                                                context,
+                                                                                "Experimental Mode Enabled",
+                                                                                android.widget.Toast
+                                                                                        .LENGTH_SHORT
+                                                                        )
+                                                                        .show()
+                                                        }
+                                                }
+                                        }
                         )
 
                         Spacer(modifier = Modifier.height(32.dp))
-
-                        // Device Info Card
-                        Column(
-                                modifier =
-                                        Modifier.fillMaxWidth()
-                                                .background(
-                                                        Color.White.copy(alpha = 0.05f),
-                                                        RoundedCornerShape(16.dp)
-                                                )
-                                                .padding(16.dp)
-                        ) {
-                                Text(
-                                        text = "Current Device",
-                                        style =
-                                                MaterialTheme.typography.labelMedium.copy(
-                                                        color = Color.White.copy(alpha = 0.5f)
-                                                )
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                        text = deviceName.capitalizeWords(),
-                                        style =
-                                                MaterialTheme.typography.bodyLarge.copy(
-                                                        color = Color.White,
-                                                        fontWeight = FontWeight.Medium
-                                                )
-                                )
-                        }
-
-                        Spacer(modifier = Modifier.height(24.dp))
 
                         Button(
                                 onClick = onDismiss,

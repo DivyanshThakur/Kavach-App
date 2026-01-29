@@ -53,6 +53,9 @@ interface UserPreferencesDao {
   @Query("UPDATE user_preferences SET batteryProtectionConfig = :config WHERE id = 1")
   suspend fun updateBatteryProtectionConfig(config: String)
 
+  @Query("UPDATE user_preferences SET isExperimentalModeEnabled = :enabled WHERE id = 1")
+  suspend fun updateExperimentalModeEnabled(enabled: Boolean)
+
   @Query("UPDATE user_preferences SET isUninstallProtectionEnabled = :enabled WHERE id = 1")
   suspend fun updateUninstallProtectionEnabled(enabled: Boolean)
 

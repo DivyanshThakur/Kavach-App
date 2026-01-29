@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.kavach.app.ui.components.AppSelectionDialog
-import com.kavach.app.ui.components.BatteryProtectionDialog
 import com.kavach.app.ui.components.KavachCompactConfigItem
 import com.kavach.app.ui.components.KavachCompactRuleItem
 import com.kavach.app.ui.components.KavachSlider
@@ -65,10 +64,6 @@ fun RulesScreen() {
                 com.kavach.app.util.KavachRepository.isInstaSearchBlockEnabled.collectAsState()
         val isUninstallProtectionEnabled by
                 com.kavach.app.util.KavachRepository.isUninstallProtectionEnabled.collectAsState()
-        val isBatteryProtectionEnabled by
-                com.kavach.app.util.KavachRepository.isBatteryProtectionEnabled.collectAsState()
-        val batteryProtectionConfig by
-                com.kavach.app.util.KavachRepository.batteryProtectionConfig.collectAsState()
         val savedBlockDelay by com.kavach.app.util.KavachRepository.blockDelay.collectAsState()
 
         // Permission Checkers
@@ -543,44 +538,6 @@ fun RulesScreen() {
                                                         .show()
                                         }
                                 )
-
-                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
-
-                                val showBatteryDialog = remember { mutableStateOf(false) }
-
-                                KavachCompactConfigItem(
-                                        title = "Smart Battery Protection",
-                                        onActionClick = { showBatteryDialog.value = true },
-                                        onLongPress = {
-                                                infoDialogData =
-                                                        RuleInfo(
-                                                                title = "Smart Battery Protection",
-                                                                description =
-                                                                        "Configure rules for low battery scenarios. Tap the settings icon to set thresholds and actions."
-                                                        )
-                                        }
-                                )
-
-                                if (showBatteryDialog.value) {
-                                        BatteryProtectionDialog(
-                                                initialConfigRaw = batteryProtectionConfig,
-                                                initialEnabled = isBatteryProtectionEnabled,
-                                                isLocked = isLocked,
-                                                onSave = { newConfig, enabled ->
-                                                        KavachPreferences
-                                                                .setBatteryProtectionConfig(
-                                                                        context,
-                                                                        newConfig
-                                                                )
-                                                        KavachPreferences
-                                                                .setBatteryProtectionEnabled(
-                                                                        context,
-                                                                        enabled
-                                                                )
-                                                },
-                                                onDismiss = { showBatteryDialog.value = false }
-                                        )
-                                }
 
                                 if (showUninstallProtectionDialog.value) {
                                         com.kavach.app.ui.components.UninstallProtectionDialog(

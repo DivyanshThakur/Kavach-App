@@ -24,6 +24,7 @@ data class UserPreferences(
         // Battery Optimization
         val batteryProtectionEnabled: Boolean = false,
         val batteryProtectionConfig: String = "20:WARN|15:WARN|10:NOTIFY|5:STRICT",
+        val isExperimentalModeEnabled: Boolean = false,
 
         // Uninstall Protection
         val isUninstallProtectionEnabled: Boolean = false,
