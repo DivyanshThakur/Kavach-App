@@ -8,18 +8,21 @@ import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale // Added
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp // Added
 import com.kavach.app.data.entities.RuleConfig
 import com.kavach.app.ui.components.shared.KavachDialog
 import com.kavach.app.ui.theme.KavachError
@@ -52,12 +55,12 @@ fun AccessTimeDialog(
                                         .filter { it != -1 }
                                         .toSet()
                         } else {
-                                setOf(0, 1, 2, 3, 4, 5, 6) // All days default
+                                emptySet() // Default: no days selected
                         }
                 )
         }
 
-        val initialMinutes = initialConfig?.timeLimitMinutes ?: 60
+        val initialMinutes = initialConfig?.timeLimitMinutes ?: 0
         var hours by remember { mutableIntStateOf(initialMinutes / 60) }
         var minutes by remember { mutableIntStateOf(initialMinutes % 60) }
 
@@ -95,19 +98,19 @@ fun AccessTimeDialog(
                                         onSave(
                                                 RuleConfig(
                                                         ruleId = initialConfig?.ruleId
-                                                                        ?: ruleId.lowercase(), // Ensure ID is passed
-                                                        // correctly by caller or
-                                                        // fixed
+                                                                        ?: ruleId.lowercase(),
                                                         timeLimitMinutes = totalMinutes,
                                                         selectedDays = daysStr,
                                                         usedTimeMinutes =
                                                                 initialConfig?.usedTimeMinutes ?: 0,
                                                         lastUsedDate = initialConfig?.lastUsedDate
                                                                         ?: System.currentTimeMillis(),
-                                                        isBlockedForToday =
-                                                                false // Reset block if re-saving
+                                                        isBlockedForToday = false
                                                 )
                                         )
+                                        mode =
+                                                AccessTimeMode
+                                                        .VIEW // Switch to view mode after saving
                                 }
                         )
                 }
@@ -140,6 +143,9 @@ fun ViewAccessTimeContent(
                         lastUsedCalendar.get(java.util.Calendar.DAY_OF_YEAR) ==
                                 currentCalendar.get(java.util.Calendar.DAY_OF_YEAR)
 
+        val dayOfWeekIndex = currentCalendar.get(java.util.Calendar.DAY_OF_WEEK) - 1 // 0=Sun
+        val isDayAllowed = config.selectedDays.getOrElse(dayOfWeekIndex) { '0' } == '1'
+
         val effectiveUsedMinutes = if (isSameDay) config.usedTimeMinutes else 0
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -151,64 +157,111 @@ fun ViewAccessTimeContent(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Timer Progress Circle or Summary
-                Box(contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(
-                                progress = {
-                                        if (config.timeLimitMinutes > 0)
-                                                effectiveUsedMinutes.toFloat() /
-                                                        config.timeLimitMinutes.toFloat()
-                                        else 0f
-                                },
-                                modifier = Modifier.size(120.dp),
-                                color = KavachPurple,
-                                trackColor = Color.White.copy(alpha = 0.1f),
-                                strokeWidth = 8.dp,
-                        )
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                        text = "${effectiveUsedMinutes}m",
-                                        style =
-                                                MaterialTheme.typography.headlineMedium.copy(
-                                                        fontWeight = FontWeight.Bold
-                                                ),
-                                        color = Color.White
+                if (isDayAllowed) {
+                        // Timer Progress Circle or Summary
+                        Box(contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(
+                                        progress = {
+                                                if (config.timeLimitMinutes > 0)
+                                                        effectiveUsedMinutes.toFloat() /
+                                                                config.timeLimitMinutes.toFloat()
+                                                else 0f
+                                        },
+                                        modifier = Modifier.size(120.dp),
+                                        color = KavachPurple,
+                                        trackColor = Color.White.copy(alpha = 0.1f),
+                                        strokeWidth = 8.dp,
                                 )
-                                Text(
-                                        text = "of ${config.timeLimitMinutes}m used",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White.copy(alpha = 0.6f)
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                                text = "${effectiveUsedMinutes}m",
+                                                style =
+                                                        MaterialTheme.typography.headlineMedium
+                                                                .copy(fontWeight = FontWeight.Bold),
+                                                color = Color.White
+                                        )
+                                        Text(
+                                                text = "of ${config.timeLimitMinutes}m used",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = Color.White.copy(alpha = 0.6f)
+                                        )
+                                }
+                        }
+                } else {
+                        // "Blocked on this day" UI
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(120.dp)) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Icon(
+                                                imageVector =
+                                                        androidx.compose.material.icons.Icons
+                                                                .Default.Lock,
+                                                contentDescription = "Blocked",
+                                                tint = KavachError,
+                                                modifier = Modifier.size(48.dp)
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                                text = "Locked",
+                                                style =
+                                                        MaterialTheme.typography.headlineSmall.copy(
+                                                                fontWeight = FontWeight.Bold
+                                                        ),
+                                                color = Color.White
+                                        )
+                                        Text(
+                                                text = "No access today",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = Color.White.copy(alpha = 0.6f)
+                                        )
+                                }
                         }
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Days Row
-                Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                        val days = listOf("S", "M", "T", "W", "T", "F", "S")
-                        days.forEachIndexed { index, day ->
-                                val isSelected = config.selectedDays.getOrElse(index) { '0' } == '1'
-                                DayCircle(day = day, isSelected = isSelected, onClick = {})
-                        }
+                PaddingValues(horizontal = 16.dp).let {
+                        SegmentedDayPicker(
+                                selectedDays =
+                                        config.selectedDays
+                                                .mapIndexed { i, c -> if (c == '1') i else -1 }
+                                                .filter { it != -1 }
+                                                .toSet(),
+                                onDaysChanged = {}, // Read-only in View mode
+                                enabled = false
+                        )
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Button(
-                                onClick = onBlockForToday,
-                                colors =
-                                        ButtonDefaults.buttonColors(
-                                                containerColor = KavachError.copy(alpha = 0.2f),
-                                                contentColor = KavachError
-                                        ),
-                                shape = RoundedCornerShape(16.dp),
-                                modifier = Modifier.weight(1f).height(50.dp)
-                        ) { Text("Block Today", maxLines = 1) }
+                        if (isDayAllowed) {
+                                Button(
+                                        onClick = onBlockForToday,
+                                        colors =
+                                                ButtonDefaults.buttonColors(
+                                                        containerColor =
+                                                                KavachError.copy(alpha = 0.2f),
+                                                        contentColor = KavachError
+                                                ),
+                                        shape = RoundedCornerShape(16.dp),
+                                        modifier = Modifier.weight(1f).height(50.dp)
+                                ) { Text("Block Today", maxLines = 1) }
+                        } else {
+                                // Placeholder spacer if we want to keep layout or just have Edit
+                                // button take full width?
+                                // User said "complete block... new UI... block today irrelevant".
+                                // If block today is gone, Edit button should still be there.
+                                // If we hide BlockToday, Edit button will stretch if we don't
+                                // handle weight.
+                                // Or we could center the Edit button.
+                                // Let's leave Edit button as weight(1f) but it needs a companion or
+                                // fill width?
+                                // If isDayAllowed is false, we only show Edit button.
+                                // So we can't use `weight(1f)` without a Row context or we make it
+                                // fillMaxWidth.
+                                // Changes below handle it.
+                        }
 
                         if (canEdit) {
                                 Button(
@@ -219,16 +272,25 @@ fun ViewAccessTimeContent(
                                                         contentColor = Color.White
                                                 ),
                                         shape = RoundedCornerShape(16.dp),
-                                        modifier = Modifier.weight(1f).height(50.dp)
+                                        modifier =
+                                                if (isDayAllowed) Modifier.weight(1f).height(50.dp)
+                                                else Modifier.fillMaxWidth().height(50.dp)
                                 ) { Text("Edit") }
                         }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                TextButton(onClick = onClose) {
-                        Text("Close", color = Color.White.copy(alpha = 0.5f))
-                }
+                Button(
+                        onClick = onClose,
+                        colors =
+                                ButtonDefaults.buttonColors(
+                                        containerColor = Color.White.copy(alpha = 0.1f),
+                                        contentColor = Color.White
+                                ),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) { Text("Close") }
         }
 }
 
@@ -260,24 +322,11 @@ fun EditAccessTimeContent(
                 Spacer(modifier = Modifier.height(24.dp))
 
                 // Days Selection
-                Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
-                ) {
-                        val days = listOf("S", "M", "T", "W", "T", "F", "S")
-                        days.forEachIndexed { index, day ->
-                                val isSelected = selectedDays.contains(index)
-                                DayCircle(
-                                        day = day,
-                                        isSelected = isSelected,
-                                        onClick = {
-                                                val newSelection =
-                                                        if (isSelected) selectedDays - index
-                                                        else selectedDays + index
-                                                onDaysChanged(newSelection)
-                                        }
-                                )
-                        }
+                PaddingValues(horizontal = 16.dp).let {
+                        SegmentedDayPicker(
+                                selectedDays = selectedDays,
+                                onDaysChanged = onDaysChanged
+                        )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -288,26 +337,51 @@ fun EditAccessTimeContent(
                 Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth().height(150.dp)
+                        modifier =
+                                Modifier.fillMaxWidth()
+                                        .height(180.dp) // Increased height for labels
                 ) {
-                        WheelPicker(
-                                range = 0..23,
-                                initialValue = initialHours,
-                                onValueChange = { onTimeChanged(it, initialMinutes) }
-                        )
-                        Text(
-                                ":",
-                                style =
-                                        MaterialTheme.typography.headlineLarge.copy(
-                                                color = Color.White
-                                        ),
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                        WheelPicker(
-                                range = 0..59,
-                                initialValue = initialMinutes,
-                                onValueChange = { onTimeChanged(initialHours, it) }
-                        )
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                        text = "Hr",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.5f),
+                                        modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                                WheelPicker(
+                                        range = 0..23,
+                                        initialValue = initialHours,
+                                        onValueChange = { onTimeChanged(it, initialMinutes) }
+                                )
+                        }
+
+                        Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.padding(top = 20.dp) // Align colon
+                        ) {
+                                Text(
+                                        ":",
+                                        style =
+                                                MaterialTheme.typography.headlineLarge.copy(
+                                                        color = Color.White
+                                                ),
+                                        modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                        }
+
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                        text = "Min",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.White.copy(alpha = 0.5f),
+                                        modifier = Modifier.padding(bottom = 8.dp)
+                                )
+                                WheelPicker(
+                                        range = 0..59,
+                                        initialValue = initialMinutes,
+                                        onValueChange = { onTimeChanged(initialHours, it) }
+                                )
+                        }
                 }
 
                 Spacer(modifier = Modifier.height(32.dp))
@@ -338,93 +412,178 @@ fun EditAccessTimeContent(
 }
 
 @Composable
-fun DayCircle(day: String, isSelected: Boolean, onClick: () -> Unit) {
-        val backgroundColor = if (isSelected) KavachPurple else Color.Transparent
-        val borderColor = if (isSelected) KavachPurple else Color.White.copy(alpha = 0.3f)
-        val textColor = if (isSelected) Color.White else Color.White.copy(alpha = 0.5f)
+fun SegmentedDayPicker(
+        selectedDays: Set<Int>,
+        onDaysChanged: (Set<Int>) -> Unit,
+        enabled: Boolean = true
+) {
+        val days = listOf("S", "M", "T", "W", "T", "F", "S")
 
-        Box(
+        Row(
                 modifier =
-                        Modifier.size(36.dp)
-                                .clip(CircleShape)
-                                .background(backgroundColor)
-                                .border(1.dp, borderColor, CircleShape)
-                                .clickable { onClick() },
-                contentAlignment = Alignment.Center
-        ) {
-                Text(
-                        text = day,
-                        style =
-                                MaterialTheme.typography.bodySmall.copy(
-                                        fontWeight = FontWeight.Bold
+                        Modifier.fillMaxWidth()
+                                .height(50.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.05f))
+                                .border(
+                                        1.dp,
+                                        Color.White.copy(alpha = 0.1f),
+                                        RoundedCornerShape(12.dp)
                                 ),
-                        color = textColor
-                )
+                verticalAlignment = Alignment.CenterVertically
+        ) {
+                days.forEachIndexed { index, day ->
+                        val isSelected = selectedDays.contains(index)
+
+                        Box(
+                                modifier =
+                                        Modifier.weight(1f)
+                                                .fillMaxHeight()
+                                                .background(
+                                                        if (isSelected) KavachPurple
+                                                        else Color.Transparent
+                                                )
+                                                .clickable(enabled = enabled) {
+                                                        val newSelection =
+                                                                if (isSelected) selectedDays - index
+                                                                else selectedDays + index
+                                                        onDaysChanged(newSelection)
+                                                },
+                                contentAlignment = Alignment.Center
+                        ) {
+                                Text(
+                                        text = day,
+                                        style =
+                                                MaterialTheme.typography.bodyMedium.copy(
+                                                        fontWeight =
+                                                                if (isSelected) FontWeight.Bold
+                                                                else FontWeight.Normal
+                                                ),
+                                        color =
+                                                if (isSelected) Color.White
+                                                else Color.White.copy(alpha = 0.4f)
+                                )
+                        }
+
+                        // Divider between items (not after the last one)
+                        if (index < days.lastIndex) {
+                                // Only show divider if neither adjacent item is selected (optional
+                                // polish, usually simple divider is fine)
+                                // Or just no divider if we want the "connected look" without lines.
+                                // User said "connected without gap". Simple background block for
+                                // selected items looks best.
+                                // But let's add a subtle divider if not selected.
+                                if (!isSelected && !selectedDays.contains(index + 1)) {
+                                        Box(
+                                                modifier =
+                                                        Modifier.width(1.dp)
+                                                                .fillMaxHeight(0.6f)
+                                                                .background(
+                                                                        Color.White.copy(
+                                                                                alpha = 0.1f
+                                                                        )
+                                                                )
+                                        )
+                                }
+                        }
+                }
         }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun WheelPicker(range: IntRange, initialValue: Int, onValueChange: (Int) -> Unit) {
-        val listState =
-                rememberLazyListState(
-                        initialFirstVisibleItemIndex =
-                                Int.MAX_VALUE / 2 - (Int.MAX_VALUE / 2 % range.count()) +
-                                        range.indexOf(initialValue) - 1
-                )
-        val haptic = LocalHapticFeedback.current
-        val itemHeight = 40.dp
+        val count = range.count()
+        val initialIndex = range.indexOf(initialValue)
+        // Start in the middle
+        val initialListIndex =
+                (Int.MAX_VALUE / 2) - ((Int.MAX_VALUE / 2) % count) + initialIndex - 1
 
-        // Calculate snapped item
-        LaunchedEffect(listState.isScrollInProgress) {
-                if (!listState.isScrollInProgress) {
+        val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialListIndex)
+        val haptic = LocalHapticFeedback.current
+        val itemHeight = 46.dp
+
+        // We want 3 items visible. 46 * 3 = 138.
+        // Box height 140.
+        // (140 - 138) / 2 = 1.dp padding to center the block of 3 items.
+
+        // Use derivedStateOf to calculate the currently centered item index in real-time
+        val centeredIndex by remember {
+                derivedStateOf {
                         val layoutInfo = listState.layoutInfo
-                        val centerOffset = layoutInfo.viewportEndOffset / 2
+                        if (layoutInfo.visibleItemsInfo.isEmpty()) return@derivedStateOf 0
+
+                        val viewportCenter = layoutInfo.viewportEndOffset / 2
+
                         val centerItem =
                                 layoutInfo.visibleItemsInfo.minByOrNull {
-                                        kotlin.math.abs((it.offset + it.size / 2) - centerOffset)
+                                        kotlin.math.abs((it.offset + it.size / 2) - viewportCenter)
                                 }
+                        centerItem?.index ?: 0
+                }
+        }
 
-                        if (centerItem != null) {
-                                val index = centerItem.index % range.count()
-                                val value = range.elementAt(index)
+        LaunchedEffect(listState.isScrollInProgress, centeredIndex) {
+                if (!listState.isScrollInProgress) {
+                        // Normalize the index to positive range
+                        val normalizedIndex = ((centeredIndex % count) + count) % count
+                        val value = range.elementAt(normalizedIndex)
+                        if (value != initialValue) {
                                 onValueChange(value)
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         }
                 }
         }
 
-        Box(modifier = Modifier.height(120.dp).width(60.dp), contentAlignment = Alignment.Center) {
+        LaunchedEffect(centeredIndex) {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+
+        Box(modifier = Modifier.height(140.dp).width(70.dp), contentAlignment = Alignment.Center) {
                 LazyColumn(
                         state = listState,
                         flingBehavior = rememberSnapFlingBehavior(lazyListState = listState),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        // Minimal padding to center the 3 items vertically
+                        contentPadding = PaddingValues(vertical = 1.dp)
                 ) {
                         items(Int.MAX_VALUE) { index ->
-                                val itemValue = range.elementAt(index % range.count())
-                                val isSelected =
-                                        itemValue ==
-                                                initialValue // Approximation, improved with derived
-                                // state usually
+                                val itemValue = range.elementAt(index % count)
+                                val isSelected = index == centeredIndex
 
+                                // Improve selection visual
                                 val alpha = if (isSelected) 1f else 0.3f
-                                Text(
-                                        text = itemValue.toString().padStart(2, '0'),
-                                        style =
-                                                MaterialTheme.typography.headlineMedium.copy(
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = Color.White.copy(alpha = alpha)
-                                                ),
-                                        modifier =
-                                                Modifier.height(itemHeight).padding(vertical = 2.dp)
-                                )
+                                val scale =
+                                        if (isSelected) 1.25f
+                                        else 0.9f // Scale up slightly for emphasis
+
+                                Box(
+                                        modifier = Modifier.height(itemHeight),
+                                        contentAlignment = Alignment.Center
+                                ) {
+                                        Text(
+                                                text = itemValue.toString().padStart(2, '0'),
+                                                style =
+                                                        MaterialTheme.typography.headlineMedium
+                                                                .copy(
+                                                                        fontWeight =
+                                                                                if (isSelected)
+                                                                                        FontWeight
+                                                                                                .Bold
+                                                                                else
+                                                                                        FontWeight
+                                                                                                .Medium,
+                                                                        color =
+                                                                                Color.White.copy(
+                                                                                        alpha =
+                                                                                                alpha
+                                                                                ),
+                                                                        fontSize = 32.sp
+                                                                ),
+                                                modifier = Modifier.scale(scale)
+                                        )
+                                }
                         }
                 }
-
-                // Selection Overlay
-                // Box(modifier =
-                // Modifier.fillMaxWidth().height(itemHeight).background(Color.White.copy(alpha =
-                // 0.1f)))
         }
 }
