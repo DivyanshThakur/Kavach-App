@@ -720,7 +720,8 @@ fun RulesScreen() {
 
         if (ruleIdToConfigure != null) {
                 com.kavach.app.ui.components.AccessTimeDialog(
-                        ruleId =
+                        ruleId = ruleIdToConfigure!!,
+                        ruleName =
                                 ruleIdToConfigure!!
                                         .replace("_", " ")
                                         .capitalizeWords(), // Format specifically for display
@@ -733,7 +734,8 @@ fun RulesScreen() {
                                 if (ruleConfigToConfigure != null) {
                                         com.kavach.app.util.KavachRepository.updateRuleConfig(
                                                 ruleConfigToConfigure!!.copy(
-                                                        isBlockedForToday = true
+                                                        isBlockedForToday = true,
+                                                        lastUsedDate = System.currentTimeMillis()
                                                 )
                                         )
                                 } else {
@@ -746,12 +748,21 @@ fun RulesScreen() {
                                                                                 ruleId =
                                                                                         ruleIdToConfigure!!,
                                                                                 isBlockedForToday =
-                                                                                        true
+                                                                                        true,
+                                                                                lastUsedDate =
+                                                                                        System.currentTimeMillis(),
+                                                                                // Initialize other
+                                                                                // fields to valid
+                                                                                // defaults
+                                                                                timeLimitMinutes =
+                                                                                        0,
+                                                                                selectedDays = "",
+                                                                                usedTimeMinutes = 0
                                                                         )
                                                         )
                                         }
                                 }
-                                ruleIdToConfigure = null
+                                // Do not close dialog; reactive update will show Locked UI
                         },
                         onDismiss = { ruleIdToConfigure = null },
                         canEdit = !isLocked

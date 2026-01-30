@@ -31,74 +31,66 @@ import com.kavach.app.ui.theme.KavachPurple
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AccessTimeDialog(
-        ruleId: String, // e.g., "Instagram" (Capitalized for display)
+        ruleId: String,
+        ruleName: String,
         initialConfig: RuleConfig?,
+        onDismiss: () -> Unit,
         onSave: (RuleConfig) -> Unit,
         onBlockForToday: () -> Unit,
-        onDismiss: () -> Unit,
-        canEdit: Boolean = true
+        canEdit: Boolean
 ) {
-        var mode by remember {
-                mutableStateOf(
-                        if (initialConfig == null && canEdit) AccessTimeMode.EDIT
-                        else AccessTimeMode.VIEW
-                )
-        }
+        var mode by
+                remember(initialConfig) {
+                        mutableStateOf(
+                                if (initialConfig != null) AccessTimeMode.VIEW
+                                else AccessTimeMode.EDIT
+                        )
+                }
 
-        // Edit State
-        var selectedDays by remember {
-                mutableStateOf(
-                        if (initialConfig != null) {
-                                initialConfig
-                                        .selectedDays
-                                        .mapIndexed { index, c -> if (c == '1') index else -1 }
-                                        .filter { it != -1 }
-                                        .toSet()
-                        } else {
-                                emptySet() // Default: no days selected
-                        }
-                )
-        }
-
-        val initialMinutes = initialConfig?.timeLimitMinutes ?: 0
-        var hours by remember { mutableIntStateOf(initialMinutes / 60) }
-        var minutes by remember { mutableIntStateOf(initialMinutes % 60) }
+        // State for Edit Mode (persisted across mode switches)
+        var hours by remember { mutableIntStateOf(0) }
+        var minutes by remember { mutableIntStateOf(0) }
+        var selectedDays by remember { mutableStateOf(emptySet<Int>()) }
 
         // Fix: If config loads asynchronously (initially null), switch to VIEW mode once available.
-        // Also ensure edit state variables are synced with the loaded config.
         LaunchedEffect(initialConfig) {
                 if (initialConfig != null) {
                         mode = AccessTimeMode.VIEW
-
-                        // Sync Edit State
+                        // Sync edit state with loaded config
+                        val totalMinutes = initialConfig.timeLimitMinutes
+                        hours = totalMinutes / 60
+                        minutes = totalMinutes % 60
                         selectedDays =
                                 initialConfig
                                         .selectedDays
-                                        .mapIndexed { index, c -> if (c == '1') index else -1 }
+                                        .mapIndexed { i, c -> if (c == '1') i else -1 }
                                         .filter { it != -1 }
                                         .toSet()
-
-                        val totalMins = initialConfig.timeLimitMinutes
-                        hours = totalMins / 60
-                        minutes = totalMins % 60
                 }
         }
 
         KavachDialog(onDismissRequest = onDismiss) {
                 if (mode == AccessTimeMode.VIEW && initialConfig != null) {
                         ViewAccessTimeContent(
-                                ruleName = ruleId,
+                                ruleName = ruleName,
                                 config = initialConfig,
                                 onEdit = { mode = AccessTimeMode.EDIT },
                                 onBlockForToday = onBlockForToday,
                                 onClose = onDismiss,
                                 canEdit = canEdit
                         )
+                } else if (mode == AccessTimeMode.VIEW && initialConfig == null) {
+                        // Waiting for config to load (e.g. after creating a new rule)
+                        Box(
+                                modifier = Modifier.fillMaxWidth().height(300.dp),
+                                contentAlignment = Alignment.Center
+                        ) { CircularProgressIndicator(color = KavachPurple) }
                 } else if (mode == AccessTimeMode.VIEW && initialConfig == null && !canEdit) {
                         // Blocker is ON, but no rule exists. Show "Cannot add" message.
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(
-                                        imageVector = Icons.Default.Lock,
+                                        imageVector =
+                                                androidx.compose.material.icons.Icons.Default.Lock,
                                         contentDescription = "Locked",
                                         tint = KavachPurple,
                                         modifier = Modifier.size(64.dp)
@@ -135,7 +127,7 @@ fun AccessTimeDialog(
                         }
                 } else {
                         EditAccessTimeContent(
-                                ruleName = ruleId,
+                                ruleName = ruleName,
                                 initialHours = hours,
                                 initialMinutes = minutes,
                                 selectedDays = selectedDays,
@@ -156,8 +148,7 @@ fun AccessTimeDialog(
                                         val totalMinutes = (hours * 60) + minutes
                                         onSave(
                                                 RuleConfig(
-                                                        ruleId = initialConfig?.ruleId
-                                                                        ?: ruleId.lowercase(),
+                                                        ruleId = initialConfig?.ruleId ?: ruleId,
                                                         timeLimitMinutes = totalMinutes,
                                                         selectedDays = daysStr,
                                                         usedTimeMinutes =
@@ -167,8 +158,9 @@ fun AccessTimeDialog(
                                                         isBlockedForToday = false
                                                 )
                                         )
-                                        // Mode switch handled by LaunchedEffect(initialConfig)
-
+                                        mode =
+                                                AccessTimeMode
+                                                        .VIEW // Switch to view mode after saving
                                 }
                         )
                 }
@@ -202,7 +194,11 @@ fun ViewAccessTimeContent(
                                 currentCalendar.get(java.util.Calendar.DAY_OF_YEAR)
 
         val dayOfWeekIndex = currentCalendar.get(java.util.Calendar.DAY_OF_WEEK) - 1 // 0=Sun
-        val isDayAllowed = config.selectedDays.getOrElse(dayOfWeekIndex) { '0' } == '1'
+        val isDaySelected = config.selectedDays.getOrElse(dayOfWeekIndex) { '0' } == '1'
+        val isBlockedForToday = if (isSameDay) config.isBlockedForToday else false
+
+        // Show "Locked" UI if the day is not selected OR if explicitly blocked for today
+        val isAccessAllowed = isDaySelected && !isBlockedForToday
 
         val effectiveUsedMinutes = if (isSameDay) config.usedTimeMinutes else 0
 
@@ -215,7 +211,7 @@ fun ViewAccessTimeContent(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                if (isDayAllowed) {
+                if (isAccessAllowed) {
                         // Timer Progress Circle or Summary
                         Box(contentAlignment = Alignment.Center) {
                                 CircularProgressIndicator(
@@ -294,7 +290,7 @@ fun ViewAccessTimeContent(
                 Spacer(modifier = Modifier.height(32.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        if (isDayAllowed) {
+                        if (isAccessAllowed) {
                                 Button(
                                         onClick = onBlockForToday,
                                         colors =
@@ -306,20 +302,6 @@ fun ViewAccessTimeContent(
                                         shape = RoundedCornerShape(16.dp),
                                         modifier = Modifier.weight(1f).height(50.dp)
                                 ) { Text("Block Today", maxLines = 1) }
-                        } else {
-                                // Placeholder spacer if we want to keep layout or just have Edit
-                                // button take full width?
-                                // User said "complete block... new UI... block today irrelevant".
-                                // If block today is gone, Edit button should still be there.
-                                // If we hide BlockToday, Edit button will stretch if we don't
-                                // handle weight.
-                                // Or we could center the Edit button.
-                                // Let's leave Edit button as weight(1f) but it needs a companion or
-                                // fill width?
-                                // If isDayAllowed is false, we only show Edit button.
-                                // So we can't use `weight(1f)` without a Row context or we make it
-                                // fillMaxWidth.
-                                // Changes below handle it.
                         }
 
                         if (canEdit) {
@@ -332,7 +314,8 @@ fun ViewAccessTimeContent(
                                                 ),
                                         shape = RoundedCornerShape(16.dp),
                                         modifier =
-                                                if (isDayAllowed) Modifier.weight(1f).height(50.dp)
+                                                if (isAccessAllowed)
+                                                        Modifier.weight(1f).height(50.dp)
                                                 else Modifier.fillMaxWidth().height(50.dp)
                                 ) { Text("Edit") }
                         }
