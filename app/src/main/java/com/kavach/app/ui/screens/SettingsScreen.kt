@@ -96,66 +96,86 @@ fun SettingsScreen() {
 
 @Composable
 fun PremiumBanner() {
-        Box(
-                modifier =
-                        Modifier.fillMaxWidth()
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(
-                                        brush =
-                                                Brush.linearGradient(
-                                                        colors =
-                                                                listOf(
-                                                                        Color(
-                                                                                0xFFE0AA3E
-                                                                        ), // Gold Light
-                                                                        Color(
-                                                                                0xFFB8860B
-                                                                        ) // Dark Goldenrod
-                                                                )
-                                                )
-                                )
-                                .clickable { /* TODO: Open Premium Purchase Flow */}
-                                .padding(1.dp) // Border thickness simulation if needed
+        Surface(
+                onClick = { /* TODO: Open Premium Purchase Flow */},
+                shape = RoundedCornerShape(20.dp),
+                color = Color.Transparent,
+                modifier = Modifier.fillMaxWidth()
         ) {
-                Row(
-                        modifier = Modifier.fillMaxWidth().padding(20.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                Box(
+                        modifier =
+                                Modifier.fillMaxWidth()
+                                        .background(
+                                                brush =
+                                                        Brush.linearGradient(
+                                                                colors =
+                                                                        listOf(
+                                                                                KavachPurple.copy(
+                                                                                        alpha = 0.3f
+                                                                                ),
+                                                                                Color(0xFF9333EA)
+                                                                                        .copy(
+                                                                                                alpha =
+                                                                                                        0.2f
+                                                                                        )
+                                                                        )
+                                                        ),
+                                                shape = RoundedCornerShape(20.dp)
+                                        )
+                                        .border(
+                                                width = 1.dp,
+                                                color = KavachPurple.copy(alpha = 0.4f),
+                                                shape = RoundedCornerShape(20.dp)
+                                        )
                 ) {
-                        Box(
-                                modifier =
-                                        Modifier.size(48.dp)
-                                                .background(
-                                                        Color.White.copy(alpha = 0.2f),
-                                                        CircleShape
-                                                ),
-                                contentAlignment = Alignment.Center
+                        Row(
+                                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                                verticalAlignment = Alignment.CenterVertically
                         ) {
-                                Icon(
-                                        imageVector = Icons.Default.Diamond,
-                                        contentDescription = "Premium",
-                                        tint = Color.White,
-                                        modifier = Modifier.size(24.dp)
-                                )
-                        }
+                                Box(
+                                        modifier =
+                                                Modifier.size(48.dp)
+                                                        .background(
+                                                                KavachPurple.copy(alpha = 0.3f),
+                                                                CircleShape
+                                                        )
+                                                        .border(
+                                                                1.dp,
+                                                                KavachPurple.copy(alpha = 0.5f),
+                                                                CircleShape
+                                                        ),
+                                        contentAlignment = Alignment.Center
+                                ) {
+                                        Icon(
+                                                imageVector = Icons.Default.Diamond,
+                                                contentDescription = "Premium",
+                                                tint = KavachPurple,
+                                                modifier = Modifier.size(24.dp)
+                                        )
+                                }
 
-                        Spacer(modifier = Modifier.width(16.dp))
+                                Spacer(modifier = Modifier.width(16.dp))
 
-                        Column {
-                                Text(
-                                        text = "Go Premium",
-                                        style =
-                                                MaterialTheme.typography.titleMedium.copy(
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = Color.White
-                                                )
-                                )
-                                Text(
-                                        text = "Unlock advanced protection",
-                                        style =
-                                                MaterialTheme.typography.bodySmall.copy(
-                                                        color = Color.White.copy(alpha = 0.9f)
-                                                )
-                                )
+                                Column {
+                                        Text(
+                                                text = "Go Premium",
+                                                style =
+                                                        MaterialTheme.typography.titleMedium.copy(
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = Color.White
+                                                        )
+                                        )
+                                        Text(
+                                                text = "Unlock advanced protection",
+                                                style =
+                                                        MaterialTheme.typography.bodySmall.copy(
+                                                                color =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.7f
+                                                                        )
+                                                        )
+                                        )
+                                }
                         }
                 }
         }
