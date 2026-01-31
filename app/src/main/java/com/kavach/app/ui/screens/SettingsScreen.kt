@@ -13,8 +13,8 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material3.*
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,7 +27,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kavach.app.ui.components.shared.KavachDialog
 import com.kavach.app.ui.components.shared.KavachIconBox
 import com.kavach.app.ui.theme.KavachBlueDark
@@ -257,22 +259,25 @@ fun AboutDialog(onDismiss: () -> Unit) {
                                 )
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(20.dp))
 
                         Text(
                                 text = "Kavach",
                                 style =
-                                        MaterialTheme.typography.headlineSmall.copy(
-                                                fontWeight = FontWeight.Bold,
+                                        MaterialTheme.typography.headlineMedium.copy(
+                                                fontWeight = FontWeight.ExtraBold,
                                                 color = Color.White
                                         )
                         )
 
+                        Spacer(modifier = Modifier.height(4.dp))
+
                         Text(
-                                text = "v$versionName",
+                                text = "Version $versionName",
                                 style =
-                                        MaterialTheme.typography.bodyMedium.copy(
-                                                color = Color.White.copy(alpha = 0.5f)
+                                        MaterialTheme.typography.bodySmall.copy(
+                                                color = Color.White.copy(alpha = 0.4f),
+                                                fontWeight = FontWeight.Medium
                                         ),
                                 modifier =
                                         Modifier.clickable {
@@ -296,6 +301,45 @@ fun AboutDialog(onDismiss: () -> Unit) {
                         )
 
                         Spacer(modifier = Modifier.height(32.dp))
+
+                        // Info Card
+                        Box(
+                                modifier =
+                                        Modifier.fillMaxWidth()
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .background(Color.White.copy(alpha = 0.05f))
+                                                .padding(20.dp)
+                        ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                                text = "Your Digital Wellbeing Guardian",
+                                                style =
+                                                        MaterialTheme.typography.titleMedium.copy(
+                                                                color = KavachPurple,
+                                                                fontWeight = FontWeight.Bold
+                                                        ),
+                                                textAlign = TextAlign.Center
+                                        )
+
+                                        Spacer(modifier = Modifier.height(12.dp))
+
+                                        Text(
+                                                text =
+                                                        "Take control of your digital habits. Kavach intelligently blocks distracting apps and content, helping you stay focused and build healthier smartphone habits.",
+                                                style =
+                                                        MaterialTheme.typography.bodyMedium.copy(
+                                                                color =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.75f
+                                                                        ),
+                                                                lineHeight = 20.sp
+                                                        ),
+                                                textAlign = TextAlign.Center
+                                        )
+                                }
+                        }
+
+                        Spacer(modifier = Modifier.height(28.dp))
 
                         Button(
                                 onClick = onDismiss,
