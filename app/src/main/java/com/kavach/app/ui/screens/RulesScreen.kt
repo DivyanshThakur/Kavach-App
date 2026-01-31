@@ -133,14 +133,6 @@ fun RulesScreen() {
         ) {
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Hint text for long-press feature
-                Text(
-                        text = "Long-press any rule for more info",
-                        fontSize = 12.sp,
-                        color = Color.White.copy(alpha = 0.4f),
-                        modifier = Modifier.padding(start = 8.dp)
-                )
-
                 val isBatteryOptimized =
                         remember(refreshTrigger) {
                                 PermissionUtils.isBatteryOptimizationIgnored(context)
