@@ -48,26 +48,6 @@ fun RulesScreen() {
         val pendingRebootBlockEnable = remember { mutableStateOf(false) }
         val showRebootAccessibilityDialog = remember { mutableStateOf(false) }
 
-        // Access Time Config State
-        var ruleIdToConfigure by remember { mutableStateOf<String?>(null) }
-
-        // Reactive Config: Collect flow for the selected rule ID
-        // This ensures that when DB updates (e.g. on Save), the UI reflects changes immediately.
-        val ruleConfigToConfigure by
-                produceState<com.kavach.app.data.entities.RuleConfig?>(
-                        initialValue = null,
-                        key1 = ruleIdToConfigure
-                ) {
-                        if (ruleIdToConfigure != null) {
-                                com.kavach.app.util.KavachRepository.getRuleConfig(
-                                                ruleIdToConfigure!!
-                                        )
-                                        .collect { value = it }
-                        } else {
-                                value = null
-                        }
-                }
-
         // State
         // State - Reactive from Repository
         val isLocked = remember(refreshTrigger) { KavachPreferences.isLocked(context) }
@@ -291,8 +271,7 @@ fun RulesScreen() {
                                                                 Toast.LENGTH_SHORT
                                                         )
                                                         .show()
-                                        },
-                                        onClick = { ruleIdToConfigure = "shorts" }
+                                        }
                                 )
 
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
@@ -322,8 +301,7 @@ fun RulesScreen() {
                                                                 Toast.LENGTH_SHORT
                                                         )
                                                         .show()
-                                        },
-                                        onClick = { ruleIdToConfigure = "reels" }
+                                        }
                                 )
 
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
@@ -356,8 +334,7 @@ fun RulesScreen() {
                                                                 Toast.LENGTH_SHORT
                                                         )
                                                         .show()
-                                        },
-                                        onClick = { ruleIdToConfigure = "insta_search" }
+                                        }
                                 )
                         }
                 }
@@ -715,57 +692,6 @@ fun RulesScreen() {
                 KavachGlassInfoDialog(
                         info = infoDialogData!!,
                         onDismiss = { infoDialogData = null }
-                )
-        }
-
-        if (ruleIdToConfigure != null) {
-                com.kavach.app.ui.components.AccessTimeDialog(
-                        ruleId = ruleIdToConfigure!!,
-                        ruleName =
-                                ruleIdToConfigure!!
-                                        .replace("_", " ")
-                                        .capitalizeWords(), // Format specifically for display
-                        initialConfig = ruleConfigToConfigure,
-                        onSave = { config ->
-                                com.kavach.app.util.KavachRepository.updateRuleConfig(config)
-                                // Do not close dialog; reactive update will reflect changes
-                        },
-                        onBlockForToday = {
-                                if (ruleConfigToConfigure != null) {
-                                        com.kavach.app.util.KavachRepository.updateRuleConfig(
-                                                ruleConfigToConfigure!!.copy(
-                                                        isBlockedForToday = true,
-                                                        lastUsedDate = System.currentTimeMillis()
-                                                )
-                                        )
-                                } else {
-                                        // Create new config blocked
-                                        if (ruleIdToConfigure != null) {
-                                                com.kavach.app.util.KavachRepository
-                                                        .updateRuleConfig(
-                                                                com.kavach.app.data.entities
-                                                                        .RuleConfig(
-                                                                                ruleId =
-                                                                                        ruleIdToConfigure!!,
-                                                                                isBlockedForToday =
-                                                                                        true,
-                                                                                lastUsedDate =
-                                                                                        System.currentTimeMillis(),
-                                                                                // Initialize other
-                                                                                // fields to valid
-                                                                                // defaults
-                                                                                timeLimitMinutes =
-                                                                                        0,
-                                                                                selectedDays = "",
-                                                                                usedTimeMinutes = 0
-                                                                        )
-                                                        )
-                                        }
-                                }
-                                // Do not close dialog; reactive update will show Locked UI
-                        },
-                        onDismiss = { ruleIdToConfigure = null },
-                        canEdit = !isLocked
                 )
         }
 }

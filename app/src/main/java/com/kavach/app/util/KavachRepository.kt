@@ -11,7 +11,6 @@ import com.kavach.app.data.entities.WebKeywordItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -317,48 +316,5 @@ object KavachRepository {
             ?.getTotalSessionsCount()
             ?.stateIn(repositoryScope, SharingStarted.Eagerly, 0)
             ?: MutableStateFlow(0)
-  }
-
-  // --- Rule Config Methods ---
-
-  fun getRuleConfig(ruleId: String): Flow<com.kavach.app.data.entities.RuleConfig?> {
-    return database?.ruleConfigDao()?.getRuleConfig(ruleId) ?: kotlinx.coroutines.flow.flowOf(null)
-  }
-
-  suspend fun getRuleConfigSync(ruleId: String): com.kavach.app.data.entities.RuleConfig? {
-    return database?.ruleConfigDao()?.getRuleConfigSync(ruleId)
-  }
-
-  fun updateRuleConfig(config: com.kavach.app.data.entities.RuleConfig) {
-    repositoryScope.launch { database?.ruleConfigDao()?.insertOrUpdate(config) }
-  }
-
-  fun incrementRuleUsage(ruleId: String, minutes: Int = 1) {
-    repositoryScope.launch {
-      val config = getRuleConfigSync(ruleId) ?: return@launch
-      val now = System.currentTimeMillis()
-
-      val lastUsedCalendar =
-              java.util.Calendar.getInstance().apply { timeInMillis = config.lastUsedDate }
-      val currentCalendar = java.util.Calendar.getInstance().apply { timeInMillis = now }
-
-      val isSameDay =
-              lastUsedCalendar.get(java.util.Calendar.YEAR) ==
-                      currentCalendar.get(java.util.Calendar.YEAR) &&
-                      lastUsedCalendar.get(java.util.Calendar.DAY_OF_YEAR) ==
-                              currentCalendar.get(java.util.Calendar.DAY_OF_YEAR)
-
-      val newUsage = if (isSameDay) config.usedTimeMinutes + minutes else minutes
-      // Reset block status if it's a new day
-      val newBlockedStatus = if (isSameDay) config.isBlockedForToday else false
-
-      val newConfig =
-              config.copy(
-                      usedTimeMinutes = newUsage,
-                      lastUsedDate = now,
-                      isBlockedForToday = newBlockedStatus
-              )
-      database?.ruleConfigDao()?.insertOrUpdate(newConfig)
-    }
   }
 }
