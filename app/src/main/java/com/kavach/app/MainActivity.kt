@@ -11,6 +11,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -33,9 +34,12 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.lifecycleScope
+import com.kavach.app.data.billing.BillingManager
 import com.kavach.app.ui.navigation.BottomNavItem
 import com.kavach.app.ui.onboarding.OnboardingOverlay
 import com.kavach.app.ui.screens.HomeScreen
+import com.kavach.app.ui.screens.PremiumScreen
 import com.kavach.app.ui.screens.RulesScreen
 import com.kavach.app.ui.screens.SettingsScreen
 import com.kavach.app.ui.theme.KavachBlueMedium
@@ -55,6 +59,9 @@ class MainActivity : ComponentActivity() {
                 splashScreen.setKeepOnScreenCondition { keepSplashScreen }
                 Handler(Looper.getMainLooper()).postDelayed({ keepSplashScreen = false }, 500)
 
+                // Initialize Billing
+                BillingManager.initialize(this, lifecycleScope)
+
                 setContent { KavachTheme { MainScreen() } }
         }
 }
@@ -71,6 +78,7 @@ fun MainScreen() {
         // Onboarding state - check if onboarding has been completed
         val hasCompletedOnboarding = remember { KavachPreferences.hasCompletedOnboarding(context) }
         var showOnboarding by remember { mutableStateOf(!hasCompletedOnboarding) }
+        var showPremium by remember { mutableStateOf(false) }
 
         // UI element positions for onboarding spotlight (hoisted state)
         var powerButtonPosition by remember {
@@ -88,103 +96,122 @@ fun MainScreen() {
                 scope.launch { pagerState.animateScrollToPage(0) }
         }
 
-        Scaffold(
-                bottomBar = {
-                        AnimatedVisibility(
-                                visible = true,
-                                enter = slideInVertically { it } + expandVertically(),
-                                exit = slideOutVertically { it } + shrinkVertically()
-                        ) {
-                                NavigationBar(
-                                        containerColor = KavachBlueMedium,
-                                        contentColor = Color.White
+        Box(modifier = Modifier.fillMaxSize()) {
+                Scaffold(
+                        bottomBar = {
+                                AnimatedVisibility(
+                                        visible = true,
+                                        enter = slideInVertically { it } + expandVertically(),
+                                        exit = slideOutVertically { it } + shrinkVertically()
                                 ) {
-                                        items.forEachIndexed { index, item ->
-                                                NavigationBarItem(
-                                                        icon = {
-                                                                Icon(
-                                                                        item.icon,
-                                                                        contentDescription =
-                                                                                item.title
-                                                                )
-                                                        },
-                                                        label = { Text(item.title) },
-                                                        selected = pagerState.currentPage == index,
-                                                        enabled = !showOnboarding,
-                                                        colors =
-                                                                NavigationBarItemDefaults.colors(
-                                                                        selectedIconColor =
-                                                                                Color.White,
-                                                                        selectedTextColor =
-                                                                                Color.White,
-                                                                        unselectedIconColor =
-                                                                                Color.White.copy(
-                                                                                        alpha = 0.4f
-                                                                                ),
-                                                                        unselectedTextColor =
-                                                                                Color.White.copy(
-                                                                                        alpha = 0.4f
-                                                                                ),
-                                                                        indicatorColor =
-                                                                                KavachPurple
-                                                                ),
-                                                        onClick = {
-                                                                if (!showOnboarding) {
-                                                                        haptic.performHapticFeedback(
-                                                                                HapticFeedbackType
-                                                                                        .TextHandleMove
+                                        NavigationBar(
+                                                containerColor = KavachBlueMedium,
+                                                contentColor = Color.White
+                                        ) {
+                                                items.forEachIndexed { index, item ->
+                                                        NavigationBarItem(
+                                                                icon = {
+                                                                        Icon(
+                                                                                item.icon,
+                                                                                contentDescription =
+                                                                                        item.title
                                                                         )
-                                                                        scope.launch {
-                                                                                pagerState
-                                                                                        .animateScrollToPage(
-                                                                                                index
-                                                                                        )
+                                                                },
+                                                                label = { Text(item.title) },
+                                                                selected =
+                                                                        pagerState.currentPage ==
+                                                                                index,
+                                                                enabled = !showOnboarding,
+                                                                colors =
+                                                                        NavigationBarItemDefaults
+                                                                                .colors(
+                                                                                        selectedIconColor =
+                                                                                                Color.White,
+                                                                                        selectedTextColor =
+                                                                                                Color.White,
+                                                                                        unselectedIconColor =
+                                                                                                Color.White
+                                                                                                        .copy(
+                                                                                                                alpha =
+                                                                                                                        0.4f
+                                                                                                        ),
+                                                                                        unselectedTextColor =
+                                                                                                Color.White
+                                                                                                        .copy(
+                                                                                                                alpha =
+                                                                                                                        0.4f
+                                                                                                        ),
+                                                                                        indicatorColor =
+                                                                                                KavachPurple
+                                                                                ),
+                                                                onClick = {
+                                                                        if (!showOnboarding) {
+                                                                                haptic.performHapticFeedback(
+                                                                                        HapticFeedbackType
+                                                                                                .TextHandleMove
+                                                                                )
+                                                                                scope.launch {
+                                                                                        pagerState
+                                                                                                .animateScrollToPage(
+                                                                                                        index
+                                                                                                )
+                                                                                }
                                                                         }
                                                                 }
-                                                        }
-                                                )
+                                                        )
+                                                }
                                         }
                                 }
                         }
-                }
-        ) { innerPadding ->
-                HorizontalPager(
-                        state = pagerState,
-                        modifier = Modifier.padding(innerPadding).fillMaxSize(),
-                        userScrollEnabled = !showOnboarding // Disable swipe during onboarding
-                ) { page ->
-                        when (page) {
-                                0 ->
-                                        HomeScreen(
-                                                onPowerButtonPositioned = { position ->
-                                                        powerButtonPosition = position
+                ) { innerPadding ->
+                        HorizontalPager(
+                                state = pagerState,
+                                modifier = Modifier.padding(innerPadding).fillMaxSize(),
+                                userScrollEnabled =
+                                        !showOnboarding // Disable swipe during onboarding
+                        ) { page ->
+                                when (page) {
+                                        0 ->
+                                                HomeScreen(
+                                                        onPowerButtonPositioned = { position ->
+                                                                powerButtonPosition = position
+                                                        }
+                                                )
+                                        1 ->
+                                                RulesScreen(
+                                                        onTogglePositioned = { position ->
+                                                                ruleTogglePosition = position
+                                                        },
+                                                        onRuleCardPositioned = { position ->
+                                                                ruleCardPosition = position
+                                                        }
+                                                )
+                                        2 -> SettingsScreen(onGoPremium = { showPremium = true })
+                                }
+                        }
+
+                        // Show onboarding overlay if it's the first time
+                        if (showOnboarding) {
+                                OnboardingOverlay(
+                                        pagerState = pagerState,
+                                        onNavigateToTab = { tabIndex ->
+                                                scope.launch {
+                                                        pagerState.animateScrollToPage(tabIndex)
                                                 }
-                                        )
-                                1 ->
-                                        RulesScreen(
-                                                onTogglePositioned = { position ->
-                                                        ruleTogglePosition = position
-                                                },
-                                                onRuleCardPositioned = { position ->
-                                                        ruleCardPosition = position
-                                                }
-                                        )
-                                2 -> SettingsScreen()
+                                        },
+                                        powerButtonPosition = powerButtonPosition,
+                                        ruleTogglePosition = ruleTogglePosition,
+                                        ruleCardPosition = ruleCardPosition,
+                                        onComplete = { showOnboarding = false }
+                                )
                         }
                 }
 
-                // Show onboarding overlay if it's the first time
-                if (showOnboarding) {
-                        OnboardingOverlay(
-                                pagerState = pagerState,
-                                onNavigateToTab = { tabIndex ->
-                                        scope.launch { pagerState.animateScrollToPage(tabIndex) }
-                                },
-                                powerButtonPosition = powerButtonPosition,
-                                ruleTogglePosition = ruleTogglePosition,
-                                ruleCardPosition = ruleCardPosition,
-                                onComplete = { showOnboarding = false }
-                        )
-                }
+                // Premium Screen Overlay
+                AnimatedVisibility(
+                        visible = showPremium,
+                        enter = slideInVertically { it } + expandVertically(),
+                        exit = slideOutVertically { it } + shrinkVertically()
+                ) { PremiumScreen(onBack = { showPremium = false }) }
         }
 }

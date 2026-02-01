@@ -37,7 +37,7 @@ import com.kavach.app.ui.theme.KavachBlueMedium
 import com.kavach.app.ui.theme.KavachPurple
 
 @Composable
-fun SettingsScreen() {
+fun SettingsScreen(onGoPremium: () -> Unit = {}) {
         var showAboutDialog by remember { mutableStateOf(false) }
         var showExperimentalSettings by remember { mutableStateOf(false) }
         val isExperimentalModeEnabled by
@@ -61,7 +61,7 @@ fun SettingsScreen() {
                         Spacer(modifier = Modifier.height(32.dp))
 
                         // Premium Section
-                        PremiumBanner()
+                        PremiumBanner(onGoPremium)
 
                         Spacer(modifier = Modifier.height(24.dp))
 
@@ -95,9 +95,9 @@ fun SettingsScreen() {
 }
 
 @Composable
-fun PremiumBanner() {
+fun PremiumBanner(onClick: () -> Unit) {
         Surface(
-                onClick = { /* TODO: Open Premium Purchase Flow */},
+                onClick = onClick,
                 shape = RoundedCornerShape(20.dp),
                 color = Color.Transparent,
                 modifier = Modifier.fillMaxWidth()
