@@ -27,9 +27,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -70,7 +74,9 @@ import com.kavach.app.util.StreakUtils
 import kotlinx.coroutines.delay
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+        onPowerButtonPositioned: (com.kavach.app.ui.onboarding.UIElementPosition) -> Unit = {}
+) {
         val context = LocalContext.current
         val haptic = LocalHapticFeedback.current
         val lifecycleOwner = LocalLifecycleOwner.current
@@ -194,7 +200,8 @@ fun HomeScreen() {
         fun checkPermissionsAndShowLockTypeDialog() {
                 // 1. Check Battery Optimization
                 val isBatteryOptimized = PermissionUtils.isBatteryOptimizationIgnored(context)
-                if (!isBatteryOptimized) {
+                val hasSeenBatteryDialog = KavachPreferences.getHasSeenBatteryDialog(context)
+                if (!isBatteryOptimized && !hasSeenBatteryDialog) {
                         showBatteryDialog = true
                         return
                 }
@@ -374,14 +381,59 @@ fun HomeScreen() {
                                                         }
                                                 }
 
-                                                BigPowerButton(
-                                                        isLocked = isLocked,
-                                                        onClick = onButtonClick,
-                                                        streakState = streakState,
-                                                        onFlipStateChanged = { flipped ->
-                                                                isButtonFlipped = flipped
-                                                        }
-                                                )
+                                                // Track power button position for onboarding
+                                                Box(
+                                                        modifier =
+                                                                Modifier.onGloballyPositioned {
+                                                                        coordinates ->
+                                                                        val w =
+                                                                                coordinates.size
+                                                                                        .width
+                                                                                        .toFloat()
+                                                                        val h =
+                                                                                coordinates.size
+                                                                                        .height
+                                                                                        .toFloat()
+                                                                        val pos =
+                                                                                coordinates
+                                                                                        .positionInRoot()
+                                                                        onPowerButtonPositioned(
+                                                                                com.kavach.app.ui
+                                                                                        .onboarding
+                                                                                        .UIElementPosition(
+                                                                                                center =
+                                                                                                        androidx.compose
+                                                                                                                .ui
+                                                                                                                .geometry
+                                                                                                                .Offset(
+                                                                                                                        pos.x +
+                                                                                                                                w /
+                                                                                                                                        2f,
+                                                                                                                        pos.y +
+                                                                                                                                h /
+                                                                                                                                        2f
+                                                                                                                ),
+                                                                                                size =
+                                                                                                        androidx.compose
+                                                                                                                .ui
+                                                                                                                .geometry
+                                                                                                                .Size(
+                                                                                                                        w,
+                                                                                                                        h
+                                                                                                                )
+                                                                                        )
+                                                                        )
+                                                                }
+                                                ) {
+                                                        BigPowerButton(
+                                                                isLocked = isLocked,
+                                                                onClick = onButtonClick,
+                                                                streakState = streakState,
+                                                                onFlipStateChanged = { flipped ->
+                                                                        isButtonFlipped = flipped
+                                                                }
+                                                        )
+                                                }
 
                                                 AnimatedVisibility(
                                                         visible = !isLocked,

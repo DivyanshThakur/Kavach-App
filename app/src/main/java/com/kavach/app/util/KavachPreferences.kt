@@ -235,4 +235,16 @@ object KavachPreferences {
     val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     prefs.edit().putBoolean(KEY_HAS_SEEN_ACCESSIBILITY_DIALOG, hasSeen).apply()
   }
+
+  private const val KEY_HAS_COMPLETED_ONBOARDING = "has_completed_onboarding"
+
+  fun hasCompletedOnboarding(context: Context): Boolean {
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    return prefs.getBoolean(KEY_HAS_COMPLETED_ONBOARDING, false)
+  }
+
+  fun setOnboardingCompleted(context: Context) {
+    val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    prefs.edit().putBoolean(KEY_HAS_COMPLETED_ONBOARDING, true).apply()
+  }
 }

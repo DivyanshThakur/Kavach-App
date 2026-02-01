@@ -130,11 +130,12 @@ fun KavachCompactRuleItem(
         title: String,
         checked: Boolean,
         enabled: Boolean = true,
-        switchEnabled: Boolean = enabled, // New parameter, defaults to enabled
+        switchEnabled: Boolean = enabled,
         onCheckedChange: (Boolean) -> Unit,
         onLongPress: () -> Unit,
         onClick: () -> Unit = {},
-        onDisabledClick: () -> Unit = {}
+        onDisabledClick: () -> Unit = {},
+        switchModifier: Modifier = Modifier // New parameter
 ) {
         val haptic = LocalHapticFeedback.current
 
@@ -174,7 +175,8 @@ fun KavachCompactRuleItem(
                 KavachSwitch(
                         checked = checked,
                         enabled = switchEnabled,
-                        onCheckedChange = onCheckedChange
+                        onCheckedChange = onCheckedChange,
+                        modifier = switchModifier // Pass modifier
                 )
         }
 }
@@ -231,7 +233,12 @@ fun KavachCompactConfigItem(title: String, onActionClick: () -> Unit, onLongPres
 }
 
 @Composable
-fun KavachSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: Boolean = true) {
+fun KavachSwitch(
+        checked: Boolean,
+        onCheckedChange: (Boolean) -> Unit,
+        enabled: Boolean = true,
+        modifier: Modifier = Modifier
+) {
         val haptic = LocalHapticFeedback.current
 
         Switch(
@@ -255,7 +262,7 @@ fun KavachSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, enabled: 
                                 disabledUncheckedThumbColor = Color.White.copy(alpha = 0.4f),
                                 disabledUncheckedTrackColor = Color.Black.copy(alpha = 0.2f)
                         ),
-                modifier = Modifier.scale(0.9f)
+                modifier = modifier.scale(0.9f) // Apply passed modifier
         )
 }
 

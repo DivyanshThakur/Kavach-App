@@ -23,20 +23,25 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.kavach.app.ui.navigation.BottomNavItem
+import com.kavach.app.ui.onboarding.OnboardingOverlay
 import com.kavach.app.ui.screens.HomeScreen
 import com.kavach.app.ui.screens.RulesScreen
 import com.kavach.app.ui.screens.SettingsScreen
 import com.kavach.app.ui.theme.KavachBlueMedium
 import com.kavach.app.ui.theme.KavachPurple
 import com.kavach.app.ui.theme.KavachTheme
+import com.kavach.app.util.KavachPreferences
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -56,11 +61,27 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun MainScreen() {
+        val context = LocalContext.current
         val pagerState = rememberPagerState(pageCount = { 3 })
         val scope = rememberCoroutineScope()
         val haptic = LocalHapticFeedback.current
 
         val items = listOf(BottomNavItem.Home, BottomNavItem.Rules, BottomNavItem.Settings)
+
+        // Onboarding state - check if onboarding has been completed
+        val hasCompletedOnboarding = remember { KavachPreferences.hasCompletedOnboarding(context) }
+        var showOnboarding by remember { mutableStateOf(!hasCompletedOnboarding) }
+
+        // UI element positions for onboarding spotlight (hoisted state)
+        var powerButtonPosition by remember {
+                mutableStateOf<com.kavach.app.ui.onboarding.UIElementPosition?>(null)
+        }
+        var ruleTogglePosition by remember {
+                mutableStateOf<com.kavach.app.ui.onboarding.UIElementPosition?>(null)
+        }
+        var ruleCardPosition by remember {
+                mutableStateOf<com.kavach.app.ui.onboarding.UIElementPosition?>(null)
+        }
 
         // Handle back press -> If not on Home, go to Home
         BackHandler(enabled = pagerState.currentPage != 0) {
@@ -89,6 +110,7 @@ fun MainScreen() {
                                                         },
                                                         label = { Text(item.title) },
                                                         selected = pagerState.currentPage == index,
+                                                        enabled = !showOnboarding,
                                                         colors =
                                                                 NavigationBarItemDefaults.colors(
                                                                         selectedIconColor =
@@ -107,15 +129,17 @@ fun MainScreen() {
                                                                                 KavachPurple
                                                                 ),
                                                         onClick = {
-                                                                haptic.performHapticFeedback(
-                                                                        HapticFeedbackType
-                                                                                .TextHandleMove
-                                                                )
-                                                                scope.launch {
-                                                                        pagerState
-                                                                                .animateScrollToPage(
-                                                                                        index
-                                                                                )
+                                                                if (!showOnboarding) {
+                                                                        haptic.performHapticFeedback(
+                                                                                HapticFeedbackType
+                                                                                        .TextHandleMove
+                                                                        )
+                                                                        scope.launch {
+                                                                                pagerState
+                                                                                        .animateScrollToPage(
+                                                                                                index
+                                                                                        )
+                                                                        }
                                                                 }
                                                         }
                                                 )
@@ -127,13 +151,40 @@ fun MainScreen() {
                 HorizontalPager(
                         state = pagerState,
                         modifier = Modifier.padding(innerPadding).fillMaxSize(),
-                        userScrollEnabled = true
+                        userScrollEnabled = !showOnboarding // Disable swipe during onboarding
                 ) { page ->
                         when (page) {
-                                0 -> HomeScreen()
-                                1 -> RulesScreen()
+                                0 ->
+                                        HomeScreen(
+                                                onPowerButtonPositioned = { position ->
+                                                        powerButtonPosition = position
+                                                }
+                                        )
+                                1 ->
+                                        RulesScreen(
+                                                onTogglePositioned = { position ->
+                                                        ruleTogglePosition = position
+                                                },
+                                                onRuleCardPositioned = { position ->
+                                                        ruleCardPosition = position
+                                                }
+                                        )
                                 2 -> SettingsScreen()
                         }
+                }
+
+                // Show onboarding overlay if it's the first time
+                if (showOnboarding) {
+                        OnboardingOverlay(
+                                pagerState = pagerState,
+                                onNavigateToTab = { tabIndex ->
+                                        scope.launch { pagerState.animateScrollToPage(tabIndex) }
+                                },
+                                powerButtonPosition = powerButtonPosition,
+                                ruleTogglePosition = ruleTogglePosition,
+                                ruleCardPosition = ruleCardPosition,
+                                onComplete = { showOnboarding = false }
+                        )
                 }
         }
 }

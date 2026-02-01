@@ -12,7 +12,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
@@ -37,7 +41,10 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RulesScreen() {
+fun RulesScreen(
+        onTogglePositioned: (com.kavach.app.ui.onboarding.UIElementPosition) -> Unit = {},
+        onRuleCardPositioned: (com.kavach.app.ui.onboarding.UIElementPosition) -> Unit = {}
+) {
         val context = LocalContext.current
         var refreshTrigger by remember { mutableIntStateOf(0) }
         var infoDialogData by remember { mutableStateOf<RuleInfo?>(null) }
@@ -238,33 +245,110 @@ fun RulesScreen() {
                         )
 
                         KavachGlassCard {
-                                KavachCompactRuleItem(
-                                        title = "Block YouTube Shorts",
-                                        checked = isShortsBlockEnabled,
-                                        enabled = true, // Always allow click to view details/config
-                                        switchEnabled = !isLocked || !isShortsBlockEnabled,
-                                        onCheckedChange = {
-                                                KavachPreferences.setShortsBlockEnabled(context, it)
-                                        },
-                                        onLongPress = {
-                                                infoDialogData =
-                                                        RuleInfo(
-                                                                title = "Block YouTube Shorts",
-                                                                enabledText =
-                                                                        "Completely prevents access to YouTube Shorts to stop doom-scrolling.",
-                                                                disabledText =
-                                                                        "YouTube Shorts are accessible."
+                                // Track this card for onboarding
+                                Box(
+                                        modifier =
+                                                Modifier.fillMaxWidth().onGloballyPositioned {
+                                                        coordinates ->
+                                                        val w = coordinates.size.width.toFloat()
+                                                        val h = coordinates.size.height.toFloat()
+                                                        val pos = coordinates.positionInRoot()
+                                                        onRuleCardPositioned(
+                                                                com.kavach.app.ui.onboarding
+                                                                        .UIElementPosition(
+                                                                                center =
+                                                                                        androidx.compose
+                                                                                                .ui
+                                                                                                .geometry
+                                                                                                .Offset(
+                                                                                                        pos.x +
+                                                                                                                w /
+                                                                                                                        2f,
+                                                                                                        pos.y +
+                                                                                                                h /
+                                                                                                                        2f
+                                                                                                ),
+                                                                                size =
+                                                                                        androidx.compose
+                                                                                                .ui
+                                                                                                .geometry
+                                                                                                .Size(
+                                                                                                        w,
+                                                                                                        h
+                                                                                                )
+                                                                        )
                                                         )
-                                        },
-                                        onDisabledClick = {
-                                                Toast.makeText(
+                                                }
+                                ) {
+                                        KavachCompactRuleItem(
+                                                title = "Block YouTube Shorts",
+                                                checked = isShortsBlockEnabled,
+                                                enabled = true,
+                                                switchEnabled = !isLocked || !isShortsBlockEnabled,
+                                                onCheckedChange = {
+                                                        KavachPreferences.setShortsBlockEnabled(
                                                                 context,
-                                                                "Cannot change this while blocker is active",
-                                                                Toast.LENGTH_SHORT
+                                                                it
                                                         )
-                                                        .show()
-                                        }
-                                )
+                                                },
+                                                onLongPress = {
+                                                        infoDialogData =
+                                                                RuleInfo(
+                                                                        title =
+                                                                                "Block YouTube Shorts",
+                                                                        enabledText =
+                                                                                "Completely prevents access to YouTube Shorts to stop doom-scrolling.",
+                                                                        disabledText =
+                                                                                "YouTube Shorts are accessible."
+                                                                )
+                                                },
+                                                onDisabledClick = {
+                                                        Toast.makeText(
+                                                                        context,
+                                                                        "Cannot change this while blocker is active",
+                                                                        Toast.LENGTH_SHORT
+                                                                )
+                                                                .show()
+                                                },
+                                                switchModifier =
+                                                        Modifier.onGloballyPositioned { coordinates
+                                                                ->
+                                                                val w =
+                                                                        coordinates.size.width
+                                                                                .toFloat()
+                                                                val h =
+                                                                        coordinates.size.height
+                                                                                .toFloat()
+                                                                val pos =
+                                                                        coordinates.positionInRoot()
+                                                                onTogglePositioned(
+                                                                        com.kavach.app.ui.onboarding
+                                                                                .UIElementPosition(
+                                                                                        center =
+                                                                                                androidx.compose
+                                                                                                        .ui
+                                                                                                        .geometry
+                                                                                                        .Offset(
+                                                                                                                pos.x +
+                                                                                                                        w /
+                                                                                                                                2f,
+                                                                                                                pos.y +
+                                                                                                                        h /
+                                                                                                                                2f
+                                                                                                        ),
+                                                                                        size =
+                                                                                                androidx.compose
+                                                                                                        .ui
+                                                                                                        .geometry
+                                                                                                        .Size(
+                                                                                                                w,
+                                                                                                                h
+                                                                                                        )
+                                                                                )
+                                                                )
+                                                        }
+                                        )
+                                }
 
                                 HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
 
