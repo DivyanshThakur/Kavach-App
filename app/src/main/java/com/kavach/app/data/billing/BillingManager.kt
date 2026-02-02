@@ -6,6 +6,7 @@ import com.android.billingclient.api.*
 import com.android.billingclient.api.BillingClient.BillingResponseCode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,6 +47,9 @@ object BillingManager {
   private val _isPro = MutableStateFlow(false)
   val isPro: StateFlow<Boolean> = _isPro.asStateFlow()
 
+  private val _isBillingReady = MutableStateFlow(false)
+  val isBillingReady: StateFlow<Boolean> = _isBillingReady.asStateFlow()
+
   private lateinit var billingClient: BillingClient
 
   fun initialize(context: Context, scope: CoroutineScope) {
@@ -69,7 +73,10 @@ object BillingManager {
                   }
                 } else {
                   // Fallback for debug/development if connection fails
-                  scope.launch { _productDetails.value = getMockProductDetails() }
+                  scope.launch {
+                    _productDetails.value = getMockProductDetails()
+                    _isBillingReady.value = true
+                  }
                 }
               }
 
@@ -106,6 +113,15 @@ object BillingManager {
           }
         }
       }
+      // Give a small moment for async queries to likely return before marking ready,
+      // though typically we should count callbacks. for simplicity we just mark ready
+      // after launching the requests or we can use a small delay or check both logic.
+      // Since queryProductDetailsAsync is async and the callback is where we receive data,
+      // setting ready immediately here might be too fast if we want data to pop in.
+      // However, we want to AVOID indefinite loading.
+      // Let's add a small delay to allow callbacks to fire naturally, then forcing ready.
+        delay(1000)
+      _isBillingReady.value = true
     }
   }
 

@@ -113,14 +113,8 @@ fun PremiumScreen(
 
                                         Spacer(modifier = Modifier.height(8.dp))
 
-                                        if (plans.isEmpty()) {
-                                                // Should rare happen with fallback, but good to
-                                                // have
-                                                Text(
-                                                        "Unable to load plans. Please check your connection.",
-                                                        color = Color.White
-                                                )
-                                        } else {
+                                        // Only show pricing if we have plans
+                                        if (plans.isNotEmpty()) {
                                                 // Pricing Grid
                                                 Text(
                                                         text = "Choose Your Plan",
@@ -148,14 +142,7 @@ fun PremiumScreen(
                                                                 features = plan.features,
                                                                 isHighlighted = plan.isHighlighted,
                                                                 badgeText = plan.badge,
-                                                                isCurrent =
-                                                                        plan.id ==
-                                                                                "free", // Logic can
-                                                                // be
-                                                                // improved
-                                                                // to check
-                                                                // actual
-                                                                // subscription
+                                                                isCurrent = plan.id == "free",
                                                                 onClick = {
                                                                         if (plan.id != "free") {
                                                                                 BillingManager
@@ -168,23 +155,26 @@ fun PremiumScreen(
                                                                 }
                                                         )
                                                 }
+
+                                                Spacer(modifier = Modifier.height(32.dp))
+
+                                                Text(
+                                                        text =
+                                                                "Recurring billing, cancel anytime in Play Store.",
+                                                        style =
+                                                                MaterialTheme.typography.bodySmall
+                                                                        .copy(
+                                                                                color =
+                                                                                        Color.White
+                                                                                                .copy(
+                                                                                                        alpha =
+                                                                                                                0.5f
+                                                                                                )
+                                                                        ),
+                                                        textAlign = TextAlign.Center,
+                                                        modifier = Modifier.fillMaxWidth()
+                                                )
                                         }
-
-                                        Spacer(modifier = Modifier.height(32.dp))
-
-                                        Text(
-                                                text =
-                                                        "Recurring billing, cancel anytime in Play Store.",
-                                                style =
-                                                        MaterialTheme.typography.bodySmall.copy(
-                                                                color =
-                                                                        Color.White.copy(
-                                                                                alpha = 0.5f
-                                                                        )
-                                                        ),
-                                                textAlign = TextAlign.Center,
-                                                modifier = Modifier.fillMaxWidth()
-                                        )
                                 }
                         }
                 }
