@@ -289,15 +289,10 @@ fun RulesScreen(
                                                 enabled = true,
                                                 switchEnabled = !isLocked || !isShortsBlockEnabled,
                                                 onCheckedChange = { checked ->
-                                                        if (checked && !isPro) {
-                                                                onGoPremium()
-                                                        } else {
-                                                                KavachPreferences
-                                                                        .setShortsBlockEnabled(
-                                                                                context,
-                                                                                checked
-                                                                        )
-                                                        }
+                                                        KavachPreferences.setShortsBlockEnabled(
+                                                                context,
+                                                                checked
+                                                        )
                                                 },
                                                 onLongPress = {
                                                         infoDialogData =
@@ -366,14 +361,10 @@ fun RulesScreen(
                                         enabled = true,
                                         switchEnabled = !isLocked || !isReelsBlockEnabled,
                                         onCheckedChange = { checked ->
-                                                if (checked && !isPro) {
-                                                        onGoPremium()
-                                                } else {
-                                                        KavachPreferences.setReelsBlockEnabled(
-                                                                context,
-                                                                checked
-                                                        )
-                                                }
+                                                KavachPreferences.setReelsBlockEnabled(
+                                                        context,
+                                                        checked
+                                                )
                                         },
                                         onLongPress = {
                                                 infoDialogData =
@@ -403,15 +394,10 @@ fun RulesScreen(
                                         enabled = true,
                                         switchEnabled = !isLocked || !isInstaSearchBlockEnabled,
                                         onCheckedChange = { checked ->
-                                                if (checked && !isPro) {
-                                                        onGoPremium()
-                                                } else {
-                                                        KavachPreferences
-                                                                .setInstaSearchBlockEnabled(
-                                                                        context,
-                                                                        checked
-                                                                )
-                                                }
+                                                KavachPreferences.setInstaSearchBlockEnabled(
+                                                        context,
+                                                        checked
+                                                )
                                         },
                                         onLongPress = {
                                                 infoDialogData =
@@ -523,6 +509,7 @@ fun RulesScreen(
                         KavachGlassCard {
                                 KavachCompactRuleItem(
                                         title = "Uninstall Protection",
+                                        isPremium = true,
                                         checked = isUninstallProtectionEnabled,
                                         enabled = !isLocked || !isUninstallProtectionEnabled,
                                         onCheckedChange = { matched ->
@@ -578,6 +565,7 @@ fun RulesScreen(
 
                                 KavachCompactRuleItem(
                                         title = "Block Phone Reboot",
+                                        isPremium = true,
                                         checked = isBlockingEnabled,
                                         enabled = !isLocked || !isBlockingEnabled,
                                         onCheckedChange = { enabled ->
@@ -618,6 +606,7 @@ fun RulesScreen(
 
                                 KavachCompactRuleItem(
                                         title = "Block Developer Options",
+                                        isPremium = true,
                                         checked = isDevOptionsBlockEnabled,
                                         enabled = !isLocked || !isDevOptionsBlockEnabled,
                                         onCheckedChange = { checked ->

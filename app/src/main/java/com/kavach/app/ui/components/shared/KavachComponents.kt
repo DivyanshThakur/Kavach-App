@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DoNotDisturb
 import androidx.compose.material.icons.outlined.Info
@@ -184,7 +185,8 @@ fun KavachOptionCard(
         icon: ImageVector,
         onClick: () -> Unit,
         modifier: Modifier = Modifier,
-        isSelected: Boolean = false
+        isSelected: Boolean = false,
+        isPremium: Boolean = false
 ) {
         Surface(
                 modifier =
@@ -217,12 +219,26 @@ fun KavachOptionCard(
                         Spacer(modifier = Modifier.width(16.dp))
 
                         Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                        text = title,
-                                        color = if (isSelected) Color.White else Color.White,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                                text = title,
+                                                color =
+                                                        if (isSelected) Color.White
+                                                        else Color.White,
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                        )
+                                        if (isPremium) {
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Icon(
+                                                        imageVector =
+                                                                Icons.Default.WorkspacePremium,
+                                                        contentDescription = "Premium Feature",
+                                                        tint = Color(0xFFFFD700), // Gold color
+                                                        modifier = Modifier.size(16.dp)
+                                                )
+                                        }
+                                }
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                         text = description,

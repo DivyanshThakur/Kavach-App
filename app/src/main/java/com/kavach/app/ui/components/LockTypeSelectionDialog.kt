@@ -26,7 +26,8 @@ enum class LockTypeOption(
         val title: String,
         val description: String,
         val icon: ImageVector,
-        val typeKey: String
+        val typeKey: String,
+        val isPremium: Boolean = false
 ) {
         NONE(
                 title = "No Lock",
@@ -50,7 +51,8 @@ enum class LockTypeOption(
                 title = "Random Text",
                 description = "Requires effort. Easy to fail when distracted.",
                 icon = Icons.Default.Keyboard,
-                typeKey = "RANDOM_TEXT"
+                typeKey = "RANDOM_TEXT",
+                isPremium = true
         )
 }
 
@@ -103,6 +105,7 @@ fun LockTypeSelectionDialog(
                                         title = option.title,
                                         description = option.description,
                                         icon = option.icon,
+                                        isPremium = option.isPremium,
                                         onClick = {
                                                 haptic.performHapticFeedback(
                                                         HapticFeedbackType.LongPress

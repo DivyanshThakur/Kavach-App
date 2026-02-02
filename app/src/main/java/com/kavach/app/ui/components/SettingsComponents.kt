@@ -11,6 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -135,7 +136,8 @@ fun KavachCompactRuleItem(
         onLongPress: () -> Unit,
         onClick: () -> Unit = {},
         onDisabledClick: () -> Unit = {},
-        switchModifier: Modifier = Modifier // New parameter
+        switchModifier: Modifier = Modifier,
+        isPremium: Boolean = false
 ) {
         val haptic = LocalHapticFeedback.current
 
@@ -164,19 +166,33 @@ fun KavachCompactRuleItem(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
         ) {
-                Text(
-                        text = title,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color.White,
-                        modifier = Modifier.weight(1f).padding(end = 16.dp)
-                )
+                Row(
+                        modifier = Modifier.weight(1f).padding(end = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                ) {
+                        Text(
+                                text = title,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color.White
+                        )
+
+                        if (isPremium) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                        imageVector = Icons.Default.WorkspacePremium,
+                                        contentDescription = "Premium Feature",
+                                        tint = Color(0xFFFFD700), // Gold color
+                                        modifier = Modifier.size(20.dp)
+                                )
+                        }
+                }
 
                 KavachSwitch(
                         checked = checked,
                         enabled = switchEnabled,
                         onCheckedChange = onCheckedChange,
-                        modifier = switchModifier // Pass modifier
+                        modifier = switchModifier
                 )
         }
 }
