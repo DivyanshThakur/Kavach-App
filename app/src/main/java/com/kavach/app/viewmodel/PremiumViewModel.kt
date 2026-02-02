@@ -3,6 +3,7 @@ package com.kavach.app.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.billingclient.api.ProductDetails
+import com.kavach.app.BuildConfig
 import com.kavach.app.data.billing.BillingManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,56 +60,96 @@ class PremiumViewModel : ViewModel() {
                     title = "Free",
                     price = "₹0",
                     period = "Forever",
-                    features = listOf("Basic Blocking", "Default Rules", "No Login Required")
+                    features = listOf("Basic Blocking", "5 min Delay Lock", "Manual Control")
             )
     )
 
     // Monthly
-    products["pro_monthly"]?.let { product ->
+    products[BillingManager.PRODUCT_MONTHLY]?.let { product ->
       val offer = product.subscriptionOfferDetails?.firstOrNull()
-      val price = offer?.pricingPhases?.pricingPhaseList?.firstOrNull()?.formattedPrice ?: "₹59"
+      val phaseList = offer?.pricingPhases?.pricingPhaseList
+      // Check for Free Trial
+      val freePhase = phaseList?.find { it.priceAmountMicros == 0L }
+      val regularPhase = phaseList?.find { it.priceAmountMicros > 0L }
+
+      val price = regularPhase?.formattedPrice ?: "₹59"
+      val badge = if (freePhase != null) "14-DAY FREE TRIAL" else null
 
       list.add(
               PricingPlan(
-                      id = "pro_monthly",
+                      id = BillingManager.PRODUCT_MONTHLY,
                       title = "Pro Monthly",
                       price = price,
                       period = "/ month",
-                      features = listOf("Deep Protection", "Unlimited Rules", "Priority Support")
+                      features = listOf("Strict Mode", "Uninstall Protection", "Reboot Block"),
+                      badge = badge
               )
       )
     }
 
     // Yearly
-    products["pro_yearly"]?.let { product ->
+    products[BillingManager.PRODUCT_YEARLY]?.let { product ->
       val offer = product.subscriptionOfferDetails?.firstOrNull()
-      val price = offer?.pricingPhases?.pricingPhaseList?.firstOrNull()?.formattedPrice ?: "₹399"
+      val phaseList = offer?.pricingPhases?.pricingPhaseList
+      // Check for Free Trial
+      val freePhase = phaseList?.find { it.priceAmountMicros == 0L }
+      val regularPhase = phaseList?.find { it.priceAmountMicros > 0L }
+
+      val price = regularPhase?.formattedPrice ?: "₹399"
+      // prioritize "Best Value" over free trial badge for yearly if we want, or combine them
+      val badge = if (freePhase != null) "14-DAY FREE TRIAL" else "BEST VALUE"
 
       list.add(
               PricingPlan(
-                      id = "pro_yearly",
+                      id = BillingManager.PRODUCT_YEARLY,
                       title = "Pro Yearly",
                       price = price,
                       period = "/ year",
-                      subtitle = "Best Value", // We could calculate savings dynamically here
-                      features = listOf("Save 72%", "All Pro Features", "Best Value"),
+                      subtitle = "Save 44%", // Dynamic calc would be better but simple math for now
+                      features = listOf("All Pro Features", "Cognitive Lock", "Shorts Blocking"),
                       isHighlighted = true,
-                      badge = "BEST VALUE"
+                      badge = badge
               )
       )
     }
 
     // Lifetime
-    products["pro_lifetime"]?.let { product ->
+    products[BillingManager.PRODUCT_LIFETIME]?.let { product ->
       val price = product.oneTimePurchaseOfferDetails?.formattedPrice ?: "₹999"
 
       list.add(
               PricingPlan(
-                      id = "pro_lifetime",
+                      id = BillingManager.PRODUCT_LIFETIME,
                       title = "Lifetime",
                       price = price,
                       period = "one-time",
                       features = listOf("Pay Once, Own Forever", "Early Supporter Badge")
+              )
+      )
+    }
+
+    // Fallback for Debug Builds if (and ONLY if) the map is empty
+    // This allows us to see the UI in the emulator without a real Play Store connection
+    if (list.size == 1 && com.kavach.app.BuildConfig.DEBUG) {
+      list.add(
+              PricingPlan(
+                      BillingManager.PRODUCT_MONTHLY,
+                      "Pro Monthly (Debug)",
+                      "₹59",
+                      "/ month",
+                      listOf("Debug Mode", "Test Feature"),
+                      badge = "14-DAY FREE TRIAL"
+              )
+      )
+      list.add(
+              PricingPlan(
+                      BillingManager.PRODUCT_YEARLY,
+                      "Pro Yearly (Debug)",
+                      "₹399",
+                      "/ year",
+                      listOf("Debug Mode", "Test Feature"),
+                      isHighlighted = true,
+                      badge = "BEST VALUE"
               )
       )
     }

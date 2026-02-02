@@ -9,15 +9,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 object BillingManager {
-  const val PRODUCT_MONTHLY = "pro_monthly"
-  const val PRODUCT_YEARLY = "pro_yearly"
-  const val PRODUCT_LIFETIME = "pro_lifetime"
+  const val PRODUCT_MONTHLY = "kavach_pro_monthly"
+  const val PRODUCT_YEARLY = "kavach_pro_yearly"
+  const val PRODUCT_LIFETIME = "kavach_pro_lifetime"
 
-  private val productList =
+  private val subsProductList =
           listOf(
                   QueryProductDetailsParams.Product.newBuilder()
                           .setProductId(PRODUCT_MONTHLY)
@@ -26,12 +27,18 @@ object BillingManager {
                   QueryProductDetailsParams.Product.newBuilder()
                           .setProductId(PRODUCT_YEARLY)
                           .setProductType(BillingClient.ProductType.SUBS)
-                          .build(),
+                          .build()
+          )
+
+  private val inAppProductList =
+          listOf(
                   QueryProductDetailsParams.Product.newBuilder()
                           .setProductId(PRODUCT_LIFETIME)
                           .setProductType(BillingClient.ProductType.INAPP)
                           .build()
           )
+
+  private val productList = subsProductList + inAppProductList
 
   private val _productDetails = MutableStateFlow<Map<String, ProductDetails>>(emptyMap())
   val productDetails: StateFlow<Map<String, ProductDetails>> = _productDetails.asStateFlow()
@@ -75,28 +82,36 @@ object BillingManager {
   }
 
   private suspend fun queryProductDetails() {
-    val params = QueryProductDetailsParams.newBuilder().setProductList(productList).build()
-
     withContext(Dispatchers.IO) {
-      billingClient.queryProductDetailsAsync(params) { billingResult, productDetailsList ->
-        if (billingResult.responseCode == BillingResponseCode.OK && productDetailsList.isNotEmpty()
-        ) {
-          val newMap = productDetailsList.associateBy { it.productId }
-          _productDetails.value = newMap
-        } else {
-          // Fallback if query returns empty (e.g. app not published)
-          _productDetails.value = getMockProductDetails()
+      // Query Subscriptions
+      if (subsProductList.isNotEmpty()) {
+        val params = QueryProductDetailsParams.newBuilder().setProductList(subsProductList).build()
+        billingClient.queryProductDetailsAsync(params) { billingResult, productDetailsList ->
+          if (billingResult.responseCode == BillingResponseCode.OK) {
+            _productDetails.update { current ->
+              current + productDetailsList.associateBy { it.productId }
+            }
+          }
+        }
+      }
+
+      // Query One-Time Purchases (Lifetime)
+      if (inAppProductList.isNotEmpty()) {
+        val params = QueryProductDetailsParams.newBuilder().setProductList(inAppProductList).build()
+        billingClient.queryProductDetailsAsync(params) { billingResult, productDetailsList ->
+          if (billingResult.responseCode == BillingResponseCode.OK) {
+            _productDetails.update { current ->
+              current + productDetailsList.associateBy { it.productId }
+            }
+          }
         }
       }
     }
   }
 
   // FAILSAFE MOCK for Development/Debug
-  // Since we cannot create instances of ProductDetails directly (constructor is package-private),
-  // we will rely on the ViewModel to handle missing data gracefully or use a wrapper.
-  // However, for the purpose of valid architecture, we will simply populate the map with
-  // what we have. API doesn't allow easy mocking of ProductDetails without reflection.
-  // Instead, we will Handle the EMPTY state in ViewModel to show Defaults.
+  // We can't easily mock ProductDetails, but we can rely on PremiumViewModel's debug fallback
+  // if this map remains empty.
   private fun getMockProductDetails(): Map<String, ProductDetails> {
     return emptyMap()
   }

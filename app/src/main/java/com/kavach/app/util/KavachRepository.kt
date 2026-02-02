@@ -40,6 +40,9 @@ object KavachRepository {
                   .map(selector)
                   .stateIn(repositoryScope, SharingStarted.Eagerly, defaultValue)
 
+  // Billing State
+  val isPro: StateFlow<Boolean> = com.kavach.app.data.billing.BillingManager.isPro
+
   val isBlockingActive: StateFlow<Boolean> by lazy {
     preferenceFlow({ it.isBlockingEnabled }, true)
   }

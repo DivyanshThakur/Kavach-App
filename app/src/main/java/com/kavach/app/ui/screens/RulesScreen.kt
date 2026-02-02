@@ -4,6 +4,7 @@ import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -43,7 +44,8 @@ import kotlinx.coroutines.delay
 @Composable
 fun RulesScreen(
         onTogglePositioned: (com.kavach.app.ui.onboarding.UIElementPosition) -> Unit = {},
-        onRuleCardPositioned: (com.kavach.app.ui.onboarding.UIElementPosition) -> Unit = {}
+        onRuleCardPositioned: (com.kavach.app.ui.onboarding.UIElementPosition) -> Unit = {},
+        onGoPremium: () -> Unit
 ) {
         val context = LocalContext.current
         var refreshTrigger by remember { mutableIntStateOf(0) }
@@ -58,6 +60,7 @@ fun RulesScreen(
         // State
         // State - Reactive from Repository
         val isLocked = remember(refreshTrigger) { KavachPreferences.isLocked(context) }
+        val isPro by com.kavach.app.util.KavachRepository.isPro.collectAsState()
 
         val isBlockingEnabled by
                 com.kavach.app.util.KavachRepository.isBlockingActive.collectAsState()
@@ -285,11 +288,16 @@ fun RulesScreen(
                                                 checked = isShortsBlockEnabled,
                                                 enabled = true,
                                                 switchEnabled = !isLocked || !isShortsBlockEnabled,
-                                                onCheckedChange = {
-                                                        KavachPreferences.setShortsBlockEnabled(
-                                                                context,
-                                                                it
-                                                        )
+                                                onCheckedChange = { checked ->
+                                                        if (checked && !isPro) {
+                                                                onGoPremium()
+                                                        } else {
+                                                                KavachPreferences
+                                                                        .setShortsBlockEnabled(
+                                                                                context,
+                                                                                checked
+                                                                        )
+                                                        }
                                                 },
                                                 onLongPress = {
                                                         infoDialogData =
@@ -357,8 +365,15 @@ fun RulesScreen(
                                         checked = isReelsBlockEnabled,
                                         enabled = true,
                                         switchEnabled = !isLocked || !isReelsBlockEnabled,
-                                        onCheckedChange = {
-                                                KavachPreferences.setReelsBlockEnabled(context, it)
+                                        onCheckedChange = { checked ->
+                                                if (checked && !isPro) {
+                                                        onGoPremium()
+                                                } else {
+                                                        KavachPreferences.setReelsBlockEnabled(
+                                                                context,
+                                                                checked
+                                                        )
+                                                }
                                         },
                                         onLongPress = {
                                                 infoDialogData =
@@ -387,11 +402,16 @@ fun RulesScreen(
                                         checked = isInstaSearchBlockEnabled,
                                         enabled = true,
                                         switchEnabled = !isLocked || !isInstaSearchBlockEnabled,
-                                        onCheckedChange = {
-                                                KavachPreferences.setInstaSearchBlockEnabled(
-                                                        context,
-                                                        it
-                                                )
+                                        onCheckedChange = { checked ->
+                                                if (checked && !isPro) {
+                                                        onGoPremium()
+                                                } else {
+                                                        KavachPreferences
+                                                                .setInstaSearchBlockEnabled(
+                                                                        context,
+                                                                        checked
+                                                                )
+                                                }
                                         },
                                         onLongPress = {
                                                 infoDialogData =
@@ -506,6 +526,10 @@ fun RulesScreen(
                                         checked = isUninstallProtectionEnabled,
                                         enabled = !isLocked || !isUninstallProtectionEnabled,
                                         onCheckedChange = { matched ->
+                                                if (matched && !isPro) {
+                                                        onGoPremium()
+                                                        return@KavachCompactRuleItem
+                                                }
                                                 if (matched) {
                                                         // Check for device admin
                                                         if (!PermissionUtils.isDeviceAdminActive(
@@ -557,6 +581,10 @@ fun RulesScreen(
                                         checked = isBlockingEnabled,
                                         enabled = !isLocked || !isBlockingEnabled,
                                         onCheckedChange = { enabled ->
+                                                if (enabled && !isPro) {
+                                                        onGoPremium()
+                                                        return@KavachCompactRuleItem
+                                                }
                                                 if (enabled && !isAccessibilityEnabled) {
                                                         showRebootAccessibilityDialog.value = true
                                                         return@KavachCompactRuleItem
@@ -592,10 +620,14 @@ fun RulesScreen(
                                         title = "Block Developer Options",
                                         checked = isDevOptionsBlockEnabled,
                                         enabled = !isLocked || !isDevOptionsBlockEnabled,
-                                        onCheckedChange = {
+                                        onCheckedChange = { checked ->
+                                                if (checked && !isPro) {
+                                                        onGoPremium()
+                                                        return@KavachCompactRuleItem
+                                                }
                                                 KavachPreferences.setDeveloperOptionsBlockEnabled(
                                                         context,
-                                                        it
+                                                        checked
                                                 )
                                         },
                                         onLongPress = {
@@ -709,8 +741,18 @@ fun RulesScreen(
                                                         fontWeight = FontWeight.SemiBold,
                                                         color = Color.White
                                                 )
+
+                                                val delayText =
+                                                        if (selectedDelay >= 3600000L) {
+                                                                "${selectedDelay / 3600000}h"
+                                                        } else if (selectedDelay >= 60000L) {
+                                                                "${selectedDelay / 60000}m"
+                                                        } else {
+                                                                "${selectedDelay / 1000}s"
+                                                        }
+
                                                 Text(
-                                                        text = "${selectedDelay / 1000}s",
+                                                        text = delayText,
                                                         fontSize = 17.sp,
                                                         fontWeight = FontWeight.Bold,
                                                         color = KavachPurple
@@ -727,7 +769,21 @@ fun RulesScreen(
 
                                         Spacer(modifier = Modifier.height(24.dp))
 
-                                        val delayOptions = listOf(3000L, 5000L, 15000L, 30000L)
+                                        // Free: 5s, 30s, 1m, 5m
+                                        // Pro: 15m, 1h, 6h, 12h, 24h
+                                        val delayOptions =
+                                                listOf(
+                                                        5000L,
+                                                        30000L,
+                                                        60000L,
+                                                        300000L, // Free Tiers (max 5m)
+                                                        900000L,
+                                                        3600000L,
+                                                        21600000L,
+                                                        43200000L,
+                                                        86400000L // Pro Tiers
+                                                )
+
                                         val currentDelayIndex =
                                                 delayOptions
                                                         .indexOf(selectedDelay)
@@ -744,7 +800,16 @@ fun RulesScreen(
                                                                                 delayOptions
                                                                                         .lastIndex
                                                                         )
-                                                        selectedDelay = delayOptions[index]
+                                                        val prospectiveDelay = delayOptions[index]
+
+                                                        // Enforce 5 min limit for free users
+                                                        if (prospectiveDelay > 300000L && !isPro) {
+                                                                selectedDelay =
+                                                                        300000L // Snap to 5m
+                                                                onGoPremium()
+                                                        } else {
+                                                                selectedDelay = prospectiveDelay
+                                                        }
                                                 },
                                                 onValueChangeFinished = {
                                                         KavachPreferences.setBlockDelay(
@@ -756,6 +821,17 @@ fun RulesScreen(
                                                 steps = delayOptions.size - 2,
                                                 enabled = !isLocked
                                         )
+
+                                        if (!isPro) {
+                                                Spacer(modifier = Modifier.height(8.dp))
+                                                Text(
+                                                        text = "Upgrade to unlock 24h delay",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = KavachPurple,
+                                                        modifier =
+                                                                Modifier.clickable { onGoPremium() }
+                                                )
+                                        }
                                         Spacer(modifier = Modifier.height(8.dp))
                                 }
                         }

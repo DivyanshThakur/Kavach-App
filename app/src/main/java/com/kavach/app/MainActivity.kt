@@ -184,7 +184,8 @@ fun MainScreen() {
                                                         },
                                                         onRuleCardPositioned = { position ->
                                                                 ruleCardPosition = position
-                                                        }
+                                                        },
+                                                        onGoPremium = { showPremium = true }
                                                 )
                                         2 -> SettingsScreen(onGoPremium = { showPremium = true })
                                 }
