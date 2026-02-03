@@ -357,7 +357,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     if (blockedApps.contains(packageName)) {
       Log.d(TAG, "BLOCKED: Distracting App detected: $packageName")
       KavachRepository.logBlockEvent(BlockType.APP_LAUNCH, packageName)
-      showOverlay(message = "Restricted App", subMessage = "This app is blocked by Kavach")
+      blockAndNavigateHome("Restricted App")
     }
   }
 
@@ -886,10 +886,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
       ) {
         Log.d(TAG, "PROTECTION: User detected in Developer Options - blocking")
         KavachRepository.logBlockEvent(BlockType.SETTINGS_ACCESS, PKG_SETTINGS)
-        showOverlay(
-                message = "Restricted Area",
-                subMessage = "Developer Options are blocked by Kavach"
-        )
+        blockSettingsAndNavigateBack("Developer Options Restricted")
       }
     }
   }
@@ -1122,8 +1119,18 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     Log.d(TAG, "BLOCKING: Power dialog detected")
 
-    // VISUAL BLOCK: Show Overlay
-    showOverlay()
+    // BLOCK: Dismiss Power Menu by trying multiple actions
+    // Power menus on different OEMs behave differently (some are dialogs, some are like
+    // notification shades)
+    performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
+
+    // Allow a small window for the first action to take effect or for the system to catch up
+    postDelayed(100L) { performGlobalAction(GLOBAL_ACTION_BACK) }
+
+    postDelayed(300L) { performGlobalAction(GLOBAL_ACTION_HOME) }
+
+    android.widget.Toast.makeText(this, "Power Menu Blocked", android.widget.Toast.LENGTH_SHORT)
+            .show()
   }
 
   private fun handleBatteryStateChange(batteryPct: Int, newIsCharging: Boolean) {

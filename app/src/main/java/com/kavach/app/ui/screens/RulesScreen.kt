@@ -758,19 +758,12 @@ fun RulesScreen(
 
                                         Spacer(modifier = Modifier.height(24.dp))
 
-                                        // Free: 5s, 30s, 1m, 5m
-                                        // Pro: 15m, 1h, 6h, 12h, 24h
                                         val delayOptions =
                                                 listOf(
                                                         5000L,
+                                                        10000L,
+                                                        15000L,
                                                         30000L,
-                                                        60000L,
-                                                        300000L, // Free Tiers (max 5m)
-                                                        900000L,
-                                                        3600000L,
-                                                        21600000L,
-                                                        43200000L,
-                                                        86400000L // Pro Tiers
                                                 )
 
                                         val currentDelayIndex =

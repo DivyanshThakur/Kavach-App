@@ -44,7 +44,7 @@ object BillingManager {
   private val _productDetails = MutableStateFlow<Map<String, ProductDetails>>(emptyMap())
   val productDetails: StateFlow<Map<String, ProductDetails>> = _productDetails.asStateFlow()
 
-  private val _isPro = MutableStateFlow(false)
+  private val _isPro = MutableStateFlow(true)
   val isPro: StateFlow<Boolean> = _isPro.asStateFlow()
 
   private val _isBillingReady = MutableStateFlow(false)
@@ -120,7 +120,7 @@ object BillingManager {
       // setting ready immediately here might be too fast if we want data to pop in.
       // However, we want to AVOID indefinite loading.
       // Let's add a small delay to allow callbacks to fire naturally, then forcing ready.
-        delay(1000)
+      delay(1000)
       _isBillingReady.value = true
     }
   }

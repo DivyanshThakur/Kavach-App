@@ -61,6 +61,19 @@ fun DelayLockDialog(
                 )
         }
 
+        var showConfirmation by remember { mutableStateOf(false) }
+
+        if (showConfirmation) {
+                StrictLockConfirmationDialog(
+                        lockType = "Delay Lock",
+                        durationLabel = delayOptions[selectedIndex].label,
+                        unlockCondition =
+                                "You will need to wait ${delayOptions[selectedIndex].label} to unlock.",
+                        onConfirm = { onConfirm(delayOptions[selectedIndex].durationMs) },
+                        onDismiss = { showConfirmation = false }
+                )
+        }
+
         KavachDialog(onDismissRequest = onDismiss) {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                         // Header
@@ -154,7 +167,7 @@ fun DelayLockDialog(
                         // Confirm Button
                         KavachPrimaryButton(
                                 text = "Activate Lock",
-                                onClick = { onConfirm(delayOptions[selectedIndex].durationMs) }
+                                onClick = { showConfirmation = true }
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))

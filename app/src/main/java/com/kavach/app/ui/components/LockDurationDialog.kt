@@ -45,6 +45,10 @@ fun LockDurationDialog(
         var selectedTab by remember { mutableIntStateOf(0) } // 0 = Slider, 1 = DatePicker
         val tabs = listOf("Duration", "Until Date")
 
+        // Confirmation State
+        var showConfirmation by remember { mutableStateOf(false) }
+        var pendingDuration by remember { mutableLongStateOf(0L) }
+
         // Slider State
         var sliderPosition by remember { mutableFloatStateOf(0f) }
 
@@ -92,6 +96,41 @@ fun LockDurationDialog(
                                         }
                                 }
                 )
+
+        if (showConfirmation) {
+                // Calculate human readable unlock time/duration
+                val durationLabel =
+                        if (selectedTab == 0) {
+                                // Slider: find label from options logic
+                                val sliderIndex =
+                                        sliderPosition
+                                                .roundToInt()
+                                                .coerceIn(0, durationOptions.lastIndex)
+                                durationOptions[sliderIndex].first
+                        } else {
+                                // Date picker: Show date
+                                val unlockTime = System.currentTimeMillis() + pendingDuration
+                                val formatter = DateTimeFormatter.ofPattern("EEE, MMM dd, HH:mm")
+                                Instant.ofEpochMilli(unlockTime)
+                                        .atZone(ZoneId.systemDefault())
+                                        .format(formatter)
+                        }
+
+                val unlockCondition =
+                        if (selectedTab == 0) {
+                                "You will not be able to change settings for $durationLabel."
+                        } else {
+                                "You will not be able to change settings until $durationLabel."
+                        }
+
+                StrictLockConfirmationDialog(
+                        lockType = "Timer Lock",
+                        durationLabel = durationLabel,
+                        unlockCondition = unlockCondition,
+                        onConfirm = { onDurationSelected(pendingDuration) },
+                        onDismiss = { showConfirmation = false }
+                )
+        }
 
         Dialog(onDismissRequest = onDismiss) {
                 Column(
@@ -213,7 +252,8 @@ fun LockDurationDialog(
                                                         haptic.performHapticFeedback(
                                                                 HapticFeedbackType.LongPress
                                                         )
-                                                        onDurationSelected(duration)
+                                                        pendingDuration = duration
+                                                        showConfirmation = true
                                                 },
                                                 colors =
                                                         ButtonDefaults.buttonColors(
@@ -328,7 +368,8 @@ fun LockDurationDialog(
                                                                 }
 
                                                         if (duration > 0) {
-                                                                onDurationSelected(duration)
+                                                                pendingDuration = duration
+                                                                showConfirmation = true
                                                         }
                                                 },
                                                 enabled = (datePickerState.selectedDateMillis
@@ -441,7 +482,8 @@ fun LockDurationDialog(
                                                                 state = datePickerState,
                                                                 colors =
                                                                         DatePickerDefaults.colors(
-                                                                                 containerColor = KavachBlueMedium,
+                                                                                containerColor =
+                                                                                        KavachBlueMedium,
                                                                                 titleContentColor =
                                                                                         Color.White,
                                                                                 headlineContentColor =

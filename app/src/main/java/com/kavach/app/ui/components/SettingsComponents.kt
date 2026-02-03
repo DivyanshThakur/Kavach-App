@@ -174,11 +174,11 @@ fun KavachCompactRuleItem(
                                 text = title,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = Color.White
+                                color = Color.White,
+                                modifier = Modifier.weight(1f)
                         )
 
                         if (isPremium) {
-                                Spacer(modifier = Modifier.width(8.dp))
                                 Icon(
                                         imageVector = Icons.Default.WorkspacePremium,
                                         contentDescription = "Premium Feature",
