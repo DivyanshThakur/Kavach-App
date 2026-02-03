@@ -1122,6 +1122,12 @@ class PowerMenuAccessibilityService : AccessibilityService() {
       return
     }
 
+    // NEW CHECK: User Preference
+    if (!KavachPreferences.isBlockingEnabled(this)) {
+      Log.d(TAG, "Power dialog detected but blocking is disabled in settings")
+      return
+    }
+
     // Debounce to prevent flickering or multiple overlays
     val currentTime = System.currentTimeMillis()
     if (currentTime - lastTriggerTime < DEBOUNCE_MS) {
