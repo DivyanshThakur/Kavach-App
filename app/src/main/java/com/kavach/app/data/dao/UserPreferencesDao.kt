@@ -26,9 +26,6 @@ interface UserPreferencesDao {
   @Query("UPDATE user_preferences SET isDeveloperOptionsBlockEnabled = :enabled WHERE id = 1")
   suspend fun updateDeveloperOptionsBlockEnabled(enabled: Boolean)
 
-  @Query("UPDATE user_preferences SET blockDelay = :delay WHERE id = 1")
-  suspend fun updateBlockDelay(delay: Long)
-
   @Query("UPDATE user_preferences SET lockEndTime = :timestamp, lockType = :type WHERE id = 1")
   suspend fun updateLockState(timestamp: Long, type: String)
 

@@ -23,7 +23,7 @@ import com.kavach.app.data.entities.WebKeywordItem
                         BlockLog::class,
                         FocusSession::class,
                         WebKeywordItem::class],
-        version = 9, // Increment version
+        version = 1, // Increment version
         exportSchema = false
 )
 @TypeConverters(Converters::class)

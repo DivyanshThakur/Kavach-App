@@ -47,8 +47,6 @@ object KavachRepository {
     preferenceFlow({ it.isBlockingEnabled }, true)
   }
 
-  val blockDelay: StateFlow<Long> by lazy { preferenceFlow({ it.blockDelay }, 3000L) }
-
   val isShortsBlockEnabled: StateFlow<Boolean> by lazy {
     preferenceFlow({ it.isShortsBlockEnabled }, false)
   }
@@ -192,10 +190,6 @@ object KavachRepository {
     repositoryScope.launch {
       database?.userPreferencesDao()?.updateDeveloperOptionsBlockEnabled(enabled)
     }
-  }
-
-  fun updateBlockDelay(delay: Long) {
-    repositoryScope.launch { database?.userPreferencesDao()?.updateBlockDelay(delay) }
   }
 
   fun updateLockState(endTime: Long, type: String) {

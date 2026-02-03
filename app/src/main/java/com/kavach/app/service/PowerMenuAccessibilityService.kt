@@ -399,6 +399,18 @@ class PowerMenuAccessibilityService : AccessibilityService() {
       }
     }
 
+    // 3. Instagram Search/Explore
+    if (KavachRepository.isInstaSearchBlockEnabled.value) {
+      if (url.contains("instagram.com/explore", ignoreCase = true) ||
+                      url.contains("instagram.com/search", ignoreCase = true)
+      ) {
+        Log.d(TAG, "BLOCKED: Browser Insta Search/Explore detected ($packageName)")
+        KavachRepository.logBlockEvent(BlockType.INSTA_SEARCH, packageName)
+        blockAndNavigateHome("Kavach: Search/Explore Blocked")
+        return
+      }
+    }
+
     // 4. Custom Website Blocking
     val blockedWebsites = KavachRepository.blockedWebsites.value
     if (blockedWebsites.isNotEmpty()) {
@@ -1260,7 +1272,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
               setViewTreeSavedStateRegistryOwner(lifecycleOwner)
               setContent {
                 val context = androidx.compose.ui.platform.LocalContext.current
-                val delayMs = KavachPreferences.getBlockDelay(context)
+                val delayMs = 5000L // Hardcoded 5 seconds as requested
 
                 // Use the Service members (State backed)
                 BlockingScreen(

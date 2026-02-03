@@ -26,15 +26,6 @@ object KavachPreferences {
     KavachRepository.updateDeveloperOptionsBlockState(enabled)
   }
 
-  // --- Block Delay ---
-  fun getBlockDelay(context: Context): Long {
-    return KavachRepository.blockDelay.value
-  }
-
-  fun setBlockDelay(context: Context, delayMs: Long) {
-    KavachRepository.updateBlockDelay(delayMs)
-  }
-
   // --- Lock State ---
   fun getLockEndTime(context: Context): Long {
     return KavachRepository.lockEndTime.value

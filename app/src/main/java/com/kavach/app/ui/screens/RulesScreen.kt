@@ -4,14 +4,12 @@ import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -28,7 +26,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.kavach.app.ui.components.AppSelectionDialog
 import com.kavach.app.ui.components.KavachCompactConfigItem
 import com.kavach.app.ui.components.KavachCompactRuleItem
-import com.kavach.app.ui.components.KavachSlider
 import com.kavach.app.ui.components.WebsiteBlockingDialog
 import com.kavach.app.ui.components.shared.KavachGlassCard
 import com.kavach.app.ui.components.shared.KavachGlassInfoDialog
@@ -37,7 +34,6 @@ import com.kavach.app.ui.theme.KavachBackgroundGradient
 import com.kavach.app.ui.theme.KavachPurple
 import com.kavach.app.util.KavachPreferences
 import com.kavach.app.util.PermissionUtils
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,7 +70,6 @@ fun RulesScreen(
                 com.kavach.app.util.KavachRepository.isInstaSearchBlockEnabled.collectAsState()
         val isUninstallProtectionEnabled by
                 com.kavach.app.util.KavachRepository.isUninstallProtectionEnabled.collectAsState()
-        val savedBlockDelay by com.kavach.app.util.KavachRepository.blockDelay.collectAsState()
 
         // Permission Checkers
         val isAccessibilityEnabled =
@@ -699,122 +694,6 @@ fun RulesScreen(
                                                                         .value = false
                                                         }
                                                 )
-                                }
-                        }
-                }
-
-                // Customize Block Screen Section
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Text(
-                                text = "CUSTOMIZE BLOCK SCREEN",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = KavachPurple,
-                                letterSpacing = 1.sp,
-                                modifier = Modifier.padding(start = 8.dp)
-                        )
-
-                        var selectedDelay by
-                                remember(savedBlockDelay) { mutableLongStateOf(savedBlockDelay) }
-
-                        KavachGlassCard {
-                                Column(modifier = Modifier.padding(horizontal = 8.dp)) {
-                                        Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                                Text(
-                                                        text = "Unblock Delay",
-                                                        fontSize = 17.sp,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = Color.White
-                                                )
-
-                                                val delayText =
-                                                        if (selectedDelay >= 3600000L) {
-                                                                "${selectedDelay / 3600000}h"
-                                                        } else if (selectedDelay >= 60000L) {
-                                                                "${selectedDelay / 60000}m"
-                                                        } else {
-                                                                "${selectedDelay / 1000}s"
-                                                        }
-
-                                                Text(
-                                                        text = delayText,
-                                                        fontSize = 17.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = KavachPurple
-                                                )
-                                        }
-
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                                text =
-                                                        "Wait time before a blocked screen can be closed",
-                                                fontSize = 13.sp,
-                                                color = Color.White.copy(alpha = 0.5f)
-                                        )
-
-                                        Spacer(modifier = Modifier.height(24.dp))
-
-                                        val delayOptions =
-                                                listOf(
-                                                        5000L,
-                                                        10000L,
-                                                        15000L,
-                                                        30000L,
-                                                )
-
-                                        val currentDelayIndex =
-                                                delayOptions
-                                                        .indexOf(selectedDelay)
-                                                        .coerceAtLeast(0)
-                                                        .toFloat()
-
-                                        KavachSlider(
-                                                value = currentDelayIndex,
-                                                onValueChange = { value ->
-                                                        val index =
-                                                                value.roundToInt()
-                                                                        .coerceIn(
-                                                                                0,
-                                                                                delayOptions
-                                                                                        .lastIndex
-                                                                        )
-                                                        val prospectiveDelay = delayOptions[index]
-
-                                                        // Enforce 5 min limit for free users
-                                                        if (prospectiveDelay > 300000L && !isPro) {
-                                                                selectedDelay =
-                                                                        300000L // Snap to 5m
-                                                                onGoPremium()
-                                                        } else {
-                                                                selectedDelay = prospectiveDelay
-                                                        }
-                                                },
-                                                onValueChangeFinished = {
-                                                        KavachPreferences.setBlockDelay(
-                                                                context,
-                                                                selectedDelay
-                                                        )
-                                                },
-                                                valueRange = 0f..delayOptions.lastIndex.toFloat(),
-                                                steps = delayOptions.size - 2,
-                                                enabled = !isLocked
-                                        )
-
-                                        if (!isPro) {
-                                                Spacer(modifier = Modifier.height(8.dp))
-                                                Text(
-                                                        text = "Upgrade to unlock 24h delay",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = KavachPurple,
-                                                        modifier =
-                                                                Modifier.clickable { onGoPremium() }
-                                                )
-                                        }
-                                        Spacer(modifier = Modifier.height(8.dp))
                                 }
                         }
                 }

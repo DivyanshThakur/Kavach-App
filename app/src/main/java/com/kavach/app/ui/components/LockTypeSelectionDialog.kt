@@ -51,8 +51,7 @@ enum class LockTypeOption(
                 title = "Random Text",
                 description = "Requires effort. Easy to fail when distracted.",
                 icon = Icons.Default.Keyboard,
-                typeKey = "RANDOM_TEXT",
-                isPremium = true
+                typeKey = "RANDOM_TEXT"
         )
 }
 
