@@ -1,5 +1,7 @@
 package com.kavach.app.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,7 +10,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Diamond
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.outlined.Smartphone
@@ -32,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kavach.app.ui.components.shared.KavachDialog
 import com.kavach.app.ui.components.shared.KavachIconBox
+import com.kavach.app.ui.components.shared.KavachPrimaryButton
 import com.kavach.app.ui.theme.KavachBlueDark
 import com.kavach.app.ui.theme.KavachBlueMedium
 import com.kavach.app.ui.theme.KavachPurple
@@ -39,6 +44,7 @@ import com.kavach.app.ui.theme.KavachPurple
 @Composable
 fun SettingsScreen(onGoPremium: () -> Unit = {}) {
         var showAboutDialog by remember { mutableStateOf(false) }
+        var showSupportDialog by remember { mutableStateOf(false) }
         var showExperimentalSettings by remember { mutableStateOf(false) }
         val isExperimentalModeEnabled by
                 com.kavach.app.util.KavachRepository.isExperimentalModeEnabled.collectAsState()
@@ -73,6 +79,15 @@ fun SettingsScreen(onGoPremium: () -> Unit = {}) {
                                 onClick = { showAboutDialog = true }
                         )
 
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        SettingsItem(
+                                icon = Icons.Default.Email,
+                                title = "Support",
+                                subtitle = "Contact us",
+                                onClick = { showSupportDialog = true }
+                        )
+
                         if (isExperimentalModeEnabled) {
                                 Spacer(modifier = Modifier.height(16.dp))
                                 SettingsItem(
@@ -86,6 +101,10 @@ fun SettingsScreen(onGoPremium: () -> Unit = {}) {
 
                 if (showAboutDialog) {
                         AboutDialog(onDismiss = { showAboutDialog = false })
+                }
+
+                if (showSupportDialog) {
+                        SupportDialog(onDismiss = { showSupportDialog = false })
                 }
 
                 if (showExperimentalSettings) {
@@ -379,3 +398,149 @@ fun String.capitalizeWords(): String =
         split(" ").joinToString(" ") {
                 it.lowercase().replaceFirstChar { char -> char.uppercase() }
         }
+
+@Composable
+fun SupportDialog(onDismiss: () -> Unit) {
+        val context = LocalContext.current
+        val subjects = remember {
+                listOf(
+                        "Blocking related",
+                        "Premium related",
+                        "Feedback/suggestion",
+                        "New feature request",
+                        "Report a bug/issue",
+                        "Other"
+                )
+        }
+        var selectedSubject by remember { mutableStateOf(subjects[0]) }
+
+        KavachDialog(onDismissRequest = onDismiss) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
+                                Text(
+                                        text = "Choose a subject",
+                                        style =
+                                                MaterialTheme.typography.titleLarge.copy(
+                                                        color = Color.White,
+                                                        fontWeight = FontWeight.Bold
+                                                )
+                                )
+                                IconButton(onClick = onDismiss) {
+                                        Icon(
+                                                imageVector = Icons.Default.Close,
+                                                contentDescription = "Close",
+                                                tint = Color.White
+                                        )
+                                }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        subjects.forEach { subject ->
+                                Row(
+                                        modifier =
+                                                Modifier.fillMaxWidth()
+                                                        .clickable { selectedSubject = subject }
+                                                        .padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                        RadioButton(
+                                                selected = (subject == selectedSubject),
+                                                onClick = { selectedSubject = subject },
+                                                colors =
+                                                        RadioButtonDefaults.colors(
+                                                                selectedColor = KavachPurple,
+                                                                unselectedColor =
+                                                                        Color.White.copy(
+                                                                                alpha = 0.6f
+                                                                        )
+                                                        )
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                                text = subject,
+                                                style =
+                                                        MaterialTheme.typography.bodyMedium.copy(
+                                                                color = Color.White
+                                                        )
+                                        )
+                                }
+                        }
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        KavachPrimaryButton(
+                                text = "Send Email",
+                                onClick = {
+                                        val appVersion =
+                                                try {
+                                                        context.packageManager.getPackageInfo(
+                                                                        context.packageName,
+                                                                        0
+                                                                )
+                                                                .versionName
+                                                } catch (e: Exception) {
+                                                        "Unknown"
+                                                }
+
+                                        val deviceName =
+                                                try {
+                                                        val manufacturer = Build.MANUFACTURER
+                                                        val model = Build.MODEL
+                                                        if (model.startsWith(
+                                                                        manufacturer,
+                                                                        ignoreCase = true
+                                                                )
+                                                        ) {
+                                                                model.replace("_", " ")
+                                                        } else {
+                                                                "$manufacturer $model".replace(
+                                                                        "_",
+                                                                        " "
+                                                                )
+                                                        }
+                                                } catch (e: Exception) {
+                                                        "Unknown Device"
+                                                }
+
+                                        val androidVersion = Build.VERSION.RELEASE
+
+                                        val emailBody =
+                                                "App Version: $appVersion\nDevice: $deviceName, Android $androidVersion\n\n------------------------------------\n\nMy Query: "
+
+                                        val intent =
+                                                Intent(Intent.ACTION_SENDTO).apply {
+                                                        data = Uri.parse("mailto:")
+                                                        putExtra(
+                                                                Intent.EXTRA_EMAIL,
+                                                                arrayOf(
+                                                                        "shreedivyanshofficial@gmail.com"
+                                                                )
+                                                        )
+                                                        putExtra(
+                                                                Intent.EXTRA_SUBJECT,
+                                                                selectedSubject
+                                                        )
+                                                        putExtra(Intent.EXTRA_TEXT, emailBody)
+                                                }
+
+                                        try {
+                                                context.startActivity(intent)
+                                        } catch (e: Exception) {
+                                                android.widget.Toast.makeText(
+                                                                context,
+                                                                "No email app found",
+                                                                android.widget.Toast.LENGTH_SHORT
+                                                        )
+                                                        .show()
+                                        }
+                                        onDismiss()
+                                }
+                        )
+                }
+        }
+}
