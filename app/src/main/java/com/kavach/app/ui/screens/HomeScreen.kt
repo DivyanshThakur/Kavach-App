@@ -177,6 +177,13 @@ fun HomeScreen(
                         KavachRepository.endFocusSession()
                         KavachPreferences.clearLockState(context, forceDisable = false)
                 }
+
+                // If delay unlock countdown finished, auto-unlock without showing a dialog
+                if (currentType == "DELAY" && KavachPreferences.isDelayUnlockReady(context)) {
+                        KavachRepository.endFocusSession()
+                        KavachPreferences.clearLockState(context, forceDisable = false)
+                        showDelayUnlockDialog = false
+                }
         }
 
         // Auto-dismiss Timer Status Overlay if lock type changes (e.g. Timer -> None)
@@ -1219,30 +1226,32 @@ fun HomeScreen(
                                         delayDuration
                                 }
 
-                        DelayUnlockWaitingDialog(
-                                remainingTimeMs = remainingTime,
-                                isWaiting = isWaiting,
-                                onStartWaiting = {
-                                        KavachPreferences.setDelayUnlockRequestTime(
-                                                context,
-                                                System.currentTimeMillis()
-                                        )
-                                },
-                                onCancelUnlock = {
-                                        // Reset the unlock request time to cancel the countdown
-                                        KavachPreferences.setDelayUnlockRequestTime(context, 0L)
-                                        showDelayUnlockDialog = false
-                                },
-                                onDismiss = { showDelayUnlockDialog = false },
-                                onUnlock = {
+                        if (isWaiting && remainingTime <= 0L) {
+                                LaunchedEffect(Unit) {
                                         if (KavachPreferences.isDelayUnlockReady(context)) {
-                                                // End focus session before clearing lock
                                                 KavachRepository.endFocusSession()
                                                 KavachPreferences.clearLockState(context)
                                                 showDelayUnlockDialog = false
                                         }
                                 }
-                        )
+                        } else {
+                                DelayUnlockWaitingDialog(
+                                        remainingTimeMs = remainingTime,
+                                        isWaiting = isWaiting,
+                                        onStartWaiting = {
+                                                KavachPreferences.setDelayUnlockRequestTime(
+                                                        context,
+                                                        System.currentTimeMillis()
+                                                )
+                                        },
+                                        onCancelUnlock = {
+                                                // Reset the unlock request time to cancel the countdown
+                                                KavachPreferences.setDelayUnlockRequestTime(context, 0L)
+                                                showDelayUnlockDialog = false
+                                        },
+                                        onDismiss = { showDelayUnlockDialog = false }
+                                )
+                        }
                 }
 
                 // Random Text Unlock Dialog
