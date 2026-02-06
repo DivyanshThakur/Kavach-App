@@ -23,13 +23,16 @@ class InstagramBlocker(
     // Detection Text
     private const val TEXT_SEARCH = "Search"
     private const val TEXT_EXPLORE = "Explore"
+    private const val TEXT_REELS = "Reels"
+    private const val TEXT_HOME = "Home"
 
     // Instagram Detection Keywords
     private val INSTAGRAM_REEL_ACTIONS =
             setOf("Like", "Comment", "Share", "Send", "More options", "Audio")
     private val INSTAGRAM_AVOID_KEYWORDS = setOf("Camera", "Follow", "Message", "Delete", "Reply")
 
-    private const val INSTAGRAM_BLOCK_COOLDOWN_MS = 400L
+    // Reduced cooldown for faster blocking
+    private const val INSTAGRAM_BLOCK_COOLDOWN_MS = 150L
   }
 
   private val mainHandler = Handler(Looper.getMainLooper())
@@ -50,12 +53,21 @@ class InstagramBlocker(
         return
       }
 
+      // 1. Immediate Tab Check (Fastest)
+      if (isTabSelected(TEXT_REELS)) {
+        Log.d(TAG, "BLOCKED: Instagram Reels Tab detected")
+        KavachRepository.logBlockEvent(BlockType.REEL, PKG_INSTAGRAM)
+        lastInstagramBlockTime = currentTime
+        onBlock("Kavach: Reels Blocked")
+        return
+      }
+
       // Throttle: Only schedule a new check if one isn't already pending.
-      // This ensures we check every 400ms during continuous scrolling/usage,
-      // widely preferred over "debounce" which would delay checking until scrolling STOPS.
+      // This ensures we check every 150ms during continuous scrolling/usage.
       if (pendingReelCheck != null) return
 
-      val delayMs = 400L
+      // Reduced delay for faster visual detection
+      val delayMs = 150L
       pendingReelCheck = Runnable {
         pendingReelCheck = null // Reset flag
         try {
@@ -64,8 +76,21 @@ class InstagramBlocker(
             return@Runnable
           }
 
-          val root = service.rootInActiveWindow
-          if (root != null && isInstagramReel(root)) {
+          val root = service.rootInActiveWindow ?: return@Runnable
+
+          // Robust Loop Prevention:
+          // If the Bottom Navigation Bar is visible (Home, Reels, etc. buttons present)
+          // AND the Reels tab is NOT currently selected...
+          // Then we are surfing the Feed, Search, or Profile.
+          // Structural detection here would flag reel-posts as full reels, causing infinite blocks.
+          // We only want to block if:
+          // 1. We are explicitly on the Reels Tab (handled by isTabSelected combined with below)
+          // 2. We are in Full Screen Mode (Bottom Nav is hidden)
+          if (isBottomNavVisible(root) && !isTabSelected(TEXT_REELS, root)) {
+            return@Runnable
+          }
+
+          if (isInstagramReel(root)) {
             Log.d(TAG, "BLOCKED: Instagram Reels detected (Multi-Signal)")
             KavachRepository.logBlockEvent(BlockType.REEL, PKG_INSTAGRAM)
             lastInstagramBlockTime = callbackTime
@@ -103,11 +128,12 @@ class InstagramBlocker(
     val screenWidth = displayMetrics.widthPixels
     val screenHeight = displayMetrics.heightPixels
 
-    val rightEdgeThreshold = (screenWidth * 0.80).toInt()
+    // Relaxed thresholds for better detection
+    val rightEdgeThreshold = (screenWidth * 0.75).toInt() // Was 0.80
     val verticalCenterTop = (screenHeight * 0.20).toInt()
     val verticalCenterBottom = (screenHeight * 0.80).toInt()
-    val minVerticalSpan = (screenHeight * 0.25).toInt()
-    val tolerance = 25
+    val minVerticalSpan = (screenHeight * 0.20).toInt() // Was 0.25
+    val tolerance = 30 // Slightly increased tolerance
 
     val clickables = ArrayList<AccessibilityNodeInfo>()
     collectClickableNodes(root, clickables)
@@ -125,7 +151,8 @@ class InstagramBlocker(
                       centerY <= verticalCenterBottom
             }
 
-    if (centeredRightNodes.size < 4) return false
+    // Reduced count requirement (sometimes 1 node might be missing or off-screen)
+    if (centeredRightNodes.size < 3) return false // Was 4
 
     val columns = HashMap<Int, MutableList<AccessibilityNodeInfo>>()
 
@@ -149,7 +176,8 @@ class InstagramBlocker(
     }
 
     for (column in columns.values) {
-      if (column.size >= 3) {
+      // Reduced column size requirement
+      if (column.size >= 2) { // Was 3
         val yPositions =
                 column.map { node ->
                   val rect = android.graphics.Rect()
@@ -217,8 +245,8 @@ class InstagramBlocker(
     }
   }
 
-  private fun isTabSelected(tabText: String): Boolean {
-    val rootNode = service.rootInActiveWindow ?: return false
+  private fun isTabSelected(tabText: String, root: AccessibilityNodeInfo? = null): Boolean {
+    val rootNode = root ?: service.rootInActiveWindow ?: return false
     val nodes = rootNode.findAccessibilityNodeInfosByText(tabText) ?: return false
 
     for (node in nodes) {
@@ -227,6 +255,16 @@ class InstagramBlocker(
       if (parent != null && parent.isSelected) return true
     }
     return false
+  }
+
+  private fun isBottomNavVisible(root: AccessibilityNodeInfo): Boolean {
+    // Check for presence of key tab elements (Content Description or Text)
+    val hasHome = !root.findAccessibilityNodeInfosByText(TEXT_HOME).isNullOrEmpty()
+    val hasReels = !root.findAccessibilityNodeInfosByText(TEXT_REELS).isNullOrEmpty()
+
+    // If we see both Home and Reels, the Bottom Navigation Bar is definitively visible.
+    // In Full Screen Reels, these are typically hidden.
+    return hasHome && hasReels
   }
 
   fun cleanup() {
