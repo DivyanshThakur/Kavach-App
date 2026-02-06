@@ -38,6 +38,7 @@ class InstagramBlocker(
   private val mainHandler = Handler(Looper.getMainLooper())
   private var lastInstagramBlockTime = 0L
   private var pendingReelCheck: Runnable? = null
+  private var lastReelsTabSelected = false
 
   // Debug Configuration (can be passed in or set here)
   private val DEBUG_MODE = false
@@ -45,6 +46,7 @@ class InstagramBlocker(
   fun handleEvent(event: AccessibilityEvent) {
     if (!KavachRepository.isBlockingEffectivelyActive()) return
     if (event.packageName?.toString() != PKG_INSTAGRAM) return
+    val root = service.rootInActiveWindow
 
     // Check for Reels
     if (KavachRepository.isReelsBlockEnabled.value) {
@@ -54,11 +56,13 @@ class InstagramBlocker(
       }
 
       // 1. Immediate Tab Check (Fastest)
-      if (isTabSelected(TEXT_REELS)) {
+      val reelsTabSelected = root?.let { isTabSelected(TEXT_REELS, it) } ?: false
+      if (reelsTabSelected && !lastReelsTabSelected) {
         Log.d(TAG, "BLOCKED: Instagram Reels Tab detected")
         KavachRepository.logBlockEvent(BlockType.REEL, PKG_INSTAGRAM)
         lastInstagramBlockTime = currentTime
         onBlock("Kavach: Reels Blocked")
+        lastReelsTabSelected = true
         return
       }
 
@@ -104,6 +108,8 @@ class InstagramBlocker(
     }
 
     // Check for Search / Explore
+    lastReelsTabSelected = root?.let { isTabSelected(TEXT_REELS, it) } ?: lastReelsTabSelected
+
     if (KavachRepository.isInstaSearchBlockEnabled.value) {
       if (isTabSelected(TEXT_SEARCH) || isTabSelected(TEXT_EXPLORE)) {
         Log.d(TAG, "BLOCKED: Instagram Search Tab detected")
@@ -115,6 +121,10 @@ class InstagramBlocker(
   }
 
   private fun isInstagramReel(root: AccessibilityNodeInfo): Boolean {
+    if (isCommentsVisible(root)) {
+      if (DEBUG_MODE) Log.d(TAG, "Instagram: Comments UI visible - NOT a Reel")
+      return false
+    }
     val hasCenteredRightRail = detectCenteredRightActionRail(root)
     if (!hasCenteredRightRail) {
       if (DEBUG_MODE) Log.d(TAG, "Instagram: No centered right-side action rail - NOT a Reel")
@@ -265,6 +275,12 @@ class InstagramBlocker(
     // If we see both Home and Reels, the Bottom Navigation Bar is definitively visible.
     // In Full Screen Reels, these are typically hidden.
     return hasHome && hasReels
+  }
+
+  private fun isCommentsVisible(root: AccessibilityNodeInfo): Boolean {
+    val hasCommentsTitle = !root.findAccessibilityNodeInfosByText("Comments").isNullOrEmpty()
+    val hasRepliesTitle = !root.findAccessibilityNodeInfosByText("Replies").isNullOrEmpty()
+    return hasCommentsTitle || hasRepliesTitle
   }
 
   fun cleanup() {
