@@ -47,7 +47,7 @@ fun SettingsScreen(onGoPremium: () -> Unit = {}) {
         var showSupportDialog by remember { mutableStateOf(false) }
         var showExperimentalSettings by remember { mutableStateOf(false) }
         val isExperimentalModeEnabled by
-                com.kavach.app.util.KavachRepository.isExperimentalModeEnabled.collectAsState()
+                com.kavach.app.data.repository.KavachRepository.isExperimentalModeEnabled.collectAsState()
 
         Box(
                 modifier =
@@ -268,7 +268,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
         // Secret Tap Counter
         var tapCount by remember { mutableStateOf(0) }
         val isExperimentalEnabled by
-                com.kavach.app.util.KavachRepository.isExperimentalModeEnabled.collectAsState()
+                com.kavach.app.data.repository.KavachRepository.isExperimentalModeEnabled.collectAsState()
 
         KavachDialog(onDismissRequest = onDismiss) {
                 Column(
@@ -323,7 +323,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                                                 if (!isExperimentalEnabled) {
                                                         tapCount++
                                                         if (tapCount >= 7) {
-                                                                com.kavach.app.util.KavachRepository
+                                                                com.kavach.app.data.repository.KavachRepository
                                                                         .updateExperimentalModeEnabled(
                                                                                 true
                                                                         )

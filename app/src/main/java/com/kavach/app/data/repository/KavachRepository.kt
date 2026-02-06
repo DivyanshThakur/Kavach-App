@@ -1,4 +1,4 @@
-package com.kavach.app.util
+package com.kavach.app.data.repository
 
 import android.content.Context
 import com.kavach.app.data.AppDatabase

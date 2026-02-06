@@ -1,6 +1,7 @@
 package com.kavach.app.util
 
 import android.content.Context
+import com.kavach.app.data.repository.KavachRepository
 
 /**
  * Legacy Preferences manager. Now acts as a Facade to KavachRepository (Room DB). Kept to avoid

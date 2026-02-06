@@ -1,7 +1,7 @@
 package com.kavach.app
 
 import android.app.Application
-import com.kavach.app.util.KavachRepository
+import com.kavach.app.data.repository.KavachRepository
 
 class KavachApp : Application() {
   override fun onCreate() {

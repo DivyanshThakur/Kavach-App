@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kavach.app.data.repository.KavachRepository
 import com.kavach.app.ui.components.BatteryProtectionDialog
 import com.kavach.app.ui.components.KavachCompactConfigItem
 import com.kavach.app.ui.components.shared.KavachGlassCard
@@ -23,7 +24,6 @@ import com.kavach.app.ui.components.shared.RuleInfo
 import com.kavach.app.ui.theme.KavachBackgroundGradient
 import com.kavach.app.ui.theme.KavachPurple
 import com.kavach.app.util.KavachPreferences
-import com.kavach.app.util.KavachRepository
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

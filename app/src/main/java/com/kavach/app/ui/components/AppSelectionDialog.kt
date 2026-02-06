@@ -33,12 +33,12 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.drawable.toBitmap
+import com.kavach.app.data.repository.KavachRepository
 import com.kavach.app.ui.theme.KavachBlueDark
 import com.kavach.app.ui.theme.KavachBlueMedium
 import com.kavach.app.ui.theme.KavachError
 import com.kavach.app.ui.theme.KavachGreen
 import com.kavach.app.ui.theme.KavachPurple
-import com.kavach.app.util.KavachRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.kavach.app.data.repository.KavachRepository
 import com.kavach.app.ui.components.BigPowerButton
 import com.kavach.app.ui.components.ConfettiOverlay
 import com.kavach.app.ui.components.DelayLockDialog
@@ -68,7 +69,6 @@ import com.kavach.app.ui.theme.KavachGreen
 import com.kavach.app.ui.theme.KavachPurple
 import com.kavach.app.ui.theme.KavachWarning
 import com.kavach.app.util.KavachPreferences
-import com.kavach.app.util.KavachRepository
 import com.kavach.app.util.PermissionUtils
 import com.kavach.app.util.StreakUtils
 import kotlinx.coroutines.delay
@@ -1245,8 +1245,12 @@ fun HomeScreen(
                                                 )
                                         },
                                         onCancelUnlock = {
-                                                // Reset the unlock request time to cancel the countdown
-                                                KavachPreferences.setDelayUnlockRequestTime(context, 0L)
+                                                // Reset the unlock request time to cancel the
+                                                // countdown
+                                                KavachPreferences.setDelayUnlockRequestTime(
+                                                        context,
+                                                        0L
+                                                )
                                                 showDelayUnlockDialog = false
                                         },
                                         onDismiss = { showDelayUnlockDialog = false }

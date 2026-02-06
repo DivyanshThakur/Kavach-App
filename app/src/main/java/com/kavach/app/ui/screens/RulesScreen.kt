@@ -56,20 +56,20 @@ fun RulesScreen(
         // State
         // State - Reactive from Repository
         val isLocked = remember(refreshTrigger) { KavachPreferences.isLocked(context) }
-        val isPro by com.kavach.app.util.KavachRepository.isPro.collectAsState()
+        val isPro by com.kavach.app.data.repository.KavachRepository.isPro.collectAsState()
 
         val isBlockingEnabled by
-                com.kavach.app.util.KavachRepository.isBlockingActive.collectAsState()
+                com.kavach.app.data.repository.KavachRepository.isBlockingActive.collectAsState()
         val isDevOptionsBlockEnabled by
-                com.kavach.app.util.KavachRepository.isDeveloperOptionsBlockEnabled.collectAsState()
+                com.kavach.app.data.repository.KavachRepository.isDeveloperOptionsBlockEnabled.collectAsState()
         val isShortsBlockEnabled by
-                com.kavach.app.util.KavachRepository.isShortsBlockEnabled.collectAsState()
+                com.kavach.app.data.repository.KavachRepository.isShortsBlockEnabled.collectAsState()
         val isReelsBlockEnabled by
-                com.kavach.app.util.KavachRepository.isReelsBlockEnabled.collectAsState()
+                com.kavach.app.data.repository.KavachRepository.isReelsBlockEnabled.collectAsState()
         val isInstaSearchBlockEnabled by
-                com.kavach.app.util.KavachRepository.isInstaSearchBlockEnabled.collectAsState()
+                com.kavach.app.data.repository.KavachRepository.isInstaSearchBlockEnabled.collectAsState()
         val isUninstallProtectionEnabled by
-                com.kavach.app.util.KavachRepository.isUninstallProtectionEnabled.collectAsState()
+                com.kavach.app.data.repository.KavachRepository.isUninstallProtectionEnabled.collectAsState()
 
         // Permission Checkers
         val isAccessibilityEnabled =
