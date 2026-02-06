@@ -412,10 +412,11 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
   private fun blockPowerMenu() {
     performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
-    postDelayed(NOTIFICATION_DISMISS_DELAY_MS) { performGlobalAction(GLOBAL_ACTION_BACK) }
-    postDelayed(BACK_ACTION_DELAY_MS) { performGlobalAction(GLOBAL_ACTION_HOME) }
-    android.widget.Toast.makeText(this, "Power Menu Blocked", android.widget.Toast.LENGTH_SHORT)
-            .show()
+    showOverlay(
+            message = "Action Blocked",
+            subMessage = "Power menu access is restricted by Kavach",
+            dismissible = true
+    )
   }
 
   // Shared blocking & navigation
