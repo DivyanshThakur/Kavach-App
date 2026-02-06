@@ -22,6 +22,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.kavach.app.data.entities.BlockType
 import com.kavach.app.data.models.BatteryConfigParser
 import com.kavach.app.data.models.BatteryProtectionAction
+import com.kavach.app.data.models.BatteryProtectionRule
 import com.kavach.app.data.repository.KavachRepository
 import com.kavach.app.service.managers.BrowserBlocker
 import com.kavach.app.service.managers.InstagramBlocker
@@ -366,12 +367,19 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   }
 
   private var lastProcessedLevel = -1
+  private var lastLoadedConfig: String? = null
+  private var cachedRules: List<BatteryProtectionRule> = emptyList()
 
   private fun checkBatteryThresholds(batteryPct: Int) {
     if (batteryPct == lastProcessedLevel) return
+
     val configStr = KavachPreferences.getBatteryProtectionConfig(this)
-    val rules = BatteryConfigParser.deserialize(configStr)
-    val activeRule = rules.filter { batteryPct <= it.level }.minByOrNull { it.level }
+    if (configStr != lastLoadedConfig) {
+      cachedRules = BatteryConfigParser.deserialize(configStr)
+      lastLoadedConfig = configStr
+    }
+
+    val activeRule = cachedRules.filter { batteryPct <= it.level }.minByOrNull { it.level }
 
     if (activeRule == null) {
       lastProcessedLevel = batteryPct
