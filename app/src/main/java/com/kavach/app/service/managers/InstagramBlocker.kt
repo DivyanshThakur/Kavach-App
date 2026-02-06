@@ -22,8 +22,6 @@ class InstagramBlocker(
     private const val TEXT_SEARCH = "Search"
     private const val TEXT_EXPLORE = "Explore"
     private const val TEXT_REELS = "Reels"
-    private const val TEXT_HOME = "Home"
-    private const val TEXT_PROFILE = "Profile"
 
     // Instagram Detection Keywords
     private val INSTAGRAM_REEL_ACTIONS =
@@ -39,8 +37,11 @@ class InstagramBlocker(
   private var lastReelsTabBlockTime = 0L
 
   // Debug Configuration (can be passed in or set here)
-  // Debug Configuration (can be passed in or set here)
-  private val DEBUG_MODE = true
+  private val DEBUG_MODE = false
+
+  // Cache for avoiding allocations
+  private val tempRect = android.graphics.Rect()
+  private val cachedClickables = ArrayList<AccessibilityNodeInfo>()
 
   fun handleEvent(event: AccessibilityEvent) {
     if (!KavachRepository.isBlockingEffectivelyActive()) return
@@ -55,32 +56,19 @@ class InstagramBlocker(
       }
 
       val reelsTabSelected = root?.let { isTabSelected(TEXT_REELS, it) } ?: false
-      val homeTabSelected = root?.let { isTabSelected(TEXT_HOME, it) } ?: false
-      val searchTabSelected = root?.let { isTabSelected(TEXT_SEARCH, it) } ?: false
-      val exploreTabSelected = root?.let { isTabSelected(TEXT_EXPLORE, it) } ?: false
-      val profileTabSelected = root?.let { isTabSelected(TEXT_PROFILE, it) } ?: false
-
       val bottomNavVisible = root?.let { isBottomNavVisible(it) } ?: false
 
       // Block only when the Reels tab is explicitly selected.
       if (bottomNavVisible) {
-        // Tightened check: Ensure we are DEFINITELY on Reels and NOT on other tabs.
-        // This prevents "Reels" text usually found in other tabs from triggering a block.
-        if (reelsTabSelected &&
-                        !homeTabSelected &&
-                        !searchTabSelected &&
-                        !exploreTabSelected &&
-                        !profileTabSelected
+        // Tightened check: Ensure we are DEFINITELY on Reels (bottom tab bar).
+        if (reelsTabSelected && currentTime - lastReelsTabBlockTime >= REELS_TAB_BLOCK_COOLDOWN_MS
         ) {
-          if (currentTime - lastReelsTabBlockTime >= REELS_TAB_BLOCK_COOLDOWN_MS) {
-            Log.d(TAG, "BLOCKED: Instagram Reels Tab detected")
-            KavachRepository.logBlockEvent(BlockType.REEL, PKG_INSTAGRAM)
-            lastInstagramBlockTime = currentTime
-            lastReelsTabBlockTime = currentTime
-            onBlock("Kavach: Reels Blocked")
-          }
+          Log.d(TAG, "BLOCKED: Instagram Reels Tab detected")
+          KavachRepository.logBlockEvent(BlockType.REEL, PKG_INSTAGRAM)
+          lastInstagramBlockTime = currentTime
+          lastReelsTabBlockTime = currentTime
+          onBlock("Kavach: Reels Blocked")
         }
-        // return  <-- REMOVED: Allow fall-through to check for Search/Explore
       }
 
       // If bottom nav isn't visible, only block full-screen reels (e.g., opened from Home).
@@ -128,21 +116,26 @@ class InstagramBlocker(
     val minVerticalSpan = (screenHeight * 0.25).toInt() // Reverted to 0.25
     val tolerance = 30 // Slightly increased tolerance
 
-    val clickables = ArrayList<AccessibilityNodeInfo>()
-    collectClickableNodes(root, clickables)
+    cachedClickables.clear()
+    collectClickableNodes(root, cachedClickables)
 
-    val centeredRightNodes =
-            clickables.filter { node ->
-              val rect = android.graphics.Rect()
-              node.getBoundsInScreen(rect)
-              val centerY = rect.centerY()
+    val centeredRightNodes = ArrayList<AccessibilityNodeInfo>()
 
-              rect.left >= rightEdgeThreshold &&
-                      rect.width() > 20 &&
-                      rect.height() > 20 &&
+    // Efficient filter using tempRect
+    for (node in cachedClickables) {
+      node.getBoundsInScreen(tempRect)
+      val centerY = tempRect.centerY()
+
+      // Bounds check
+      if (tempRect.left >= rightEdgeThreshold &&
+                      tempRect.width() > 20 &&
+                      tempRect.height() > 20 &&
                       centerY >= verticalCenterTop &&
                       centerY <= verticalCenterBottom
-            }
+      ) {
+        centeredRightNodes.add(node)
+      }
+    }
 
     // Reduced count requirement (sometimes 1 node might be missing or off-screen)
     if (centeredRightNodes.size < 4) return false // Reverted to 4
@@ -150,12 +143,12 @@ class InstagramBlocker(
     val columns = HashMap<Int, MutableList<AccessibilityNodeInfo>>()
 
     for (node in centeredRightNodes) {
-      val rect = android.graphics.Rect()
-      node.getBoundsInScreen(rect)
+      node.getBoundsInScreen(tempRect)
+      val centerX = tempRect.centerX()
 
       var foundColumnKey: Int? = null
       for (key in columns.keys) {
-        if (abs(rect.centerX() - key) <= tolerance) {
+        if (abs(centerX - key) <= tolerance) {
           foundColumnKey = key
           break
         }
@@ -164,20 +157,26 @@ class InstagramBlocker(
       if (foundColumnKey != null) {
         columns[foundColumnKey]?.add(node)
       } else {
-        columns[rect.centerX()] = mutableListOf(node)
+        columns[centerX] = mutableListOf(node)
       }
     }
 
     for (column in columns.values) {
       // Reduced column size requirement
       if (column.size >= 3) { // Reverted to 3
-        val yPositions =
-                column.map { node ->
-                  val rect = android.graphics.Rect()
-                  node.getBoundsInScreen(rect)
-                  rect.centerY()
-                }
-        val verticalSpan = yPositions.maxOrNull()!! - yPositions.minOrNull()!!
+
+        // Calculate span using tempRect to avoid allocations
+        var minY = Int.MAX_VALUE
+        var maxY = Int.MIN_VALUE
+
+        for (node in column) {
+          node.getBoundsInScreen(tempRect)
+          val cY = tempRect.centerY()
+          if (cY < minY) minY = cY
+          if (cY > maxY) maxY = cY
+        }
+
+        val verticalSpan = maxY - minY
 
         if (verticalSpan >= minVerticalSpan) {
           if (validateReelActionContent(column)) {
@@ -247,19 +246,17 @@ class InstagramBlocker(
     val minTabY = (screenHeight * 0.90).toInt() // Tabs must be in the bottom 10%
 
     for (node in nodes) {
-      val rect = android.graphics.Rect()
-
       // Check node itself
       if (node.isSelected) {
-        node.getBoundsInScreen(rect)
-        if (rect.top >= minTabY) return true
+        node.getBoundsInScreen(tempRect)
+        if (tempRect.top >= minTabY) return true
       }
 
       // Check parent (often the container is selected)
       val parent = node.parent
       if (parent != null && parent.isSelected) {
-        parent.getBoundsInScreen(rect)
-        if (rect.top >= minTabY) return true
+        parent.getBoundsInScreen(tempRect)
+        if (tempRect.top >= minTabY) return true
       }
     }
     return false
@@ -267,14 +264,14 @@ class InstagramBlocker(
 
   private fun isBottomNavVisible(root: AccessibilityNodeInfo): Boolean {
     // Check for presence of key tab elements (Content Description or Text)
-    val hasHome = !root.findAccessibilityNodeInfosByText(TEXT_HOME).isNullOrEmpty()
+    // We can rely on Text labels for detection
     val hasReels = !root.findAccessibilityNodeInfosByText(TEXT_REELS).isNullOrEmpty()
     val hasSearch = !root.findAccessibilityNodeInfosByText(TEXT_SEARCH).isNullOrEmpty()
     val hasExplore = !root.findAccessibilityNodeInfosByText(TEXT_EXPLORE).isNullOrEmpty()
 
     // If we see any bottom nav label, assume the bar is visible.
     // This avoids false negatives that would trigger full-screen reel detection.
-    return hasHome || hasReels || hasSearch || hasExplore
+    return hasReels || hasSearch || hasExplore
   }
 
   private fun isCommentsVisible(root: AccessibilityNodeInfo): Boolean {
