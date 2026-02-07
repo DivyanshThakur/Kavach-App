@@ -81,6 +81,14 @@ object KavachPreferences {
     KavachRepository.updateInstaSearchBlockState(enabled)
   }
 
+  fun isWhatsappChannelBlockEnabled(context: Context): Boolean {
+    return KavachRepository.isWhatsappChannelBlockEnabled.value
+  }
+
+  fun setWhatsappChannelBlockEnabled(context: Context, enabled: Boolean) {
+    KavachRepository.updateWhatsappChannelBlockState(enabled)
+  }
+
   // --- Battery Protection ---
   fun isBatteryProtectionEnabled(context: Context): Boolean {
     return KavachRepository.isBatteryProtectionEnabled.value

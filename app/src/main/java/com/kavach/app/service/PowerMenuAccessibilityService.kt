@@ -27,7 +27,9 @@ import com.kavach.app.data.repository.KavachRepository
 import com.kavach.app.service.managers.BrowserBlocker
 import com.kavach.app.service.managers.InstagramBlocker
 import com.kavach.app.service.managers.PowerBlocker
+
 import com.kavach.app.service.managers.YouTubeBlocker
+import com.kavach.app.service.managers.WhatsappBlocker
 import com.kavach.app.ui.BlockingScreen
 import com.kavach.app.util.KavachPreferences
 import com.kavach.app.util.OverlayLifecycleOwner
@@ -77,8 +79,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   private val mainHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
 
   // Blockers
+  // Blockers
   private lateinit var youtubeBlocker: YouTubeBlocker
   private lateinit var instagramBlocker: InstagramBlocker
+  private lateinit var whatsappBlocker: WhatsappBlocker
   private lateinit var browserBlocker: BrowserBlocker
   private lateinit var powerBlocker: PowerBlocker
 
@@ -119,8 +123,10 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     setupAccessibilityServiceInfo()
 
     // Initialize Blockers
+    // Initialize Blockers
     youtubeBlocker = YouTubeBlocker(this) { msg -> blockAndNavigateHome(msg) }
     instagramBlocker = InstagramBlocker(this) { msg -> blockAndNavigateHome(msg) }
+    whatsappBlocker = WhatsappBlocker(this) { msg -> blockAndNavigateHome(msg) }
     browserBlocker = BrowserBlocker(this) { msg -> blockAndNavigateHome(msg) }
     powerBlocker = PowerBlocker(this) { blockPowerMenu() }
 
@@ -176,9 +182,11 @@ class PowerMenuAccessibilityService : AccessibilityService() {
     if (!KavachRepository.isBlockingEffectivelyActive()) return
 
     // Delegate to Blockers
+    // Delegate to Blockers
     powerBlocker.handleEvent(event)
     youtubeBlocker.handleEvent(event)
     instagramBlocker.handleEvent(event)
+    whatsappBlocker.handleEvent(event)
     browserBlocker.handleEvent(event)
 
     // Existing Checks that are not yet moved to managers
@@ -534,6 +542,7 @@ class PowerMenuAccessibilityService : AccessibilityService() {
 
     youtubeBlocker.cleanup()
     instagramBlocker.cleanup()
+    whatsappBlocker.cleanup()
 
     if (batteryReceiver != null) {
       try {

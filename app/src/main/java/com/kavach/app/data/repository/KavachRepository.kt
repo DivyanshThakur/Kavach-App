@@ -59,6 +59,10 @@ object KavachRepository {
     preferenceFlow({ it.isInstaSearchBlockEnabled }, false)
   }
 
+  val isWhatsappChannelBlockEnabled: StateFlow<Boolean> by lazy {
+    preferenceFlow({ it.isWhatsappChannelBlockEnabled }, false)
+  }
+
   val isDeveloperOptionsBlockEnabled: StateFlow<Boolean> by lazy {
     preferenceFlow({ it.isDeveloperOptionsBlockEnabled }, false)
   }
@@ -217,6 +221,12 @@ object KavachRepository {
   fun updateInstaSearchBlockState(enabled: Boolean) {
     repositoryScope.launch {
       database?.userPreferencesDao()?.updateInstaSearchBlockEnabled(enabled)
+    }
+  }
+
+  fun updateWhatsappChannelBlockState(enabled: Boolean) {
+    repositoryScope.launch {
+      database?.userPreferencesDao()?.updateWhatsappChannelBlockEnabled(enabled)
     }
   }
 

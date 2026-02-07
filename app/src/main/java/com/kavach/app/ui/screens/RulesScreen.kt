@@ -68,6 +68,8 @@ fun RulesScreen(
                 com.kavach.app.data.repository.KavachRepository.isReelsBlockEnabled.collectAsState()
         val isInstaSearchBlockEnabled by
                 com.kavach.app.data.repository.KavachRepository.isInstaSearchBlockEnabled.collectAsState()
+        val isWhatsappChannelBlockEnabled by
+                com.kavach.app.data.repository.KavachRepository.isWhatsappChannelBlockEnabled.collectAsState()
         val isUninstallProtectionEnabled by
                 com.kavach.app.data.repository.KavachRepository.isUninstallProtectionEnabled.collectAsState()
 
@@ -402,6 +404,39 @@ fun RulesScreen(
                                                                         "Blocks the Search and Explore tab on Instagram to prevent aimless browsing.",
                                                                 disabledText =
                                                                         "Search and Explore are fully accessible."
+                                                        )
+                                        },
+                                        onDisabledClick = {
+                                                Toast.makeText(
+                                                                context,
+                                                                "Cannot change this while blocker is active",
+                                                                Toast.LENGTH_SHORT
+                                                        )
+                                                        .show()
+                                        }
+                                )
+
+                                HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+
+                                KavachCompactRuleItem(
+                                        title = "Block Whatsapp Channels",
+                                        checked = isWhatsappChannelBlockEnabled,
+                                        enabled = true,
+                                        switchEnabled = !isLocked || !isWhatsappChannelBlockEnabled,
+                                        onCheckedChange = { checked ->
+                                                KavachPreferences.setWhatsappChannelBlockEnabled(
+                                                        context,
+                                                        checked
+                                                )
+                                        },
+                                        onLongPress = {
+                                                infoDialogData =
+                                                        RuleInfo(
+                                                                title = "Block Whatsapp Channels",
+                                                                enabledText =
+                                                                        "Blocks access to Whatsapp Channels (Updates tab) to prevent distractions.",
+                                                                disabledText =
+                                                                        "Whatsapp Channels are accessible."
                                                         )
                                         },
                                         onDisabledClick = {

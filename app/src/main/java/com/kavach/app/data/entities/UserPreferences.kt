@@ -19,6 +19,7 @@ data class UserPreferences(
         val isShortsBlockEnabled: Boolean = false,
         val isReelsBlockEnabled: Boolean = false,
         val isInstaSearchBlockEnabled: Boolean = false,
+        val isWhatsappChannelBlockEnabled: Boolean = false,
 
         // Battery Optimization
         val batteryProtectionEnabled: Boolean = false,
