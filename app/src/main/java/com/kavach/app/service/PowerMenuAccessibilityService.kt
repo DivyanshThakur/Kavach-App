@@ -510,8 +510,8 @@ class PowerMenuAccessibilityService : AccessibilityService() {
   private fun dismissOverlayAndPowerMenu() {
     removeOverlay()
     performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE)
-    postDelayed(NOTIFICATION_DISMISS_DELAY_MS) { performGlobalAction(GLOBAL_ACTION_BACK) }
-    postDelayed(BACK_ACTION_DELAY_MS) { performGlobalAction(GLOBAL_ACTION_HOME) }
+    performGlobalAction(GLOBAL_ACTION_HOME)
+    postDelayed(150) { performGlobalAction(GLOBAL_ACTION_BACK) }
   }
 
   private fun removeOverlay() {
